@@ -54,7 +54,7 @@
                     class="flex flex-col md:flex-row items-center gap-8"
                 >
                     <div class="flex-shrink-0 w-32 h-32 md:w-48 md:h-48 flex items-center justify-center bg-gray-900/60 rounded-lg p-4">
-                        <img :src="k.icon" :alt="k.weapon_name" class="w-full h-full object-contain filter drop-shadow-[0_0_20px_rgba(245,158,11,0.5)]" style="filter: brightness(0.9) sepia(1) hue-rotate(5deg) saturate(4);">
+                        <img :src="k.icon" :alt="k.weapon_name" class="w-full h-full object-contain filter drop-shadow-[0_0_20px_rgba(245,158,11,0.5)]" style="max-height: 16px; filter: brightness(0.9) sepia(1) hue-rotate(5deg) saturate(4);">
                     </div>
                     <div class="flex-1 text-center md:text-left">
                         <div class="text-sm uppercase tracking-widest text-gray-500 mb-1" x-text="k.weapon_name + ' Master'"></div>
@@ -119,11 +119,11 @@
                         @endif
 
                         <div class="p-4">
-                            <div class="flex items-center justify-center h-12 mb-3">
+                            <div class="flex items-center justify-center h-10 mb-3">
                                 <img src="{{ asset('img/tracker/weapons/'.$weapon['icon']) }}"
                                      alt="{{ $weapon['name'] }}"
-                                     class="max-h-8 max-w-[45%] object-contain opacity-60 group-hover:opacity-100 transition group-hover:drop-shadow-[0_0_8px_rgba(245,158,11,0.6)]"
-                                     style="filter: brightness(0.85) sepia(0.8) hue-rotate(355deg) saturate(2);">
+                                     class="object-contain opacity-60 group-hover:opacity-100 transition group-hover:drop-shadow-[0_0_8px_rgba(245,158,11,0.6)]"
+                                     style="max-height: 16px; filter: brightness(0.85) sepia(0.8) hue-rotate(355deg) saturate(2);">
                             </div>
                             <div class="text-white font-semibold text-sm truncate">{{ $weapon['name'] }}</div>
                             @if($stat && $stat->global_kills > 0)
