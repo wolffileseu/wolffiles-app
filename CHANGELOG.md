@@ -7,6 +7,14 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.3 – 2026-12-19
+
+### Performance
+- „Neuester Snapshot je Sitzung“ ohne korrelierte Unterabfrage (`LatestSessionSnapshots`, `MAX(id)` über den session_id-Index), an 5 Stellen:
+  - Live-Spielerliste der Serverseite (wird alle 30 s geladen), auf Produktion 10 ms → 2 ms, identische Daten
+  - Server-Banner/Embed: Unterabfrage lief bisher ohne Einschränkung über alle Snapshots
+  - Server-Export, Online-API, Teamzählung im Tracker-Event-Handler
+
 ## 1.1.2 – 2026-12-19
 
 ### Performance

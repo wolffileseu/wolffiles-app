@@ -70,9 +70,14 @@ class ServerEmbedDataService
     private function currentPlayers(TrackerServer $s): array
     {
         // Subquery: pick the team from the latest snapshot per session
+        $openSessionIds = DB::table('tracker_player_sessions')
+            ->where('server_id', $s->id)
+            ->whereNull('ended_at')
+            ->pluck('id')
+            ->all();
         $latestTeamSub = DB::table('tracker_player_snapshots as snap')
             ->select('snap.session_id', 'snap.team')
-            ->whereRaw('snap.polled_at = (SELECT MAX(polled_at) FROM tracker_player_snapshots WHERE session_id = snap.session_id)');
+            ->whereIn('snap.id', \App\Services\Tracker\LatestSessionSnapshots::ids($openSessionIds));
 
         return DB::table('tracker_player_sessions as sess')
             ->where('sess.server_id', $s->id)

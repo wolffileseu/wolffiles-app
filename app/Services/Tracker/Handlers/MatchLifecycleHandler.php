@@ -151,7 +151,7 @@ class MatchLifecycleHandler extends AbstractHandler
             ->where(function ($q) {
                 $q->where('p.is_bot', 0)->orWhereNull('p.is_bot');
             })
-            ->whereRaw('s.polled_at = (SELECT MAX(polled_at) FROM tracker_player_snapshots WHERE session_id = s.session_id)')
+            ->whereIn('s.id', \App\Services\Tracker\LatestSessionSnapshots::ids($sessionIds))
             ->get(['s.team']);
 
         foreach ($rows as $r) {
