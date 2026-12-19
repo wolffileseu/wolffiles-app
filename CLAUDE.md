@@ -16,7 +16,7 @@
   - `wolffiles-worker-tracker@1..10` → queue `tracker` (ProcessTrackerEventJob)
   - `wolffiles-worker-tracker-high@1..10` → queue `tracker-high` (PollServerJob)
   - `wolffiles-worker-tracker-low@1..16` → queue `tracker-low`
-- PM2: `tracker-listener` (UDP port 4444 for Enhanced ETLegacy servers)
+- systemd: `wolffiles-tracker-listener.service` (UDP port 4444 for Enhanced ETLegacy servers, runs with PHP 8.5 as the Plesk user)
 
 ## Releases & Deploy
 - Version in `config/app.php` + `CHANGELOG.md`; scheme: bugfix/small feature +0.0.1, framework update +0.1.0, big change +1.0.0

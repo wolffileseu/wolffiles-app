@@ -47,7 +47,17 @@ chown -R "$U":psacln "$H/.ssh"
 echo "DEPLOY_USER = $U"
 ```
 
-### 3. GitHub-Secrets
+### 3. Neustart des Tracker-Listeners erlauben
+Der Listener läuft als systemd-Dienst `wolffiles-tracker-listener.service`. Damit das
+Deploy-Skript ihn neu starten darf (nur diesen einen Befehl), als root:
+
+```bash
+echo 'wolffiles.eu_lkiogmaiktl ALL=(root) NOPASSWD: /usr/bin/systemctl restart wolffiles-tracker-listener.service' > /etc/sudoers.d/wolffiles-deploy
+chmod 440 /etc/sudoers.d/wolffiles-deploy
+visudo -cf /etc/sudoers.d/wolffiles-deploy
+```
+
+### 4. GitHub-Secrets
 Repository → Settings → Secrets and variables → Actions:
 
 | Secret | Wert |
