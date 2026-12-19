@@ -13,7 +13,7 @@ class ApiStatsWidget extends BaseWidget
 
     protected function getStats(): array
     {
-        $today     = DB::table('api_request_logs')->whereDate('created_at', today())->count();
+        $today     = DB::table('api_request_logs')->where('created_at', '>=', today())->count();
         $week      = DB::table('api_request_logs')->where('created_at', '>=', now()->subWeek())->count();
         $month     = DB::table('api_request_logs')->where('created_at', '>=', now()->subMonth())->count();
         $avgMs     = (int) DB::table('api_request_logs')->where('created_at', '>=', now()->subDay())->avg('response_ms');

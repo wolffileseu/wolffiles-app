@@ -77,11 +77,16 @@ class ForumCategory extends Model
         return $query->whereNull('parent_id')->orderBy('sort_order');
     }
 
-    public function getThreadsCountAttribute(): int
+    /**
+     * Threads dieser Kategorie inkl. direkter Unterkategorien.
+     * Nutzt einen per withCount('threads') vorgeladenen Wert, sonst wird gezählt.
+     */
+    public function getThreadsCountAttribute($value = null): int
     {
-        $count = $this->threads()->count();
+        $count = $value !== null ? (int) $value : $this->threads()->count();
         foreach ($this->children as $child) {
-            $count += $child->threads()->count();
+            $own = $child->getAttributes()['threads_count'] ?? null;
+            $count += $own !== null ? (int) $own : $child->threads()->count();
         }
         return $count;
     }
