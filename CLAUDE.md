@@ -1,8 +1,8 @@
 # Wolffiles.eu — Claude Code Context
 
 ## Stack
-- **Laravel 12** + **Filament 3** (admin) + Blade + Alpine.js + Livewire
-- **PHP 8.3**, **MariaDB**, **Redis** (queues, cache, locking)
+- **Laravel 13** + **Filament 5** (admin) + Blade + Alpine.js + **Livewire 4**
+- **PHP 8.3** (composer platform pinned to 8.3 – server CLI `php` is 8.0, use `/opt/plesk/php/8.3/bin/php`), **MariaDB**, **Redis** (queues, cache, locking)
 - **Tailwind CSS** dark-only, hardcoded `gray-900` palette
 - **Vite** bundling, **6 Sprachen** (DE master, EN/FR/NL/PL/TR)
 - **MeiliSearch + Qdrant** (semantic search via Mistral embeddings)
@@ -17,6 +17,10 @@
   - `wolffiles-worker-tracker-high@1..10` → queue `tracker-high` (PollServerJob)
   - `wolffiles-worker-tracker-low@1..16` → queue `tracker-low`
 - PM2: `tracker-listener` (UDP port 4444 for Enhanced ETLegacy servers)
+
+## Releases & Deploy
+- Version in `config/app.php` + `CHANGELOG.md`; scheme: bugfix/small feature +0.0.1, framework update +0.1.0, big change +1.0.0
+- Published GitHub release `vX.Y.Z` → `.github/workflows/deploy-on-release.yml` → `scripts/deploy.sh` (auto-rollback). See `DEPLOY.md`.
 
 ## Known Issues to Investigate (priority order)
 

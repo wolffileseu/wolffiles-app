@@ -1,0 +1,70 @@
+name: Deploy on release
+
+# Ein veröffentlichtes GitHub-Release (z.B. v1.1.0) deployt automatisch auf wolffiles.eu.
+# Manuell auslösbar unter Actions -> "Deploy on release" -> Run workflow.
+#
+# Benötigte Repository-Secrets (Settings -> Secrets and variables -> Actions):
+#   DEPLOY_HOST         Server-IP (nicht wolffiles.eu, das läuft über Cloudflare)
+#   DEPLOY_USER         System-User der Plesk-Subscription
+#   DEPLOY_SSH_KEY      privater SSH-Schlüssel (nur für Deploy, in authorized_keys
+#                       auf scripts/deploy.sh beschränkt)
+#   DEPLOY_KNOWN_HOSTS  Ausgabe von: ssh-keyscan -t ed25519 <DEPLOY_HOST>
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Tag (z.B. v1.1.0) oder origin/main'
+        required: true
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Ziel bestimmen
+        id: target
+        env:
+          REF: ${{ github.event.release.tag_name || inputs.ref }}
+        run: |
+          if [[ ! "$REF" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+|origin/main)$ ]]; then
+            echo "Ungültiges Ziel: $REF (erwartet vX.Y.Z)"; exit 1
+          fi
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+
+      - name: Secrets prüfen
+        id: secrets
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          for v in HOST USER KEY KNOWN; do
+            if [ -z "${!v}" ]; then
+              echo "::warning::Secret DEPLOY_$v fehlt – automatischer Deploy übersprungen (siehe DEPLOY.md)"
+              echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          done
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy per SSH
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          REF: ${{ steps.target.outputs.ref }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+              "$USER@$HOST" "$REF"
