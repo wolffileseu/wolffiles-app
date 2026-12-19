@@ -7,6 +7,18 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.2 – 2026-12-19
+
+### Performance
+- Serverseite (`/servers/{id}`) mit Enhanced Tracker: ~21 s → unter 1 s
+  - Hall of Fame (5 Listen), beste Spieler je Map: eine Abfrage statt sechs, über den Server-Index statt einer Liste aus tausenden Match-IDs
+  - Ergebnis gecacht (10 min frisch, danach Neuberechnung im Hintergrund); aktive Server werden alle 10 Minuten vorberechnet (`tracker:warm-server-stats`)
+- `/players`, Ranglisten, Clan-Seiten: „letzter farbiger Name“ ohne korrelierte Unterabfrage (6,7 s → Millisekunden)
+
+### Datenbank
+- Migrationen für `site_analytics` und `knowledge_base` (bisher nur von Hand auf dem Server angelegt)
+- 3 doppelte Indizes auf `site_analytics` entfernt (schnellere Inserts bei jedem Seitenaufruf)
+
 ## 1.1.1 – 2026-12-19
 
 ### Bugfixes
