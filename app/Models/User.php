@@ -61,17 +61,23 @@ class User extends Authenticatable implements FilamentUser
 
     /**
      * Standardwerte für notification_preferences, wenn der User nichts gesetzt hat.
-     * 'downloads' ist ein Modus: off | instant (Meilenstein-Mail) | daily (eine Mail pro Tag).
+     * comments/downloads/ratings sind Modi: off | instant (sofort) | daily (Sammel-Mail einmal pro Tag).
      */
     public const NOTIFICATION_DEFAULTS = [
-        'comments'   => true,
+        'comments'   => 'instant',
         'downloads'  => 'instant',
-        'ratings'    => true,
+        'ratings'    => 'off',
         'telegram'   => false,
         'newsletter' => false,
     ];
 
-    public const DOWNLOAD_MODES = ['off', 'instant', 'daily'];
+    /** Benachrichtigungen mit Modus off | instant | daily */
+    public const NOTIFICATION_MODE_KEYS = ['comments', 'downloads', 'ratings'];
+
+    public const NOTIFICATION_MODES = ['off', 'instant', 'daily'];
+
+    /** @deprecated alias, siehe NOTIFICATION_MODES */
+    public const DOWNLOAD_MODES = self::NOTIFICATION_MODES;
 
     public function notificationPreference(string $key): mixed
     {
@@ -82,13 +88,17 @@ class User extends Authenticatable implements FilamentUser
 
     public function wantsNotification(string $key): bool
     {
+        if (in_array($key, self::NOTIFICATION_MODE_KEYS, true)) {
+            return $this->notificationMode($key) !== 'off';
+        }
+
         return (bool) $this->notificationPreference($key);
     }
 
     /** Liefert off | instant | daily (alte Boolean-Werte werden übersetzt). */
-    public function downloadNotificationMode(): string
+    public function notificationMode(string $key): string
     {
-        $value = $this->notificationPreference('downloads');
+        $value = $this->notificationPreference($key);
 
         if ($value === true || $value === 1 || $value === '1') {
             return 'instant';
@@ -97,7 +107,23 @@ class User extends Authenticatable implements FilamentUser
             return 'off';
         }
 
-        return in_array($value, self::DOWNLOAD_MODES, true) ? $value : 'instant';
+        return in_array($value, self::NOTIFICATION_MODES, true) ? $value : 'instant';
+    }
+
+    /** Kanäle für eine Sofort-Benachrichtigung je nach Modus. */
+    public function notificationChannels(string $key): array
+    {
+        return match ($this->notificationMode($key)) {
+            'off'   => [],
+            // Bei Tages-Zusammenfassung keine Einzel-Mail, nur Eintrag im Benachrichtigungs-Center
+            'daily' => ['database'],
+            default => ['mail', 'database'],
+        };
+    }
+
+    public function downloadNotificationMode(): string
+    {
+        return $this->notificationMode('downloads');
     }
 
     public function canAccessPanel(Panel $panel): bool

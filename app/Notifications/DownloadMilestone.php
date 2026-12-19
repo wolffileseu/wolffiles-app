@@ -19,16 +19,9 @@ class DownloadMilestone extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        $mode = method_exists($notifiable, 'downloadNotificationMode')
-            ? $notifiable->downloadNotificationMode()
-            : 'instant';
-
-        return match ($mode) {
-            'off'   => [],
-            // Bei täglicher Zusammenfassung keine Einzel-Mail, nur Eintrag im Benachrichtigungs-Center
-            'daily' => ['database'],
-            default => ['mail', 'database'],
-        };
+        return method_exists($notifiable, 'notificationChannels')
+            ? $notifiable->notificationChannels('downloads')
+            : ['mail', 'database'];
     }
 
     public function toMail(object $notifiable): MailMessage
