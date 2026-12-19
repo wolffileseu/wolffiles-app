@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.1 – 2026-12-19
+
+### Bugfixes
+- Deploy: Tracker-Listener wird als systemd-Dienst neu gestartet (vorher wurde fälschlich PM2 angenommen)
+
 ## 1.1.0 – 2026-12-19
 
 ### Sicherheit / Updates
