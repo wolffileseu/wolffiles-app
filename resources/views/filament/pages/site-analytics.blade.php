@@ -19,6 +19,10 @@
         <button wire:click="setPeriod('30')" type="button" class="{{ $a }} {{ $period==='30' ? $on : $off }}" style="{{ $period==='30' ? 'background:#6366f1;color:#fff;' : '' }}">30 Days</button>
         <button wire:click="setPeriod('90')" type="button" class="{{ $a }} {{ $period==='90' ? $on : $off }}" style="{{ $period==='90' ? 'background:#6366f1;color:#fff;' : '' }}">90 Days</button>
         <button wire:click="setPeriod('all')" type="button" class="{{ $a }} {{ $period==='all' ? $on : $off }}" style="{{ $period==='all' ? 'background:#6366f1;color:#fff;' : '' }}">All Time</button>
+        @if($generatedAt = $this->getGeneratedAt())
+            <span class="text-xs text-gray-500" wire:loading.remove>Stand: {{ \Illuminate\Support\Carbon::parse($generatedAt)->timezone(config('app.timezone'))->format('d.m.Y H:i') }}</span>
+        @endif
+        <span class="text-xs text-gray-500" wire:loading>Lädt …</span>
     </div>
 
     {{-- Stats Cards --}}
@@ -98,16 +102,7 @@
             <h4 class="text-sm font-semibold mt-6 mb-3 text-gray-400">📍 Internal Navigation</h4>
             <div class="space-y-2 max-h-48 overflow-y-auto">
                 @php
-                    $internal = \Illuminate\Support\Facades\DB::table('site_analytics')
-                        ->selectRaw('referrer, COUNT(*) as visits')
-                        ->where('created_at', '>=', $this->getStartDate())
-                        ->whereNotNull('referrer')
-                        ->where('referrer', 'like', '%wolffiles.eu%')
-                        ->where('referrer', 'not like', '%/admin%')
-                        ->groupBy('referrer')
-                        ->orderByDesc('visits')
-                        ->limit(10)
-                        ->get();
+                    $internal = $this->getInternalNavigation();
                 @endphp
                 @forelse($internal as $ref)
                 <div class="flex justify-between items-center text-sm">
@@ -120,9 +115,10 @@
             </div>
             
             <div class="mt-4 text-xs text-gray-600">
-                📊 {{ $total = \Illuminate\Support\Facades\DB::table('site_analytics')->where('created_at', '>=', $this->getStartDate())->count() }} total visits · 
-                {{ \Illuminate\Support\Facades\DB::table('site_analytics')->where('created_at', '>=', $this->getStartDate())->whereNull('referrer')->count() }} direct · 
-                {{ \Illuminate\Support\Facades\DB::table('site_analytics')->where('created_at', '>=', $this->getStartDate())->where('referrer', 'like', '%wolffiles%')->count() }} internal
+                @php $footer = $this->getReferrerFooter(); @endphp
+                📊 {{ $footer['total'] }} total visits · 
+                {{ $footer['direct'] }} direct · 
+                {{ $footer['internal'] }} internal
             </div>
         </div>
     </div>
