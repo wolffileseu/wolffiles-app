@@ -28,6 +28,7 @@ class TextureResolutionChecker
         $game ??= Cache::remember("file-game:{$fileId}", 3600,
             fn () => File::where("id", $fileId)->value("game"));
 
+        if (\App\Http\Controllers\TexProxyController::isToolTexture($path)) return "tool-texture";
         if ($this->existsInS3($fileId, $path)) return "s3";
         if ($this->existsInPool($game, $path))  return "pool";
         if ($this->skybox->resolve($fileId, $path, $game)) return "skybox";
@@ -75,22 +76,7 @@ class TextureResolutionChecker
 
     private function existsInS3(int $fileId, string $path): bool
     {
-        try {
-            $s3 = Storage::disk("s3");
-            $assets = Cache::remember(
-                "s3-list:{$fileId}",
-                300,
-                fn () => $s3->allFiles("bsp/{$fileId}/assets")
-            );
-            $key = strtolower($path);
-            foreach ($assets as $f) {
-                $rel = substr($f, strlen("bsp/{$fileId}/assets/"));
-                if (strtolower($rel) === $key) return true;
-            }
-            return false;
-        } catch (Throwable $e) {
-            return false;
-        }
+        return MapAssetIndex::find($fileId, $path) !== null;
     }
 
     private function existsInPool(?string $game, string $path): bool

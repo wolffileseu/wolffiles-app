@@ -7,6 +7,23 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.7 – 2026-12-19
+
+### 3D-Viewer: fehlende Texturen
+- Map-Archive mit mehreren pk3s: die BSP wird in der richtigen pk3 gesucht (vorher nur in der ersten → teils keine 3D-Vorschau).
+- Texturen werden jetzt aus **allen** pk3s eines Map-Archivs extrahiert (vorher nur aus der pk3 mit der BSP), dazu lose Texturen im zip/rar und Pfade wie `etmain/textures/...`; zusätzlich `env/`, `gfx/`, `sprites/`.
+- TGA-Texturen mit Alpha werden als PNG gespeichert (Transparenz bleibt), sonst als JPG.
+- Textur-Proxy: Groß/klein und Dateiendung egal (`.tga` angefragt, `.jpg`/`.png` gespeichert), Dateiliste pro Map gecacht statt ein S3-List-Request pro fehlender Textur.
+- Fix: TGA-Texturen aus dem Basis-Pool führten zu einem Fehler (TypeError) statt zum Bild.
+- Unsichtbare Werkzeugtexturen (`textures/common/caulk`, `clip`, `nodraw` …) werden transparent ausgeliefert und nicht mehr als „fehlend“ gezählt.
+- Neu: `php artisan assets:import-base-paks` – füllt den Basis-Texturen-Pool aus pak0–2 (ET:Legacy-Mirror), überschreibt nichts.
+- Neu: `php artisan bsp:refresh-assets` – extrahiert die Texturen bestehender Maps neu (Maps mit offenen fehlenden Texturen zuerst) und prüft danach neu.
+
+### Screenshots aus TGA
+- Fix: Levelshots/Bilder aus TGA-Dateien wurden auf den Kopf gestellt (doppeltes Spiegeln beim Umwandeln).
+- Neu: `php artisan screenshots:fix-tga-orientation [--dry-run]` – dreht bereits falsch gespeicherte, automatisch extrahierte Bilder richtig. Vom User hochgeladene Bilder werden nie verändert.
+- Fix: Vorschaubilder (Thumbnails) wurden nicht erzeugt (Laravel 13 belegt den Container-Key `image`, die Intervention-Facade lief ins Leere).
+
 ## 1.1.6 – 2026-12-19
 
 ### Fixes
