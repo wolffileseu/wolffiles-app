@@ -64,9 +64,12 @@ COMPOSER_BIN="$(command -v composer || true)"
 
 artisan() { "$PHP_BIN" artisan "$@"; }
 composer_install() { "$PHP_BIN" "$COMPOSER_BIN" install --no-dev --no-interaction --prefer-dist --optimize-autoloader; }
-build_assets() {
+build_assets() {   # $1 = "ci" -> vorher npm ci
     if command -v npm >/dev/null 2>&1; then
-        npm ci --no-audit --no-fund --loglevel=error && npm run build
+        if [ "${1:-}" = "ci" ] || [ ! -d node_modules ]; then
+            npm ci --no-audit --no-fund --loglevel=error
+        fi
+        npm run build
     else
         echo "WARNUNG: npm nicht gefunden – Frontend-Assets nicht neu gebaut"
     fi
@@ -90,7 +93,7 @@ rollback() {
     echo "!!! Fehler – Rollback auf $PREV"
     git reset --hard "$PREV"
     composer_install || true
-    build_assets || true
+    build_assets ci || true
     artisan optimize:clear || true
     artisan optimize || true
     artisan queue:restart || true
@@ -100,11 +103,29 @@ rollback() {
 }
 trap rollback ERR
 
+# Nur ausführen, was sich geändert hat -> kürzere Wartungszeit (503)
+CHANGED="$(git diff --name-only "$PREV" "$TARGET")"
+# here-string statt Pipe: mit pipefail könnte printf durch SIGPIPE (grep -q) "falsch" melden
+changed() { grep -qE "$1" <<<"$CHANGED"; }
+
 artisan down --retry=15 --refresh=15 || true
 
 git reset --hard "$TARGET"
-composer_install
-build_assets
+
+if changed '^composer\.(json|lock)$' || [ ! -f vendor/autoload.php ]; then
+    composer_install
+else
+    echo "--- composer: keine Änderungen, übersprungen"
+    "$PHP_BIN" "$COMPOSER_BIN" dump-autoload --no-dev --optimize --no-interaction
+fi
+
+if changed '^package(-lock)?\.json$'; then
+    build_assets ci
+elif changed '^(resources/|vite\.config|tailwind\.config|postcss\.config)' || [ ! -f public/build/manifest.json ]; then
+    build_assets
+else
+    echo "--- Assets: keine Änderungen, übersprungen"
+fi
 
 echo "--- Migrationen"
 artisan migrate --force

@@ -7,6 +7,15 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.6 – 2026-12-19
+
+### Fixes
+- `isAdmin()`/`isModerator()` berücksichtigen die Shield-Rolle `super_admin`: Admin-Button „Bearbeiten“ auf der Dateiseite, Admin-Menü, Kommentare moderieren, Auto-Freigabe und Testserver-Rechte für den Hauptaccount.
+- Admin → Testserver Mods: 25 pro Seite (Option „alle“), alle Mods auf einer Seite.
+
+### Deploy
+- Kürzere Wartungszeit: `composer install` nur bei geänderter composer.json/lock, `npm ci` nur bei geänderter package(-lock).json, Asset-Build nur bei Änderungen an resources/ oder der Build-Konfiguration. Greift ab dem übernächsten Deploy (das Skript startet sich vor dem Update selbst).
+
 ## 1.1.5 – 2026-12-19
 
 ### Neu
