@@ -19,8 +19,8 @@ Schedule::command('wolffiles:map-of-week')->weeklyOn(1, '08:00');
 // Clear Temp
 Schedule::command('cleanup:temp')->daily();
 
-// Tägliche Download-Zusammenfassung (Profil → Benachrichtigungen → Downloads: täglich)
-Schedule::command('notifications:download-digest')->dailyAt('08:00')->withoutOverlapping();
+// Tägliche Sammel-Mail (Profil → Benachrichtigungen: Kommentare/Downloads/Bewertungen „1× pro Tag“)
+Schedule::command('notifications:daily-digest')->dailyAt('08:00')->withoutOverlapping();
 
 // ===== Tracker =====
 // Discover new servers from master servers
