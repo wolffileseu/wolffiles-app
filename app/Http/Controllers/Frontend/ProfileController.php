@@ -119,14 +119,14 @@ class ProfileController extends Controller
     {
         $request->validate([
             'key'   => 'required|string|in:comments,downloads,ratings,telegram,newsletter',
-            'value' => $request->input('key') === 'downloads'
+            'value' => in_array($request->input('key'), \App\Models\User::NOTIFICATION_MODE_KEYS, true)
                 ? 'required|in:0,1,true,false,off,instant,daily'
                 : 'required|in:0,1,true,false',
         ]);
         $user  = auth()->user();
         $prefs = $user->notification_preferences ?? [];
-        if ($request->key === 'downloads') {
-            $prefs['downloads'] = match ((string) $request->value) {
+        if (in_array($request->key, \App\Models\User::NOTIFICATION_MODE_KEYS, true)) {
+            $prefs[$request->key] = match ((string) $request->value) {
                 'off', '0', 'false' => 'off',
                 'daily'             => 'daily',
                 default             => 'instant',
