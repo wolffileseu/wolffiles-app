@@ -91,7 +91,7 @@ class ServerLifecycleHandler extends AbstractHandler
      * Find the server_id for this event by source_ip.
      * Returns existing id, creates a new row if auto-discover is enabled, or null.
      */
-    private function resolveServerId(TrackerRawEvent $event): ?int
+    protected function resolveServerId(TrackerRawEvent $event): ?int
     {
         // Fast path: server_id already set by a previous handler
         if ($event->server_id !== null) {

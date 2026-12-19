@@ -24,6 +24,8 @@ class EventController extends Controller
 
         /** @phpstan-ignore argument.type */
         /** @phpstan-ignore argument.type */
+        // Feature noch ohne Template: 404 statt Fehler 500
+        abort_unless(view()->exists('events.index'), 404);
         return view('events.index', compact('events', 'liveEvents', 'upcomingEvents', 'month', 'year'));
     }
 
@@ -32,6 +34,8 @@ class EventController extends Controller
         if ($event->isPending()) abort(404);
         /** @phpstan-ignore argument.type */
         /** @phpstan-ignore argument.type */
+        // Feature noch ohne Template: 404 statt Fehler 500
+        abort_unless(view()->exists('events.show'), 404);
         return view('events.show', compact('event'));
     }
 
@@ -39,6 +43,8 @@ class EventController extends Controller
     {
         /** @phpstan-ignore argument.type */
         /** @phpstan-ignore argument.type */
+        // Feature noch ohne Template: 404 statt Fehler 500
+        abort_unless(view()->exists('events.create'), 404);
         return view('events.create');
     }
 

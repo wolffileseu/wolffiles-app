@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+#
+# Wolffiles CMS – Deploy-Skript
+#
+#   scripts/deploy.sh v1.1.0        # einen Release-Tag deployen
+#   scripts/deploy.sh origin/main   # aktuellen main-Stand deployen
+#
+# Wird automatisch von GitHub Actions bei einem Release per SSH aufgerufen
+# (siehe .github/workflows/deploy-on-release.yml). In authorized_keys ist der
+# Schlüssel auf dieses Skript beschränkt; der Tag kommt dann über
+# $SSH_ORIGINAL_COMMAND.
+#
+# Läuft als App-User (NICHT als root). Bei einem Fehler wird automatisch auf
+# den vorherigen Stand zurückgerollt.
+
+set -Eeuo pipefail   # -E: ERR-Trap (Rollback) greift auch in Funktionen
+
+APP_DIR="${APP_DIR:-/var/www/vhosts/wolffiles.eu/httpdocs/wolffiles-app}"
+PHP_BIN="${PHP_BIN:-/opt/plesk/php/8.3/bin/php}"
+HEALTH_URL="${HEALTH_URL:-https://wolffiles.eu/up}"
+LOG_FILE="$APP_DIR/storage/logs/deploy.log"
+
+# --- Sich selbst nach /tmp kopieren: git reset überschreibt dieses Skript ---
+if [ -z "${WF_DEPLOY_COPY:-}" ]; then
+    tmp="$(mktemp /tmp/wolffiles-deploy.XXXXXX.sh)"
+    cp "$0" "$tmp"
+    chmod +x "$tmp"
+    WF_DEPLOY_COPY=1 exec "$tmp" "$@"
+fi
+trap 'rm -f "$0"' EXIT
+
+# --- Ziel bestimmen und prüfen ---------------------------------------------
+REF="${1:-${SSH_ORIGINAL_COMMAND:-}}"
+REF="${REF#deploy }"          # erlaubt auch: ssh host "deploy v1.2.3"
+if [[ ! "$REF" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+|origin/main)$ ]]; then
+    echo "Usage: deploy.sh <vX.Y.Z|origin/main>   (bekommen: '$REF')" >&2
+    exit 2
+fi
+
+if [ "$(id -u)" = "0" ]; then
+    echo "Bitte nicht als root ausführen, sondern als App-User: sudo -u <user> $0 $REF" >&2
+    exit 2
+fi
+
+cd "$APP_DIR"
+mkdir -p "$(dirname "$LOG_FILE")"
+exec > >(tee -a "$LOG_FILE") 2>&1
+
+# Nur ein Deploy gleichzeitig
+exec 9>/tmp/wolffiles-deploy.lock
+flock -n 9 || { echo "Es läuft bereits ein Deploy."; exit 1; }
+
+# Nicht-interaktive SSH-Sitzung: übliche Plesk-/nvm-Pfade ergänzen
+for d in /opt/plesk/node/*/bin /usr/local/bin "$HOME/.local/bin"; do
+    [ -d "$d" ] && PATH="$d:$PATH"
+done
+# shellcheck disable=SC1091
+[ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh" >/dev/null 2>&1 || true
+export PATH
+
+COMPOSER_BIN="$(command -v composer || true)"
+[ -z "$COMPOSER_BIN" ] && [ -f "$APP_DIR/composer.phar" ] && COMPOSER_BIN="$APP_DIR/composer.phar"
+[ -z "$COMPOSER_BIN" ] && { echo "composer nicht gefunden"; exit 1; }
+
+artisan() { "$PHP_BIN" artisan "$@"; }
+composer_install() { "$PHP_BIN" "$COMPOSER_BIN" install --no-dev --no-interaction --prefer-dist --optimize-autoloader; }
+build_assets() {
+    if command -v npm >/dev/null 2>&1; then
+        npm ci --no-audit --no-fund --loglevel=error && npm run build
+    else
+        echo "WARNUNG: npm nicht gefunden – Frontend-Assets nicht neu gebaut"
+    fi
+}
+
+echo
+echo "=== Deploy $REF – $(date -Iseconds) – $(whoami) ==="
+PREV="$(git rev-parse HEAD)"
+echo "Vorher: $(git describe --tags --always "$PREV")"
+
+git fetch --tags --force --prune origin
+TARGET="$(git rev-parse "$REF^{commit}")"
+echo "Ziel:   $(git describe --tags --always "$TARGET") ($TARGET)"
+
+if [ "$PREV" = "$TARGET" ]; then
+    echo "Bereits auf diesem Stand – nichts zu tun."
+    exit 0
+fi
+
+rollback() {
+    echo "!!! Fehler – Rollback auf $PREV"
+    git reset --hard "$PREV"
+    composer_install || true
+    build_assets || true
+    artisan optimize:clear || true
+    artisan optimize || true
+    artisan queue:restart || true
+    artisan up || true
+    echo "!!! Rollback abgeschlossen. Deploy von $REF FEHLGESCHLAGEN."
+    exit 1
+}
+trap rollback ERR
+
+artisan down --retry=15 --refresh=15 || true
+
+git reset --hard "$TARGET"
+composer_install
+build_assets
+
+echo "--- Migrationen"
+artisan migrate --force
+
+echo "--- Caches"
+artisan optimize:clear
+artisan optimize
+artisan queue:restart
+
+# Tracker-Listener (PM2) neu starten, falls er unter diesem User läuft
+if command -v pm2 >/dev/null 2>&1 && pm2 describe tracker-listener >/dev/null 2>&1; then
+    pm2 restart tracker-listener --update-env >/dev/null && echo "--- tracker-listener neu gestartet"
+fi
+
+artisan up
+
+echo "--- Health-Check $HEALTH_URL"
+ok=0
+for _ in 1 2 3 4 5 6; do
+    if curl -fsS -o /dev/null --max-time 15 "$HEALTH_URL"; then ok=1; break; fi
+    sleep 5
+done
+[ "$ok" = 1 ] || false   # löst Rollback aus
+
+trap - ERR
+echo "=== Deploy $REF erfolgreich – jetzt: $(git describe --tags --always HEAD) ==="

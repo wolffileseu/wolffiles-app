@@ -15,8 +15,9 @@ abstract class BannerRenderer
     protected int $width;
     protected int $height;
 
-    protected const FONT_BOLD = '/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf';
-    protected const FONT_CONDENSED_BOLD = '/usr/share/fonts/dejavu-sans-fonts/DejaVuSansCondensed-Bold.ttf';
+    // Fonts liegen im Projekt: /usr/share/fonts ist durch open_basedir (Plesk) gesperrt
+    protected const FONT_BOLD = __DIR__ . '/../../../resources/fonts/DejaVuSans-Bold.ttf';
+    protected const FONT_CONDENSED_BOLD = __DIR__ . '/../../../resources/fonts/DejaVuSansCondensed-Bold.ttf';
 
     protected const THEME = [
         'bg_top'       => [20, 20, 25],

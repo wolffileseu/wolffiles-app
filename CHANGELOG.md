@@ -1,0 +1,34 @@
+# Changelog – Wolffiles CMS
+
+Versionsschema:
+- **Bugfix oder kleines Feature:** +0.0.1 (1.1.0 → 1.1.1)
+- **Framework-/Paket-Update:** +0.1.0 (1.1.x → 1.2.0)
+- **Großes Upgrade / große Änderung:** +1.0.0 (1.x → 2.0.0)
+
+Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
+
+## 1.1.0 – 2026-12-19
+
+### Sicherheit / Updates
+- Laravel 13.19 → 13.48, Filament 5.6 → 5.12, Livewire 4.3 → 4.4, alle Pakete im erlaubten Rahmen aktualisiert
+- `composer audit`: 0 Sicherheitslücken (vorher über 150, darunter eine kritische Auth-Bypass-Lücke in Laravel und eine 2FA-Umgehung in Filament)
+- npm: 16 → 2 Lücken (die verbleibenden 2 nur im Build-Werkzeug)
+- Composer-Plattform auf PHP 8.3 festgelegt (Server läuft mit 8.3)
+
+### Bugfixes
+- Tracker: ungültige Klassenwerte aus `ws`-Paketen erzeugten ~180.000 Fehler pro Tag (~5 GB Log/Tag) und Waffenstatistiken gingen verloren
+- Tracker: `KillHandler` rief eine nicht vorhandene Methode auf, wenn ein Event keine Server-ID hatte
+- Tracker-Listener: Paket-Logging (13+ GB Log) nur noch per `TRACKER_LISTEN_VERBOSE`
+- Server-Banner: Schrift lag außerhalb von `open_basedir` → Fonts liegen jetzt im Projekt
+- E-Mail-Bestätigung und Passwort-Bestätigung leiteten auf eine nicht existierende Seite um (Fehler 500)
+- Wiki: „Version wiederherstellen“ führte zu Fehler 500
+- `/events` und `/ettv`: 404 statt Fehler 500 (Seiten noch nicht fertig)
+- Admin: Telegram-Einstellungen und „Server-Produkt anlegen“ führten zu Fehler 500
+- Migration für `site_stats` ergänzt (Neuinstallation war ohne sie nicht lauffähig)
+
+### Neu
+- Benachrichtigungen: Kommentare, Downloads und Bewertungen einzeln auf Aus / Sofort / 1× pro Tag einstellbar, tägliche Sammel-Mail um 08:00
+- Automatischer Deploy bei GitHub-Release (`scripts/deploy.sh` mit automatischem Rollback)
+
+## 1.0.0
+- Ausgangsstand
