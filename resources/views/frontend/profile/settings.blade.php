@@ -264,13 +264,13 @@
                                 <div class="text-sm font-medium text-gray-200">{{ $n['icon'] }} {{ $n['label'] }}</div>
                                 <div class="text-xs text-gray-500 mt-0.5">{{ $n['desc'] }}</div>
                             </div>
-                            @if($n['key'] === 'downloads')
-                                @php $dlMode = auth()->user()->downloadNotificationMode(); @endphp
-                                <select id="notif-downloads" onchange="saveNotif('downloads', this.value)"
+                            @if(in_array($n['key'], \App\Models\User::NOTIFICATION_MODE_KEYS, true))
+                                @php $mode = auth()->user()->notificationMode($n['key']); @endphp
+                                <select id="notif-{{ $n['key'] }}" onchange="saveNotif('{{ $n['key'] }}', this.value)"
                                         class="bg-gray-800 border border-gray-600 rounded-lg text-xs text-gray-200 px-2 py-1.5">
-                                    <option value="off" @selected($dlMode === 'off')>{{ __('messages.notif_downloads_off') }}</option>
-                                    <option value="instant" @selected($dlMode === 'instant')>{{ __('messages.notif_downloads_instant') }}</option>
-                                    <option value="daily" @selected($dlMode === 'daily')>{{ __('messages.notif_downloads_daily') }}</option>
+                                    <option value="off" @selected($mode === 'off')>{{ __('messages.notif_mode_off') }}</option>
+                                    <option value="instant" @selected($mode === 'instant')>{{ $n['key'] === 'downloads' ? __('messages.notif_downloads_instant') : __('messages.notif_mode_instant') }}</option>
+                                    <option value="daily" @selected($mode === 'daily')>{{ __('messages.notif_mode_daily') }}</option>
                                 </select>
                             @else
                             <label class="tog">

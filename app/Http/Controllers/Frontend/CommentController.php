@@ -55,7 +55,8 @@ class CommentController extends Controller
         ActivityLogger::comment($comment, $commentable);
         /** @var File|Demo|Tutorial|WikiArticle $commentable */
         // Notify file/content owner about new comment
-        if ($commentable->user && $commentable->user->id !== auth()->id()) {
+        if ($commentable->user && $commentable->user->id !== auth()->id()
+            && $commentable->user->notificationMode('comments') !== 'off') {
             $title = $commentable->title ?? $commentable->name ?? 'your content';
             $url = method_exists($commentable, 'getUrlAttribute') 
                 ? $commentable->url 

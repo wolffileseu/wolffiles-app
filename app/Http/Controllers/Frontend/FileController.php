@@ -202,7 +202,7 @@ class FileController extends Controller
         // Check download milestones
         $milestones = [100, 500, 1000, 5000, 10000];
         if ($file->user && $file->user->id !== auth()->id() && in_array($file->download_count, $milestones)
-            && $file->user->downloadNotificationMode() !== 'off') {
+            && $file->user->notificationMode('downloads') !== 'off') {
             $file->user->notify(new DownloadMilestone($file, $file->download_count));
         }
         // Always use S3 signed URL redirect (prevents PHP memory/timeout issues on large files)
@@ -398,10 +398,15 @@ class FileController extends Controller
     public function rate(Request $request, File $file)
     {
         $request->validate(['rating' => 'required|integer|min:1|max:5']);
-        Rating::updateOrCreate(
+        $rating = Rating::updateOrCreate(
             ['user_id' => auth()->id(), 'file_id' => $file->id],
             ['rating' => $request->rating]
         );
+        // Uploader benachrichtigen (nur bei neuer Bewertung, nicht bei eigener Datei)
+        if ($rating->wasRecentlyCreated && $file->user && $file->user->id !== auth()->id()
+            && $file->user->notificationMode('ratings') !== 'off') {
+            $file->user->notify(new \App\Notifications\FileRated($file, auth()->user(), (int) $request->rating));
+        }
             $file->recalculateRating();
         ActivityLogger::rate($file, $request->rating);
         return back()->with('success', __('messages.rating_saved'));
