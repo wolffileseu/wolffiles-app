@@ -200,14 +200,15 @@ class User extends Authenticatable implements FilamentUser
         return 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&background=random';
     }
 
+    /** admin oder Shield-super_admin (der Hauptaccount hat nur super_admin). */
     public function isAdmin(): bool
     {
-        return $this->hasRole('admin');
+        return $this->hasAnyRole(['admin', config('filament-shield.super_admin.name', 'super_admin')]);
     }
 
     public function isModerator(): bool
     {
-        return $this->hasAnyRole(['admin', 'moderator']);
+        return $this->isAdmin() || $this->hasRole('moderator');
     }
 
     // =====================================================================

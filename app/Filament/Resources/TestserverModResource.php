@@ -154,6 +154,9 @@ class TestserverModResource extends Resource
             ])
             ->defaultSort('sort_order')
             ->reorderable('sort_order')
+            // Wenige Einträge: alle auf einer Seite (Sortieren per Drag & Drop geht nur innerhalb einer Seite)
+            ->paginated([25, 50, 'all'])
+            ->defaultPaginationPageOption(25)
             ->filters([
                 TernaryFilter::make('enabled'),
                 TernaryFilter::make('show_on_public')->label('Public'),
