@@ -68,6 +68,16 @@ class Message extends Model
             }
 
             $ticket->forceFill($attributes)->saveQuietly();
+
+            // Nur Nachrichten, die tatsaechlich raus duerfen, werden gequeued.
+            if ($message->isDeliverable()
+                && ! $message->discord_message_id
+                && $ticket->discord_thread_id) {
+                \Illuminate\Support\Facades\DB::afterCommit(function () use ($message) {
+                    \App\Jobs\Support\SyncMessageToDiscordJob::dispatch($message->id)
+                        ->onQueue(config('support.queue'));
+                });
+            }
         });
     }
 

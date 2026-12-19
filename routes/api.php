@@ -180,3 +180,14 @@ Route::prefix('v1/relay')->group(function () {
         ->middleware('throttle:1200,1')
         ->name('relay.api.session');
 });
+
+// === Support bot API (HMAC-signed, used by wolffiles-bot) ===
+Route::prefix('v1/support')
+    ->middleware([\App\Http\Middleware\VerifySupportBotSignature::class, 'throttle:600,1'])
+    ->group(function () {
+        Route::get('/config',           [\App\Http\Controllers\Api\V1\Support\BotController::class, 'config']);
+        Route::get('/categories',       [\App\Http\Controllers\Api\V1\Support\BotController::class, 'categories']);
+        Route::post('/tickets',         [\App\Http\Controllers\Api\V1\Support\BotController::class, 'store']);
+        Route::post('/inbound/message', [\App\Http\Controllers\Api\V1\Support\BotController::class, 'inboundMessage']);
+        Route::post('/my-tickets',      [\App\Http\Controllers\Api\V1\Support\BotController::class, 'myTickets']);
+    });
