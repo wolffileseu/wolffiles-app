@@ -201,7 +201,8 @@ class FileController extends Controller
         }
         // Check download milestones
         $milestones = [100, 500, 1000, 5000, 10000];
-        if ($file->user && in_array($file->download_count, $milestones)) {
+        if ($file->user && $file->user->id !== auth()->id() && in_array($file->download_count, $milestones)
+            && $file->user->downloadNotificationMode() !== 'off') {
             $file->user->notify(new DownloadMilestone($file, $file->download_count));
         }
         // Always use S3 signed URL redirect (prevents PHP memory/timeout issues on large files)
