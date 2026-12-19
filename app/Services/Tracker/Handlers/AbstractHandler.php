@@ -41,6 +41,23 @@ abstract class AbstractHandler
      *   "^1wahke"             → "wahke"
      *   "^o[BOT]^7Halfwit"    → "[BOT]Halfwit"
      */
+    /**
+     * Server anhand der Absender-IP finden (für Events ohne server_id).
+     * Handler mit eigener Logik (ServerLifecycleHandler) überschreiben das.
+     */
+    protected function resolveServerId(TrackerRawEvent $event): ?int
+    {
+        $server = \Illuminate\Support\Facades\DB::table('tracker_servers')
+            ->where(function ($query) use ($event) {
+                $query->where('enhanced_source_ip', $event->source_ip)
+                    ->orWhere('ip', $event->source_ip);
+            })
+            ->where('enhanced_disabled', false)
+            ->first(['id']);
+
+        return $server?->id;
+    }
+
     protected function stripColorCodes(string $name): string
     {
         return preg_replace('/\^./', '', $name) ?? $name;
