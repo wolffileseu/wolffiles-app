@@ -114,9 +114,13 @@ artisan optimize:clear
 artisan optimize
 artisan queue:restart
 
-# Tracker-Listener (PM2) neu starten, falls er unter diesem User läuft
-if command -v pm2 >/dev/null 2>&1 && pm2 describe tracker-listener >/dev/null 2>&1; then
-    pm2 restart tracker-listener --update-env >/dev/null && echo "--- tracker-listener neu gestartet"
+# Tracker-Listener (systemd) neu starten. Erlaubt über /etc/sudoers.d/wolffiles-deploy:
+#   <app-user> ALL=(root) NOPASSWD: /usr/bin/systemctl restart wolffiles-tracker-listener.service
+# Ohne diese Regel wird nur ein Hinweis ausgegeben, der Deploy läuft weiter.
+if sudo -n /usr/bin/systemctl restart wolffiles-tracker-listener.service 2>/dev/null; then
+    echo "--- tracker-listener neu gestartet"
+else
+    echo "HINWEIS: tracker-listener nicht neu gestartet (sudo-Regel fehlt, siehe DEPLOY.md)"
 fi
 
 artisan up
