@@ -69,6 +69,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Admin-Bildspalten: keine exists()-Prüfung je Zeile. Bei Hetzner S3 ist das
+        // ein HTTP-Request pro Bild (Wallpapers/Partner-Links: ~1,7 s pro Seite).
+        \Filament\Tables\Columns\ImageColumn::configureUsing(
+            fn (\Filament\Tables\Columns\ImageColumn $column) => $column->checkFileExistence(false)
+        );
+
         // Shield 4 changed its default permission-key format (pascal case + ':' separator).
         // Production stores permissions in the legacy Shield 3.x format and they MUST NOT
         // be renamed, so we override the key builder to reproduce the 3.x naming exactly:

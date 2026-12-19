@@ -80,7 +80,9 @@ class ApiRequestLogResource extends Resource
                     ]),
             ])
             ->defaultSort('created_at', 'desc')
-            ->paginated([25, 50, 100]);
+            ->paginated([25, 50, 100])
+            // Ohne Gesamtzählung (COUNT(*) über die ganze Tabelle kostete ~0,5 s pro Aufruf)
+            ->paginationMode(\Filament\Tables\Enums\PaginationMode::Simple);
     }
 
     public static function getPages(): array

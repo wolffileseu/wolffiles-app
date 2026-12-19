@@ -121,6 +121,8 @@ class ForumCategoryResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            // Unterkategorien inkl. Thread-Zahl vorladen (vorher 1 Abfrage je Kategorie)
+            ->modifyQueryUsing(fn ($query) => $query->with(['parent', 'children' => fn ($q) => $q->withCount('threads')]))
             ->columns([
                 TextColumn::make('sort_order')
                     ->label('#')
