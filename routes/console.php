@@ -72,6 +72,11 @@ Schedule::command('tracker:rebuild-top-players -q')->everyTenMinutes()->withoutO
 // Hall of Fame / Map-Bestenliste / Waffen-Meta aktiver Server vorberechnen (/servers/{id})
 Schedule::command('tracker:warm-server-stats')->everyTenMinutes()->withoutOverlapping()->runInBackground();
 
+// Admin "Analytics": Berichte vorberechnen (site_analytics hat >20 Mio. Zeilen)
+Schedule::command('analytics:warm --period=1 --period=7')->everyTenMinutes()->withoutOverlapping()->runInBackground();
+Schedule::command('analytics:warm --period=30')->everyThirtyMinutes()->withoutOverlapping()->runInBackground();
+Schedule::command('analytics:warm --period=90 --period=all')->cron('15 */6 * * *')->withoutOverlapping()->runInBackground();
+
 // Refresh offline-server text report
 Schedule::command('tracker:offline-report -q')->everyTenMinutes()->withoutOverlapping();
 

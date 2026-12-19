@@ -7,6 +7,18 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.4 – 2026-12-19
+
+### Performance (Admin)
+- Analytics-Seite: ~77 s → Cache-Zugriff. Neuer `SiteAnalyticsReport` fasst die ~40 Abfragen zu 12 zusammen, keine DB-Abfragen mehr im Template; Berichte werden vorberechnet (`analytics:warm`: 1/7 Tage alle 10 min, 30 Tage alle 30 min, 90 Tage/gesamt alle 6 h). Anzeige „Stand: …“.
+- Bildspalten (Wallpapers, Partner-Links, Forum, Clans, Posts …): keine S3-`exists()`-Prüfung mehr pro Zeile (~1,7 s → ~0,4 s)
+- Forum-Kategorien: Thread-Zahlen vorgeladen statt 1 Abfrage je Kategorie
+- API-Statistik-Widget: Tagesfilter nutzt den Index (0,8 s → ms, wird alle 30 s geladen)
+- API-Request-Logs: Blättern ohne Gesamtzählung der Tabelle
+
+### Fixes
+- Analytics „All Time“ warf eine Exception (`where created_at >= null` im Template)
+
 ## 1.1.3 – 2026-12-19
 
 ### Performance
