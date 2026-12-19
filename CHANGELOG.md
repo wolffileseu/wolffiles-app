@@ -7,6 +7,17 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.5 – 2026-12-19
+
+### Neu
+- **Readme-Auswahl beim Upload:** Nach dem Hochladen eines Archivs (pk3, zip, rar, 7z) folgt Schritt 2: Alle Textdateien (readme, txt, nfo, md …, auch in pk3s innerhalb eines zip/rar) werden mit Vorschau aufgelistet, `readme.txt` ist vorausgewählt, jede andere oder „keine Readme“ wählbar.
+- Auf der Dateiseite können Uploader und Admins die Readme jederzeit über „Readme ändern“ neu wählen; der Dateiname der Readme wird angezeigt.
+
+### Fixes
+- Automatische Readme nimmt jetzt `readme.txt` im Hauptordner statt der ersten Datei mit „readme“/„changelog“ im Namen.
+- Eine selbst gewählte Readme wird bei einer erneuten Analyse nicht mehr überschrieben (`files.readme_locked`).
+- Readme wird auch gespeichert, wenn der Uploader eine eigene Beschreibung geschrieben hat.
+
 ## 1.1.4 – 2026-12-19
 
 ### Performance (Admin)

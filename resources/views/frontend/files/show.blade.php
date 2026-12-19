@@ -694,10 +694,26 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
             </div>
 
             {{-- README --}}
+            @php
+                $canPickReadme = auth()->check()
+                    && \App\Services\ReadmeCandidateService::supports($file->file_extension)
+                    && (auth()->id() === $file->user_id || auth()->user()->can('update_file'));
+            @endphp
             @if($file->readme_content)
                 <div class="bg-gray-800 rounded-lg border border-gray-700 p-6 mb-6">
-                    <h3 class="text-lg font-semibold text-amber-400 mb-4">README</h3>
+                    <div class="flex items-center justify-between gap-4 mb-4">
+                        <h3 class="text-lg font-semibold text-amber-400">README
+                            @if($file->readme_path)<span class="ml-2 text-xs font-normal text-gray-500 font-mono">{{ $file->readme_path }}</span>@endif
+                        </h3>
+                        @if($canPickReadme)
+                            <a href="{{ route('files.readme.edit', $file) }}" class="text-sm text-amber-400 hover:text-amber-300 whitespace-nowrap">✎ {{ __('upload.readme_change') }}</a>
+                        @endif
+                    </div>
                     <pre class="text-gray-300 text-sm whitespace-pre-wrap font-mono">{{ $file->readme_content }}</pre>
+                </div>
+            @elseif($canPickReadme)
+                <div class="mb-6">
+                    <a href="{{ route('files.readme.edit', $file) }}" class="text-sm text-amber-400 hover:text-amber-300">📄 {{ __('upload.readme_choose_link') }}</a>
                 </div>
             @endif
 

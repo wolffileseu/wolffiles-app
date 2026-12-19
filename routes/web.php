@@ -198,6 +198,9 @@ Route::middleware('auth')->group(function () {
     // Upload
     Route::get('/upload', [FileController::class, 'upload'])->name('files.upload');
     Route::post('/upload', [FileController::class, 'store'])->name('files.store');
+    // Schritt 2: Readme aus dem Archiv auswählen (auch später über die Dateiseite)
+    Route::get('/files/{file}/readme', [\App\Http\Controllers\Frontend\FileReadmeController::class, 'edit'])->name('files.readme.edit');
+    Route::put('/files/{file}/readme', [\App\Http\Controllers\Frontend\FileReadmeController::class, 'update'])->name('files.readme.update');
 
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');

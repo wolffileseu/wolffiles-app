@@ -387,6 +387,11 @@ class FileController extends Controller
         }
         $file->refresh();
 
+        // Archive: Schritt 2 – Readme auswählen
+        if (\App\Services\ReadmeCandidateService::supports($file->file_extension)) {
+            return redirect()->route('files.readme.edit', [$file, 'after' => 'upload']);
+        }
+
         if ($file->isApproved()) {
             return redirect()->route('files.show', $file)
                 ->with('success', __('messages.file_uploaded_success'));

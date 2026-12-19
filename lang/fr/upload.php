@@ -39,4 +39,23 @@ return [
     'desktop_modal_download' => 'Télécharger maintenant',
     'desktop_modal_close' => 'Plus tard',
     'desktop_modal_note' => 'Tu peux toujours téléverser directement depuis le navigateur.',
+
+    // Readme-Auswahl nach dem Upload
+    'readme_title' => 'Choisir le readme',
+    'readme_step_upload' => 'Envoyé',
+    'readme_step_choose' => 'Choisir le readme',
+    'readme_intro' => 'Nous avons trouvé :count fichier(s) texte dans ton envoi. Choisis celui qui sera affiché comme README sur la page du fichier.',
+    'readme_suggested' => 'Suggestion',
+    'readme_no_readme' => 'Ne pas afficher de readme',
+    'readme_no_readme_hint' => 'Aucun bloc README ne sera affiché sur la page du fichier.',
+    'readme_preview' => 'Aperçu',
+    'readme_truncated' => 'Tronqué – la page du fichier affiche les 10 premiers Ko.',
+    'readme_save' => 'Enregistrer',
+    'readme_save_continue' => 'Enregistrer et continuer',
+    'readme_cancel' => 'Annuler',
+    'readme_saved' => 'Readme enregistré.',
+    'readme_none_found' => 'Aucun fichier texte (readme, txt, nfo, md) n\'a été trouvé dans ce fichier.',
+    'readme_too_large' => 'Ce fichier est trop volumineux pour être analysé.',
+    'readme_change' => 'Changer le readme',
+    'readme_choose_link' => 'Choisir un readme dans l\'archive',
 ];
