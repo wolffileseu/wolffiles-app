@@ -1,5 +1,7 @@
 <?php
 
+require __DIR__.'/wolfdos.php';
+
 Route::domain('bug.wolffiles.eu')->name('bug.')->group(function () {
     $c = \App\Http\Controllers\BugTracker\BugTrackerController::class;
 
