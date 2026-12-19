@@ -39,4 +39,23 @@ return [
     'desktop_modal_download' => 'Nu downloaden',
     'desktop_modal_close' => 'Misschien later',
     'desktop_modal_note' => 'Je kunt nog steeds direct vanuit de browser uploaden.',
+
+    // Readme-Auswahl nach dem Upload
+    'readme_title' => 'Readme kiezen',
+    'readme_step_upload' => 'Geüpload',
+    'readme_step_choose' => 'Readme kiezen',
+    'readme_intro' => 'We hebben :count tekstbestand(en) in je upload gevonden. Kies welke als README op de bestandspagina wordt getoond.',
+    'readme_suggested' => 'Voorstel',
+    'readme_no_readme' => 'Geen readme tonen',
+    'readme_no_readme_hint' => 'Er wordt geen README-blok op de bestandspagina getoond.',
+    'readme_preview' => 'Voorbeeld',
+    'readme_truncated' => 'Ingekort – de bestandspagina toont de eerste 10 KB.',
+    'readme_save' => 'Opslaan',
+    'readme_save_continue' => 'Opslaan & verder',
+    'readme_cancel' => 'Annuleren',
+    'readme_saved' => 'Readme opgeslagen.',
+    'readme_none_found' => 'Er zijn geen tekstbestanden (readme, txt, nfo, md) in dit bestand gevonden.',
+    'readme_too_large' => 'Dit bestand is te groot om te doorzoeken.',
+    'readme_change' => 'Readme wijzigen',
+    'readme_choose_link' => 'Readme uit het archief kiezen',
 ];

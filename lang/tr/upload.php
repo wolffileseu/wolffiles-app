@@ -39,4 +39,23 @@ return [
     'desktop_modal_download' => 'Şimdi indir',
     'desktop_modal_close' => 'Belki sonra',
     'desktop_modal_note' => 'İstediğin zaman doğrudan tarayıcıdan da yükleyebilirsin.',
+
+    // Readme-Auswahl nach dem Upload
+    'readme_title' => 'Readme seç',
+    'readme_step_upload' => 'Yüklendi',
+    'readme_step_choose' => 'Readme seç',
+    'readme_intro' => 'Yüklemende :count metin dosyası bulduk. Dosya sayfasında README olarak hangisinin gösterileceğini seç.',
+    'readme_suggested' => 'Öneri',
+    'readme_no_readme' => 'Readme gösterme',
+    'readme_no_readme_hint' => 'Dosya sayfasında README bölümü gösterilmeyecek.',
+    'readme_preview' => 'Önizleme',
+    'readme_truncated' => 'Kısaltıldı – dosya sayfası ilk 10 KB\'ı gösterir.',
+    'readme_save' => 'Kaydet',
+    'readme_save_continue' => 'Kaydet ve devam et',
+    'readme_cancel' => 'İptal',
+    'readme_saved' => 'Readme kaydedildi.',
+    'readme_none_found' => 'Bu dosyada metin dosyası (readme, txt, nfo, md) bulunamadı.',
+    'readme_too_large' => 'Bu dosya taranamayacak kadar büyük.',
+    'readme_change' => 'Readme\'yi değiştir',
+    'readme_choose_link' => 'Arşivden readme seç',
 ];

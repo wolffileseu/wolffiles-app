@@ -13,6 +13,7 @@ use App\Models\FileScreenshot;
 use App\Services\BspExtractorService;
 use App\Services\FileAnalyzerService;
 use App\Services\FileUploadService;
+use App\Services\ReadmeCandidateService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -66,9 +67,27 @@ class AnalyzeUploadedFile implements ShouldQueue
                 $updateData['game'] = $result['game'];
             }
 
-            if (!empty($result['readme_content']) && !$this->file->description) {
-                $updateData['readme_content'] = $result['readme_content'];
-                $updateData['description'] = $result['readme_content'];
+            // Readme: alle Textdateien sammeln (auch für die Auswahlseite) und die
+            // passendste nehmen (readme.txt im Hauptordner vor changelog usw.).
+            // Hat der Uploader/Admin selbst gewählt (readme_locked), bleibt die Wahl.
+            $this->file->refresh();
+            $readme = $result['readme_content'] ?? null;
+            $readmePath = null;
+            if (ReadmeCandidateService::supports($this->file->file_extension)) {
+                $candidates = ReadmeCandidateService::scan($tempPath);
+                ReadmeCandidateService::remember($this->file, $candidates);
+                if ($best = ReadmeCandidateService::best($candidates)) {
+                    $readme = $best['content'];
+                    $readmePath = $best['path'];
+                }
+            }
+
+            if (!empty($readme) && !$this->file->readme_locked) {
+                $updateData['readme_content'] = $readme;
+                $updateData['readme_path'] = $readmePath;
+                if (!$this->file->description) {
+                    $updateData['description'] = $readme;
+                }
             }
 
             $this->file->update($updateData);

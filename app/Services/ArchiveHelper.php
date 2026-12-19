@@ -107,7 +107,7 @@ class ArchiveHelper
      */
     public function extractTo(string $destination, ?string $specificFile = null): bool
     {
-        @mkdir($destination, 0755, true);
+        is_dir($destination) || @mkdir($destination, 0755, true);
 
         if ($this->type === 'zip' && $this->zip) {
             if ($specificFile) {
@@ -267,7 +267,7 @@ class ArchiveHelper
 
     protected function extractSingleFile(string $name): ?string
     {
-        @mkdir($this->tempDir, 0755, true);
+        is_dir($this->tempDir) || @mkdir($this->tempDir, 0755, true);
 
         if ($this->type === 'rar') {
             // unrar-free 0.1.1 has a bug: the 'p' (print to stdout) mode ALSO
