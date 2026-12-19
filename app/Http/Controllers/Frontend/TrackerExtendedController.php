@@ -65,21 +65,7 @@ class TrackerExtendedController extends Controller
      */
     private function latestRawNames(array $playerIds): array
     {
-        $playerIds = array_values(array_filter($playerIds));
-        if (empty($playerIds)) return [];
-        $out = [];
-        $rows = DB::table('tracker_player_snapshots as s')
-            ->select('s.player_id', 's.name')
-            ->whereIn('s.player_id', $playerIds)
-            ->whereNotNull('s.name')->where('s.name', '!=', '')
-            ->whereRaw('s.polled_at = (SELECT MAX(polled_at) FROM tracker_player_snapshots WHERE player_id = s.player_id AND name IS NOT NULL AND name != \'\')')
-            ->get();
-        foreach ($rows as $r) {
-            if (!array_key_exists($r->player_id, $out)) {
-                $out[$r->player_id] = $r->name;
-            }
-        }
-        return $out;
+        return \App\Services\Tracker\LatestPlayerNames::forPlayers($playerIds);
     }
 
     public function rankings()
