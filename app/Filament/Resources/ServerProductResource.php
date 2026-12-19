@@ -86,7 +86,7 @@ class ServerProductResource extends Resource
                     TextInput::make('memory_mb')->numeric()->suffix('MB')->label('Default Total RAM'),
                     TextInput::make('cpu_per_slot_percent')->numeric()->suffix('%')->label('CPU/Slot')->required(),
                     TextInput::make('cpu_percent')->numeric()->suffix('%')->label('Default Total CPU'),
-                    Placeholder::make('')->content(''),
+                    Placeholder::make('layout_spacer')->hiddenLabel()->content(''),
                     TextInput::make('base_disk_mb')->numeric()->suffix('MB')->label('Base Disk')->required(),
                     TextInput::make('disk_per_slot_mb')->numeric()->suffix('MB')->label('Disk/Slot')->required(),
                     TextInput::make('disk_mb')->numeric()->suffix('MB')->label('Default Total Disk'),
