@@ -64,6 +64,28 @@ class Ticket extends Model
                     'public_id'     => 'WF-'.$number,
                 ])->saveQuietly();
             }
+
+            $queue = config('support.queue');
+
+            // Thread erst nach dem Commit anlegen, sonst sieht der Job
+            // das Ticket unter Umstaenden noch nicht.
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($ticket, $queue) {
+                \App\Jobs\Support\CreateDiscordThreadJob::dispatch($ticket->id)->onQueue($queue);
+                \App\Jobs\Support\PostTicketAlertJob::dispatch($ticket->id)->onQueue($queue);
+            });
+        });
+
+        // Statuswechsel und Zuweisung aktualisieren das bestehende Embed,
+        // statt den Staff-Channel mit neuen Posts zu fluten.
+        static::updated(function (Ticket $ticket) {
+            if (! $ticket->discord_alert_message_id) {
+                return;
+            }
+
+            if ($ticket->wasChanged(['status', 'assignee_id', 'priority'])) {
+                \App\Jobs\Support\PostTicketAlertJob::dispatch($ticket->id, true)
+                    ->onQueue(config('support.queue'));
+            }
         });
     }
 

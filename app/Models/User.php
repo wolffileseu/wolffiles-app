@@ -59,6 +59,47 @@ class User extends Authenticatable implements FilamentUser
         ];
     }
 
+    /**
+     * Standardwerte für notification_preferences, wenn der User nichts gesetzt hat.
+     * 'downloads' ist ein Modus: off | instant (Meilenstein-Mail) | daily (eine Mail pro Tag).
+     */
+    public const NOTIFICATION_DEFAULTS = [
+        'comments'   => true,
+        'downloads'  => 'instant',
+        'ratings'    => true,
+        'telegram'   => false,
+        'newsletter' => false,
+    ];
+
+    public const DOWNLOAD_MODES = ['off', 'instant', 'daily'];
+
+    public function notificationPreference(string $key): mixed
+    {
+        $prefs = $this->notification_preferences ?? [];
+
+        return array_key_exists($key, $prefs) ? $prefs[$key] : (self::NOTIFICATION_DEFAULTS[$key] ?? false);
+    }
+
+    public function wantsNotification(string $key): bool
+    {
+        return (bool) $this->notificationPreference($key);
+    }
+
+    /** Liefert off | instant | daily (alte Boolean-Werte werden übersetzt). */
+    public function downloadNotificationMode(): string
+    {
+        $value = $this->notificationPreference('downloads');
+
+        if ($value === true || $value === 1 || $value === '1') {
+            return 'instant';
+        }
+        if ($value === false || $value === 0 || $value === '0' || $value === null) {
+            return 'off';
+        }
+
+        return in_array($value, self::DOWNLOAD_MODES, true) ? $value : 'instant';
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         if ($panel->getId() !== 'admin') {

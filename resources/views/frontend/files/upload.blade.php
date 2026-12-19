@@ -168,7 +168,7 @@
                 <x-multipart-uploader
                     name="file"
                     target="files"
-                    accept=".pk3,.zip,.rar,.7z,.lua,.cfg,.txt"
+                    accept=".pk3,.zip,.rar,.7z,.lua,.cfg,.txt,application/zip,application/x-zip-compressed,application/vnd.rar,application/x-rar-compressed,application/x-rar,application/x-7z-compressed,text/plain,application/octet-stream"
                     label="File"
                     :required="true"
                 />

@@ -119,11 +119,21 @@ class ProfileController extends Controller
     {
         $request->validate([
             'key'   => 'required|string|in:comments,downloads,ratings,telegram,newsletter',
-            'value' => 'required|in:0,1,true,false',
+            'value' => $request->input('key') === 'downloads'
+                ? 'required|in:0,1,true,false,off,instant,daily'
+                : 'required|in:0,1,true,false',
         ]);
         $user  = auth()->user();
         $prefs = $user->notification_preferences ?? [];
-        $prefs[$request->key] = filter_var($request->value, FILTER_VALIDATE_BOOLEAN);
+        if ($request->key === 'downloads') {
+            $prefs['downloads'] = match ((string) $request->value) {
+                'off', '0', 'false' => 'off',
+                'daily'             => 'daily',
+                default             => 'instant',
+            };
+        } else {
+            $prefs[$request->key] = filter_var($request->value, FILTER_VALIDATE_BOOLEAN);
+        }
         $user->update(['notification_preferences' => $prefs]);
         return response()->json(['ok' => true]);
     }
