@@ -20,6 +20,8 @@ class EttvController extends Controller
         $playingSlots = $slots->where('status', 'playing');
         $showcaseSlots = $slots->where('mode', 'showcase');
         /** @phpstan-ignore argument.type */
+        // Feature noch ohne Template: 404 statt Fehler 500
+        abort_unless(view()->exists('ettv.index'), 404);
         return view('ettv.index', compact('slots', 'liveSlots', 'playingSlots', 'showcaseSlots'));
     }
 
@@ -64,6 +66,8 @@ class EttvController extends Controller
         $this->pterodactyl->startServer($slot);
 
         /** @phpstan-ignore argument.type */
+        // Feature noch ohne Template: 404 statt Fehler 500
+        abort_unless(view()->exists('ettv.watch'), 404);
         return view('ettv.watch', ['slot' => $slot, 'demo' => $demo]);
     }
 }
