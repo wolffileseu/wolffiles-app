@@ -77,8 +77,8 @@ class BspExtractorService
             // Update file record
             $file->update(['bsp_path' => $s3BspPath]);
 
-            // Also extract and upload custom textures
-            $this->extractTextures($pk3Path, $file, $tempDir);
+            // Texturen/Modelle/Shader aus ALLEN pk3s des Archivs (nicht nur der mit der BSP)
+            $this->uploadAssets($archivePath, $ext, $file, $tempDir);
 
             Log::info("BSP extracted [{$file->id}]: {$s3BspPath} (" . round(filesize($bspLocalPath) / 1024) . " KB)");
 
@@ -133,13 +133,32 @@ class BspExtractorService
         $iterator = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($extractDir, RecursiveDirectoryIterator::SKIP_DOTS)
         );
+        // Mehrere pk3s (z.B. Map + Texturenpaket): die mit einer BSP bevorzugen
+        $first = null;
         foreach ($iterator as $file) {
-            if (str_ends_with(strtolower($file->getFilename()), '.pk3')) {
-                return $file->getRealPath();
+            if (!str_ends_with(strtolower($file->getFilename()), '.pk3')) continue;
+            $path = $file->getRealPath();
+            $first ??= $path;
+            if (self::pk3HasBsp($path)) {
+                return $path;
             }
         }
 
-        return null;
+        return $first;
+    }
+
+    private static function pk3HasBsp(string $pk3Path): bool
+    {
+        $zip = new ZipArchive();
+        if ($zip->open($pk3Path) !== true) return false;
+        try {
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                if (str_ends_with(strtolower($zip->getNameIndex($i)), '.bsp')) return true;
+            }
+            return false;
+        } finally {
+            $zip->close();
+        }
     }
 
     /**
@@ -275,54 +294,200 @@ class BspExtractorService
     }
 
     /**
-     * Extract custom textures from PK3 and upload to S3
+     * Assets einer Datei neu extrahieren (für ältere Maps / nach Verbesserungen).
+     * Gibt die Anzahl hochgeladener Dateien zurück.
      */
-    private function extractTextures(string $pk3Path, File $file, string $tempDir): void
+    public function extractAssets(File $file, ?string $localArchivePath = null): int
     {
-        $disk = Storage::disk('s3');
-        $texDir = $tempDir . '/tex_extract';
-        @mkdir($texDir, 0755, true);
+        $ext = strtolower($file->file_extension ?? pathinfo($file->file_name, PATHINFO_EXTENSION));
+        if (!in_array($ext, ['pk3', 'zip', 'rar', '7z'])) {
+            return 0;
+        }
 
-        $cmd = sprintf('unzip -o %s "textures/*" "models/*" "scripts/*.shader" -d %s 2>/dev/null',
-            escapeshellarg($pk3Path),
-            escapeshellarg($texDir)
-        );
-        shell_exec($cmd);
+        $tempDir = storage_path("app/temp/assets-{$file->id}-" . Str::random(6));
+        @mkdir($tempDir, 0755, true);
+        try {
+            $archivePath = $localArchivePath;
+            if (!$archivePath || !file_exists($archivePath)) {
+                $disk = Storage::disk('s3');
+                if (!$file->file_path || !$disk->exists($file->file_path)) {
+                    return 0;
+                }
+                $archivePath = $tempDir . '/archive.' . $ext;
+                $in = $disk->readStream($file->file_path);
+                $out = fopen($archivePath, 'w');
+                stream_copy_to_stream($in, $out);
+                fclose($out);
+                fclose($in);
+            }
+
+            return $this->uploadAssets($archivePath, $ext, $file, $tempDir);
+        } finally {
+            $this->cleanDir($tempDir);
+        }
+    }
+
+    /** Ordner, deren Inhalt der 3D-Viewer braucht (Pfad relativ ab diesem Ordner). */
+    private const ASSET_DIRS = ['textures', 'models', 'env', 'gfx', 'sprites', 'mapobjects'];
+
+    /**
+     * Sammelt alle Quellen (das Archiv selbst + jede enthaltene pk3) und lädt die
+     * Assets nach bsp/{id}/assets/ hoch. Spätere pk3s überschreiben frühere
+     * (alphabetisch, wie die Engine).
+     */
+    private function uploadAssets(string $archivePath, string $ext, File $file, string $tempDir): int
+    {
+        $sources = [];   // lokale Zip-Dateien (pk3 = zip)
+        $srcDir = $tempDir . '/asset_sources';
+        @mkdir($srcDir, 0755, true);
+
+        if (in_array($ext, ['pk3', 'zip'])) {
+            $sources[] = $archivePath;
+            $zip = new ZipArchive();
+            if ($zip->open($archivePath) === true) {
+                $names = [];
+                for ($i = 0; $i < $zip->numFiles; $i++) {
+                    $n = $zip->getNameIndex($i);
+                    if (str_ends_with(strtolower($n), '.pk3')) $names[] = $n;
+                }
+                sort($names, SORT_NATURAL | SORT_FLAG_CASE);
+                foreach ($names as $i => $n) {
+                    $target = $srcDir . '/' . $i . '.pk3';
+                    $stream = $zip->getStream($n);
+                    if ($stream) {
+                        $out = fopen($target, 'w');
+                        stream_copy_to_stream($stream, $out);
+                        fclose($out);
+                        fclose($stream);
+                        $sources[] = $target;
+                    }
+                }
+                $zip->close();
+            }
+        } else {
+            // rar / 7z: enthaltene pk3s über ArchiveHelper
+            try {
+                $archive = new ArchiveHelper($archivePath);
+                if ($archive->open()) {
+                    $names = array_values(array_filter(
+                        array_column($archive->listEntries(), 'name'),
+                        fn ($n) => str_ends_with(strtolower($n), '.pk3')
+                    ));
+                    sort($names, SORT_NATURAL | SORT_FLAG_CASE);
+                    foreach ($names as $i => $n) {
+                        $data = $archive->getFromName($n);
+                        if ($data) {
+                            file_put_contents($srcDir . '/' . $i . '.pk3', $data);
+                            $sources[] = $srcDir . '/' . $i . '.pk3';
+                        }
+                    }
+                    $archive->close();
+                }
+            } catch (Throwable $e) {
+                Log::warning("Asset extraction rar/7z [{$file->id}]: {$e->getMessage()}");
+            }
+        }
 
         $hasConvert = !empty(trim(shell_exec('which convert 2>/dev/null') ?? ''));
+        $disk = Storage::disk('s3');
         $basePath = "bsp/{$file->id}/assets";
+        $uploaded = 0;
 
-        if (!is_dir($texDir)) return;
+        foreach ($sources as $source) {
+            $zip = new ZipArchive();
+            if ($zip->open($source) !== true) continue;
 
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($texDir, RecursiveDirectoryIterator::SKIP_DOTS)
-        );
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $name = str_replace('\\', '/', $zip->getNameIndex($i));
+                $rel = self::assetRelativePath($name);
+                if ($rel === null) continue;
 
-        foreach ($iterator as $texFile) {
-            if ($texFile->isDir()) continue;
-            if ($texFile->getSize() === 0) continue;
+                $stat = $zip->statIndex($i);
+                if (($stat['size'] ?? 0) === 0 || ($stat['size'] ?? 0) > 33554432) continue;
 
-            $ext = strtolower($texFile->getExtension());
-            $relPath = str_replace($texDir . '/', '', $texFile->getRealPath());
+                $data = $zip->getFromIndex($i);
+                if ($data === false || $data === '') continue;
 
-            // Convert TGA to JPG
-            if ($ext === 'tga' && $hasConvert) {
-                $jpgPath = preg_replace('/\.tga$/i', '.jpg', $texFile->getRealPath());
-                exec(sprintf('convert %s -quality 85 %s 2>/dev/null',
-                    escapeshellarg($texFile->getRealPath()),
-                    escapeshellarg($jpgPath)
-                ), $out, $ret);
+                $fileExt = strtolower(pathinfo($rel, PATHINFO_EXTENSION));
+                if ($fileExt === 'tga' && $hasConvert) {
+                    [$data, $newExt] = $this->convertTga($data, $tempDir) ?? [$data, 'tga'];
+                    $rel = preg_replace('/\.tga$/i', '.' . $newExt, $rel);
+                    $fileExt = $newExt;
+                }
 
-                if ($ret === 0 && file_exists($jpgPath)) {
-                    $relPath = preg_replace('/\.tga$/i', '.jpg', $relPath);
-                    $disk->put("{$basePath}/{$relPath}", file_get_contents($jpgPath), 'public');
-                    continue;
+                if (!in_array($fileExt, ['jpg', 'jpeg', 'png', 'tga', 'shader'])) continue;
+
+                try {
+                    $disk->put("{$basePath}/{$rel}", $data, 'public');
+                    $uploaded++;
+                } catch (Throwable $e) {
+                    Log::warning("Asset upload failed [{$file->id}/{$rel}]: {$e->getMessage()}");
+                }
+            }
+            $zip->close();
+        }
+
+        MapAssetIndex::forget($file->id);
+        Log::info("Assets extracted [{$file->id}]: {$uploaded} files from " . count($sources) . ' source(s)');
+
+        return $uploaded;
+    }
+
+    /**
+     * "etmain/textures/foo/bar.jpg" -> "textures/foo/bar.jpg"; Shader aus scripts/.
+     * null = kein Asset für den Viewer.
+     */
+    public static function assetRelativePath(string $name): ?string
+    {
+        if ($name === '' || str_ends_with($name, '/') || str_contains($name, '__MACOSX/') || str_contains($name, '..')) {
+            return null;
+        }
+        $lower = strtolower($name);
+        foreach (self::ASSET_DIRS as $dir) {
+            $pos = str_starts_with($lower, $dir . '/') ? 0 : strpos($lower, '/' . $dir . '/');
+            if ($pos !== false) {
+                return ltrim(substr($name, $pos), '/');
+            }
+        }
+        if (preg_match('#(^|/)(scripts/[^/]+\.shader)$#i', $name, $m)) {
+            return $m[2];
+        }
+
+        return null;
+    }
+
+    /**
+     * TGA -> PNG (mit Alpha, 32 bit) bzw. JPG (24 bit). Ohne -flip: ImageMagick
+     * wertet die Ausrichtung im TGA-Header selbst aus.
+     *
+     * @return array{0: string, 1: string}|null [Daten, Endung]
+     */
+    private function convertTga(string $data, string $tempDir): ?array
+    {
+        $hasAlpha = strlen($data) >= 18 && (ord($data[16]) === 32 || (ord($data[17]) & 0x0F) > 0);
+        $in = $tempDir . '/' . Str::random(12) . '.tga';
+        $outExt = $hasAlpha ? 'png' : 'jpg';
+        $out = $in . '.' . $outExt;
+        file_put_contents($in, $data);
+        try {
+            $cmd = $hasAlpha
+                ? sprintf('convert %s PNG32:%s 2>/dev/null', escapeshellarg($in), escapeshellarg($out))
+                : sprintf('convert %s -quality 90 JPG:%s 2>/dev/null', escapeshellarg($in), escapeshellarg($out)); // Format explizit, sonst bleibt bei "x.tga.jpg" TGA
+            exec($cmd, $o, $ret);
+            if ($ret === 0 && is_file($out) && filesize($out) > 0) {
+                $bytes = file_get_contents($out);
+                // Nur übernehmen, wenn wirklich PNG/JPEG herauskam (ImageMagick ohne
+                // JPEG-Modul schreibt sonst stillschweigend wieder TGA)
+                $magic = $outExt === 'png' ? "\x89PNG" : "\xFF\xD8";
+                if (str_starts_with($bytes, $magic)) {
+                    return [$bytes, $outExt];
                 }
             }
 
-            if (in_array($ext, ['jpg', 'jpeg', 'png', 'shader'])) {
-                $disk->put("{$basePath}/{$relPath}", file_get_contents($texFile->getRealPath()), 'public');
-            }
+            return null;
+        } finally {
+            @unlink($in);
+            @unlink($out);
         }
     }
 

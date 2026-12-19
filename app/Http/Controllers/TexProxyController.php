@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use App\Services\MapAssetIndex;
 
 /**
  * Serves texture files for the 3D BSP viewer with a layered fallback chain.
@@ -50,6 +52,12 @@ class TexProxyController extends Controller
         }
         $path = ltrim($path, '/');
 
+        // 0. Editor-Werkzeugtexturen (caulk, clip, nodraw …) werden im Spiel nie
+        //    gezeichnet -> transparent ausliefern, nicht als "fehlend" loggen.
+        if (self::isToolTexture($path)) {
+            return $this->transparent();
+        }
+
         // 1. S3 (map-specific)
         if ($response = $this->tryS3($fileId, $path)) {
             return $response;
@@ -83,45 +91,26 @@ class TexProxyController extends Controller
         return $this->placeholder();
     }
 
-    private function tryS3(int $fileId, string $path): ?Response
+    private function tryS3(int $fileId, string $path): ?SymfonyResponse
     {
         try {
-            $s3 = Storage::disk('s3');
-            $s3Path = "bsp/{$fileId}/assets/{$path}";
+            // Groß/klein + Endung egal, Dateiliste gecacht (siehe MapAssetIndex)
+            $key = MapAssetIndex::find($fileId, $path);
+            if ($key === null) return null;
 
-            if (!$s3->exists($s3Path)) {
-                $allFiles = $s3->allFiles("bsp/{$fileId}/assets");
-                $searchPath = strtolower($path);
-                $found = null;
-                foreach ($allFiles as $f) {
-                    $relative = substr($f, strlen("bsp/{$fileId}/assets/"));
-                    if (strtolower($relative) === $searchPath) {
-                        $found = $f;
-                        break;
-                    }
-                }
-                if (!$found) return null;
-                $s3Path = $found;
-            }
-
-            $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-            $mime = self::MIME[$ext] ?? 'application/octet-stream';
+            $data = Storage::disk('s3')->get($key);
+            if ($data === null) return null;
 
             $this->autoResolveMiss($fileId, $path, 's3');
 
-
-            return response($s3->get($s3Path), 200, [
-                'Content-Type'     => $mime,
-                'Cache-Control'    => 'public, max-age=' . self::HIT_CACHE_TTL,
-                'X-Texture-Source' => 's3',
-            ]);
+            return $this->serveImageData($data, strtolower(pathinfo($key, PATHINFO_EXTENSION)), $key, 's3');
         } catch (Throwable $e) {
             Log::warning("TexProxy S3 lookup failed [{$fileId}/{$path}]: {$e->getMessage()}");
             return null;
         }
     }
 
-    private function tryGamePool(int $fileId, string $path): ?BinaryFileResponse
+    private function tryGamePool(int $fileId, string $path): ?SymfonyResponse
     {
         $game = $this->resolveGameForFile($fileId);
 
@@ -158,28 +147,12 @@ class TexProxyController extends Controller
         ]);
     }
 
-    private function tryFuzzy(int $fileId, string $path): ?Response
+    private function tryFuzzy(int $fileId, string $path): ?SymfonyResponse
     {
         $pathNoExt = strtolower(preg_replace('/\\.[^.\\/]+$/', '', $path));
         $exts = ['png', 'jpg', 'jpeg', 'tga'];
 
-        // a) S3 (map-spezifisch) – Endung & Schreibweise egal
-        try {
-            $s3 = Storage::disk('s3');
-            $prefix = "bsp/{$fileId}/assets/";
-            foreach ($s3->allFiles("bsp/{$fileId}/assets") as $f) {
-                $rel = substr($f, strlen($prefix));
-                $relNoExt = strtolower(preg_replace('/\\.[^.\\/]+$/', '', $rel));
-                $relExt = strtolower(pathinfo($rel, PATHINFO_EXTENSION));
-                if ($relNoExt === $pathNoExt && in_array($relExt, $exts, true)) {
-                    $data = $s3->get($f);
-                    if ($data === null) continue;
-                    return $this->serveImageData($data, $relExt, $f, 's3-fuzzy');
-                }
-            }
-        } catch (Throwable $e) {
-            Log::warning("TexProxy fuzzy S3 [{$fileId}/{$path}]: {$e->getMessage()}");
-        }
+        // a) S3 (map-spezifisch) – bereits in tryS3 über MapAssetIndex abgedeckt
 
         // b) Game-Pool (Basis-Texturen) – case-insensitive
         try {
@@ -207,7 +180,7 @@ class TexProxyController extends Controller
         return null;
     }
 
-    private function serveImageData(string $data, string $ext, string $cacheKey, string $source): Response
+    private function serveImageData(string $data, string $ext, string $cacheKey, string $source): SymfonyResponse
     {
         if ($ext === 'tga') {
             $png = $this->tgaToPngCached($cacheKey, $data);
@@ -234,9 +207,10 @@ class TexProxyController extends Controller
             @mkdir(dirname($cacheFile), 0775, true);
             $tmp = tempnam(sys_get_temp_dir(), 'tga');
             file_put_contents($tmp, $tgaData);
-            @exec('convert ' . escapeshellarg($tmp) . ' PNG32:' . escapeshellarg($cacheFile) . ' 2>/dev/null', $o, $rc);
+            // "TGA:" erzwingen: TGA hat keine Signatur, ohne Endung erkennt ImageMagick das Format nicht
+            @exec('convert TGA:' . escapeshellarg($tmp) . ' PNG32:' . escapeshellarg($cacheFile) . ' 2>/dev/null', $o, $rc);
             if (($rc ?? 1) !== 0 || !is_file($cacheFile)) {
-                @exec('ffmpeg -y -i ' . escapeshellarg($tmp) . ' -pix_fmt rgba -frames:v 1 ' . escapeshellarg($cacheFile) . ' 2>/dev/null');
+                @exec('ffmpeg -y -f image2 -c:v targa -i ' . escapeshellarg($tmp) . ' -pix_fmt rgba -frames:v 1 ' . escapeshellarg($cacheFile) . ' 2>/dev/null');
             }
             @unlink($tmp);
             if (!is_file($cacheFile)) return null;
@@ -292,27 +266,13 @@ class TexProxyController extends Controller
         // 1) S3 case-insensitive lookup
         try {
             $s3 = Storage::disk('s3');
-            $assets = Cache::remember(
-                "s3-list:{$fileId}",
-                300,
-                fn () => $s3->allFiles("bsp/{$fileId}/assets")
-            );
-            $lowerMap = [];
-            foreach ($assets as $f) {
-                $rel = substr($f, strlen("bsp/{$fileId}/assets/"));
-                $lowerMap[strtolower($rel)] = $f;
-            }
+            $lowerMap = MapAssetIndex::all($fileId);
 
             foreach ($candidates as $cand) {
                 $key = strtolower($cand);
                 if (isset($lowerMap[$key])) {
                     $ext = strtolower(pathinfo($lowerMap[$key], PATHINFO_EXTENSION));
-                    $mime = self::MIME[$ext] ?? 'application/octet-stream';
-                    return response($s3->get($lowerMap[$key]), 200, [
-                        'Content-Type'     => $mime,
-                        'Cache-Control'    => 'public, max-age=' . self::HIT_CACHE_TTL,
-                        'X-Texture-Source' => $isSelfRef ? 'shader-s3-selfref' : 'shader-s3',
-                    ]);
+                    return $this->serveImageData($s3->get($lowerMap[$key]), $ext, $lowerMap[$key], $isSelfRef ? 'shader-s3-selfref' : 'shader-s3');
                 }
             }
         } catch (Throwable $e) {
@@ -324,6 +284,9 @@ class TexProxyController extends Controller
             $full = GameAssetMapper::filesystemPath($game, $cand);
             if ($full && is_file($full)) {
                 $ext = strtolower(pathinfo($full, PATHINFO_EXTENSION));
+                if ($ext === 'tga') {
+                    return $this->serveImageData(file_get_contents($full), 'tga', $full, $isSelfRef ? 'shader-pool-selfref' : 'shader-pool');
+                }
                 $mime = self::MIME[$ext] ?? 'application/octet-stream';
                 return response()->file($full, [
                     'Content-Type'     => $mime,
@@ -334,6 +297,27 @@ class TexProxyController extends Controller
         }
 
         return null;
+    }
+
+    /** Werkzeugtexturen aus textures/common/ bzw. Platzhalter-Shader, die nie sichtbar sind. */
+    public static function isToolTexture(string $path): bool
+    {
+        $p = strtolower(MapAssetIndex::stem(ltrim($path, '/')));
+        if (in_array($p, ['noshader', 'textures/null', 'null', 'textures/common/null'], true)) {
+            return true;
+        }
+
+        return (bool) preg_match('#^textures/common/(caulk|nodraw|nodrawnonsolid|nodrawwater|clip|clipmissile|clipweap|clipshot|full_clip|playerclip|botclip|weapclip|monsterclip|nonsolid|trigger|hint|hintskip|skip|origin|areaportal|clusterportal|donotenter|donotenter_large|nodrop|lightgrid|invisible|slick|ladder|nodamage|noimpact|nomarks|nolightmap|metalsteps|woodsteps|roofsteps|grasssteps|gravelsteps|snowsteps|glasssteps|carpetsteps|splashsteps)$#', $p);
+    }
+
+    private function transparent(): SymfonyResponse
+    {
+        // 1x1 transparentes PNG
+        return response(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='), 200, [
+            'Content-Type'     => 'image/png',
+            'Cache-Control'    => 'public, max-age=' . self::HIT_CACHE_TTL,
+            'X-Texture-Source' => 'tool-texture',
+        ]);
     }
 
     private function placeholder(): BinaryFileResponse

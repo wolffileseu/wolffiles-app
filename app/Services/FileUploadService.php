@@ -13,7 +13,8 @@ use App\Jobs\ScanFileForViruses;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Intervention\Image\Laravel\Facades\Image;
+use Throwable;
+use Intervention\Image\ImageManager; // nicht die Facade: Laravel 13 belegt den Container-Key "image" selbst
 
 class FileUploadService
 {
@@ -137,13 +138,10 @@ class FileUploadService
         // Create thumbnail
         $thumbnailPath = "{$basePath}/thumb_{$uuid}.{$ext}";
         try {
-            $thumb = Image::read($image->getRealPath());
+            $thumb = ImageManager::gd()->read($image->getRealPath());
             $thumb->cover(400, 225); // 16:9 aspect ratio
-            $tempThumb = tempnam(sys_get_temp_dir(), 'thumb');
-            $thumb->save($tempThumb);
-            Storage::disk('s3')->put($thumbnailPath, file_get_contents($tempThumb));
-            unlink($tempThumb);
-        } catch (Exception $e) {
+            Storage::disk('s3')->put($thumbnailPath, (string) $thumb->encodeByExtension($ext));
+        } catch (Throwable $e) {
             $thumbnailPath = $originalPath;
         }
 
@@ -174,13 +172,10 @@ class FileUploadService
         // Create thumbnail
         $thumbPath = "{$basePath}/thumb_{$uuid}.{$ext}";
         try {
-            $thumb = Image::read($localPath);
+            $thumb = ImageManager::gd()->read($localPath);
             $thumb->cover(400, 225);
-            $tempThumb = tempnam(sys_get_temp_dir(), 'thumb');
-            $thumb->save($tempThumb);
-            Storage::disk('s3')->put($thumbPath, file_get_contents($tempThumb));
-            unlink($tempThumb);
-        } catch (Exception) {
+            Storage::disk('s3')->put($thumbPath, (string) $thumb->encodeByExtension($ext));
+        } catch (Throwable) {
             $thumbPath = $s3Path;
         }
 

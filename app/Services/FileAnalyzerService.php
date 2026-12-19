@@ -5,7 +5,7 @@ namespace App\Services;
 use Exception;
 use ZipArchive;
 use Illuminate\Support\Str;
-use Intervention\Image\Laravel\Facades\Image;
+use Intervention\Image\ImageManager; // nicht die Facade: Laravel 13 belegt den Container-Key "image" selbst
 use App\Services\ArchiveHelper;
 
 class FileAnalyzerService
@@ -522,21 +522,15 @@ class FileAnalyzerService
     {
         $pngPath = preg_replace('/\.tga$/i', '.png', $tgaPath);
         try {
-            $needsFlip = false;
-            $header = file_get_contents($tgaPath, false, null, 0, 18);
-            if ($header && strlen($header) >= 18) {
-                $descriptor = ord($header[17]);
-                $needsFlip = (($descriptor & 0x20) === 0);
-            }
-
-            $flipArg = $needsFlip ? '-flip' : '';
-
+            // Kein -flip: ImageMagick (und Intervention/Imagick) lesen die Ausrichtung
+            // aus dem TGA-Header (Bit 5 des Image Descriptors) selbst. Das frühere
+            // zusätzliche -flip hat jedes Bild mit Ursprung unten links (Standard bei
+            // Levelshots) auf den Kopf gestellt.
             if (function_exists('exec')) {
-                exec("convert " . escapeshellarg($tgaPath) . " {$flipArg} " . escapeshellarg($pngPath) . " 2>&1", $out, $ret);
+                exec("convert " . escapeshellarg($tgaPath) . " " . escapeshellarg($pngPath) . " 2>&1", $out, $ret);
                 if ($ret === 0 && file_exists($pngPath)) return $pngPath;
             }
-            $image = Image::read($tgaPath);
-            if ($needsFlip) $image->flip();
+            $image = ImageManager::gd()->read($tgaPath);
             $image->toPng()->save($pngPath);
             return file_exists($pngPath) ? $pngPath : null;
         } catch (Exception) {
