@@ -21,6 +21,10 @@ class NewComment extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
+        if (method_exists($notifiable, 'wantsNotification') && ! $notifiable->wantsNotification('comments')) {
+            return [];
+        }
+
         return ['mail', 'database'];
     }
 

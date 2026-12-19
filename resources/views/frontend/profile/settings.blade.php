@@ -264,10 +264,20 @@
                                 <div class="text-sm font-medium text-gray-200">{{ $n['icon'] }} {{ $n['label'] }}</div>
                                 <div class="text-xs text-gray-500 mt-0.5">{{ $n['desc'] }}</div>
                             </div>
+                            @if($n['key'] === 'downloads')
+                                @php $dlMode = auth()->user()->downloadNotificationMode(); @endphp
+                                <select id="notif-downloads" onchange="saveNotif('downloads', this.value)"
+                                        class="bg-gray-800 border border-gray-600 rounded-lg text-xs text-gray-200 px-2 py-1.5">
+                                    <option value="off" @selected($dlMode === 'off')>{{ __('messages.notif_downloads_off') }}</option>
+                                    <option value="instant" @selected($dlMode === 'instant')>{{ __('messages.notif_downloads_instant') }}</option>
+                                    <option value="daily" @selected($dlMode === 'daily')>{{ __('messages.notif_downloads_daily') }}</option>
+                                </select>
+                            @else
                             <label class="tog">
-                                <input type="checkbox" {{ ($notifPrefs[$n['key']] ?? false) ? 'checked' : '' }} onchange="saveNotif('{{ $n['key'] }}', this.checked)">
+                                <input type="checkbox" {{ auth()->user()->wantsNotification($n['key']) ? 'checked' : '' }} onchange="saveNotif('{{ $n['key'] }}', this.checked)">
                                 <span class="tog-tr"></span>
                             </label>
+                            @endif
                         </div>
                         @endforeach
                     </div>
@@ -365,7 +375,7 @@ function saveNotif(key,val){
     var fd=new FormData();
     fd.append('_token','{{ csrf_token() }}');
     fd.append('key',key);
-    fd.append('value',val?'1':'0');
+    fd.append('value',typeof val==='string'?val:(val?'1':'0'));
     fetch('{{ route("profile.notifications.update") }}',{method:'POST',body:fd})
     .then(function(r){return r.json();})
     .then(function(d){if(d.ok){var el=document.getElementById('notif-'+key);if(el){el.style.color='#22c55e';setTimeout(function(){el.style.color='';},1500);}}})
