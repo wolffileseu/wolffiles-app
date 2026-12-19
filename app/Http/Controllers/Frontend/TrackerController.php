@@ -503,108 +503,14 @@ class TrackerController extends Controller
                     ->get();
             }
 
-            // === A) HALL OF FAME — 5 leaderboards (lifetime, this server only) ===
-            $serverMatchIds = \DB::table('tracker_matches')
-                ->where('server_id', $server->id)
-                ->where('duration_seconds', '>=', 30)
-                ->pluck('id');
-
-            if ($serverMatchIds->isNotEmpty()) {
-                $hofBase = \DB::table('tracker_player_match_stats as ms')
-                    ->join('tracker_players as p', 'p.id', '=', 'ms.player_id')
-                    ->whereIn('ms.match_id', $serverMatchIds)
-                    ->where('p.is_bot', false);
-
-                $hallOfFame['killers'] = (clone $hofBase)
-                    ->select('p.id','p.name_clean','p.name_html','p.country_code',
-                        \DB::raw('SUM(ms.kills) as v'),
-                        \DB::raw('SUM(ms.deaths) as deaths_total'),
-                        \DB::raw('COUNT(*) as matches_played'))
-                    ->groupBy('p.id','p.name_clean','p.name_html','p.country_code')
-                    ->having('v','>',0)
-                    ->orderByDesc('v')
-                    ->limit(10)->get();
-
-                $hallOfFame['accuracy'] = (clone $hofBase)
-                    ->select('p.id','p.name_clean','p.name_html','p.country_code',
-                        \DB::raw('AVG(ms.accuracy_pct) as v'),
-                        \DB::raw('COUNT(*) as matches_played'))
-                    ->whereNotNull('ms.accuracy_pct')
-                    ->where('ms.accuracy_pct','>',0)
-                    ->groupBy('p.id','p.name_clean','p.name_html','p.country_code')
-                    ->havingRaw('COUNT(*) >= 3')
-                    ->orderByDesc('v')
-                    ->limit(10)->get();
-
-                $hallOfFame['objectives'] = (clone $hofBase)
-                    ->select('p.id','p.name_clean','p.name_html','p.country_code',
-                        \DB::raw('SUM(ms.objectives_taken) as v'),
-                        \DB::raw('COUNT(*) as matches_played'))
-                    ->groupBy('p.id','p.name_clean','p.name_html','p.country_code')
-                    ->having('v','>',0)
-                    ->orderByDesc('v')
-                    ->limit(10)->get();
-
-                $hallOfFame['revivers'] = (clone $hofBase)
-                    ->select('p.id','p.name_clean','p.name_html','p.country_code',
-                        \DB::raw('SUM(ms.revives_given) as v'),
-                        \DB::raw('COUNT(*) as matches_played'))
-                    ->groupBy('p.id','p.name_clean','p.name_html','p.country_code')
-                    ->having('v','>',0)
-                    ->orderByDesc('v')
-                    ->limit(10)->get();
-
-                $hallOfFame['teamkillers'] = (clone $hofBase)
-                    ->select('p.id','p.name_clean','p.name_html','p.country_code',
-                        \DB::raw('SUM(ms.team_kills) as v'),
-                        \DB::raw('COUNT(*) as matches_played'))
-                    ->groupBy('p.id','p.name_clean','p.name_html','p.country_code')
-                    ->having('v','>',0)
-                    ->orderByDesc('v')
-                    ->limit(10)->get();
-
-                // === C) PER-MAP BEST PERFORMERS ===
-                $serverMapBest = \DB::table('tracker_player_match_stats as ms')
-                    ->join('tracker_matches as m', 'm.id', '=', 'ms.match_id')
-                    ->join('tracker_players as p', 'p.id', '=', 'ms.player_id')
-                    ->where('m.server_id', $server->id)
-                    ->where('m.duration_seconds', '>=', 30)
-                    ->where('p.is_bot', false)
-                    ->whereNotNull('m.map_name')
-                    ->select(
-                        'm.map_name',
-                        'p.id as player_id', 'p.name_clean', 'p.name_html', 'p.country_code',
-                        \DB::raw('SUM(ms.kills) as total_kills'),
-                        \DB::raw('SUM(ms.deaths) as total_deaths'),
-                        \DB::raw('COUNT(DISTINCT m.id) as times_played')
-                    )
-                    ->groupBy('m.map_name','p.id','p.name_clean','p.name_html','p.country_code')
-                    ->orderByDesc('total_kills')
-                    ->get()
-                    ->groupBy('map_name')
-                    ->map(fn($rows) => $rows->first())
-                    ->sortByDesc('total_kills')
-                    ->take(8)
-                    ->values();
-
-                // === D) SERVER WEAPON META (most used weapons on this server) ===
-                $serverWeaponMeta = \DB::table('tracker_match_player_weapon_stats as w')
-                    ->join('tracker_matches as m', 'm.id', '=', 'w.match_id')
-                    ->where('m.server_id', $server->id)
-                    ->select(
-                        'w.weapon_bit',
-                        \DB::raw('SUM(w.kills) as total_kills'),
-                        \DB::raw('SUM(w.deaths) as total_deaths'),
-                        \DB::raw('SUM(w.hits) as total_hits'),
-                        \DB::raw('SUM(w.atts) as total_atts'),
-                        \DB::raw('SUM(w.headshots) as total_headshots'),
-                        \DB::raw('COUNT(DISTINCT w.player_id) as users')
-                    )
-                    ->groupBy('w.weapon_bit')
-                    ->orderByDesc('total_kills')
-                    ->limit(6)
-                    ->get();
-            }
+            // === A) HALL OF FAME, C) PER-MAP BEST, D) WEAPON META ===
+            // Lebenszeit-Statistiken: eine Aggregation statt 7 Abfragen, gecacht.
+            // Siehe App\Services\Tracker\ServerLifetimeStats.
+            [
+                'hallOfFame'       => $hallOfFame,
+                'serverMapBest'    => $serverMapBest,
+                'serverWeaponMeta' => $serverWeaponMeta,
+            ] = \App\Services\Tracker\ServerLifetimeStats::get($server->id);
         }
 
         // === RECENT ACTIVITY (Commit 3) ===
@@ -636,21 +542,9 @@ class TrackerController extends Controller
         // recent-players table shows current ^x colours instead of the frozen
         // name_html. One batched query over the listed player_ids (no N+1).
         // Keyed by player_id; Blade renders it via ColorCodeService::toHtml().
-        $recentRawNames = [];
-        $rpIds = $recentPlayers->pluck('player_id')->filter()->all();
-        if (!empty($rpIds)) {
-            $rawRows = \DB::table('tracker_player_snapshots as s')
-                ->select('s.player_id', 's.name')
-                ->whereIn('s.player_id', $rpIds)
-                ->whereNotNull('s.name')->where('s.name', '!=', '')
-                ->whereRaw('s.polled_at = (SELECT MAX(polled_at) FROM tracker_player_snapshots WHERE player_id = s.player_id AND name IS NOT NULL AND name != \'\')')
-                ->get();
-            foreach ($rawRows as $r) {
-                if (!array_key_exists($r->player_id, $recentRawNames)) {
-                    $recentRawNames[$r->player_id] = $r->name;
-                }
-            }
-        }
+        $recentRawNames = \App\Services\Tracker\LatestPlayerNames::forPlayers(
+            $recentPlayers->pluck('player_id')->all()
+        );
 
         $recentMaps = \DB::table('tracker_player_sessions')
             ->where('server_id', $server->id)
@@ -733,21 +627,9 @@ class TrackerController extends Controller
         // Latest known raw (coloured) name per listed player, so the list shows
         // current ^x colours instead of the frozen name_html. Batched over the
         // 50 paginated IDs (no N+1). Rendered via ColorCodeService::toHtml().
-        $rawNames = [];
-        $pids = collect($players->items())->pluck('id')->filter()->all();
-        if (!empty($pids)) {
-            $rows = \DB::table('tracker_player_snapshots as s')
-                ->select('s.player_id', 's.name')
-                ->whereIn('s.player_id', $pids)
-                ->whereNotNull('s.name')->where('s.name', '!=', '')
-                ->whereRaw('s.polled_at = (SELECT MAX(polled_at) FROM tracker_player_snapshots WHERE player_id = s.player_id AND name IS NOT NULL AND name != \'\')')
-                ->get();
-            foreach ($rows as $r) {
-                if (!array_key_exists($r->player_id, $rawNames)) {
-                    $rawNames[$r->player_id] = $r->name;
-                }
-            }
-        }
+        $rawNames = \App\Services\Tracker\LatestPlayerNames::forPlayers(
+            collect($players->items())->pluck('id')->all()
+        );
 
         return view('frontend.tracker.players', compact('players', 'rawNames'));
     }
