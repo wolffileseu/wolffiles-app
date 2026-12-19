@@ -39,4 +39,23 @@ return [
     'desktop_modal_download' => 'Jetzt herunterladen',
     'desktop_modal_close' => 'Vielleicht später',
     'desktop_modal_note' => 'Du kannst weiterhin auch direkt im Browser hochladen.',
+
+    // Readme-Auswahl nach dem Upload
+    'readme_title' => 'Readme auswählen',
+    'readme_step_upload' => 'Hochgeladen',
+    'readme_step_choose' => 'Readme auswählen',
+    'readme_intro' => 'Wir haben :count Textdatei(en) in deinem Upload gefunden. Wähle aus, welche als README auf der Dateiseite angezeigt wird.',
+    'readme_suggested' => 'Vorschlag',
+    'readme_no_readme' => 'Keine Readme anzeigen',
+    'readme_no_readme_hint' => 'Auf der Dateiseite wird kein README-Block angezeigt.',
+    'readme_preview' => 'Vorschau',
+    'readme_truncated' => 'Gekürzt – auf der Dateiseite werden die ersten 10 KB angezeigt.',
+    'readme_save' => 'Speichern',
+    'readme_save_continue' => 'Speichern & weiter',
+    'readme_cancel' => 'Abbrechen',
+    'readme_saved' => 'Readme gespeichert.',
+    'readme_none_found' => 'In dieser Datei wurden keine Textdateien (readme, txt, nfo, md) gefunden.',
+    'readme_too_large' => 'Die Datei ist zu groß, um sie für die Auswahl zu durchsuchen.',
+    'readme_change' => 'Readme ändern',
+    'readme_choose_link' => 'Readme aus dem Archiv auswählen',
 ];

@@ -39,4 +39,23 @@ return [
     'desktop_modal_download' => '[TODO:cze] Download now',
     'desktop_modal_close' => '[TODO:cze] Maybe later',
     'desktop_modal_note' => '[TODO:cze] You can still upload directly through the browser anytime.',
+
+    // Readme-Auswahl nach dem Upload
+    'readme_title' => 'Choose readme',
+    'readme_step_upload' => 'Uploaded',
+    'readme_step_choose' => 'Choose readme',
+    'readme_intro' => 'We found :count text file(s) in your upload. Choose which one is shown as the README on the file page.',
+    'readme_suggested' => 'Suggested',
+    'readme_no_readme' => 'Don\'t show a readme',
+    'readme_no_readme_hint' => 'No README block will be shown on the file page.',
+    'readme_preview' => 'Preview',
+    'readme_truncated' => 'Truncated – the file page shows the first 10 KB.',
+    'readme_save' => 'Save',
+    'readme_save_continue' => 'Save & continue',
+    'readme_cancel' => 'Cancel',
+    'readme_saved' => 'Readme saved.',
+    'readme_none_found' => 'No text files (readme, txt, nfo, md) were found in this file.',
+    'readme_too_large' => 'This file is too large to be scanned for the selection.',
+    'readme_change' => 'Change readme',
+    'readme_choose_link' => 'Choose a readme from the archive',
 ];
