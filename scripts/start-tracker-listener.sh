@@ -45,5 +45,6 @@ echo "=================================="
 echo
 
 # exec replaces the shell process so PM2 tracks PHP directly.
-# --verbose (-v) shows each received packet in pm2 logs — remove after testing.
-exec "$PHP_BIN" artisan tracker:listen -v
+# Paket-Logging nur bei Bedarf: TRACKER_LISTEN_VERBOSE=true in .env (Standard: aus).
+# Achtung: bei aktivem Logging ~200 Zeilen/Sekunde (13+ GB Log).
+exec "$PHP_BIN" artisan tracker:listen

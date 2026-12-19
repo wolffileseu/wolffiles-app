@@ -234,7 +234,7 @@ class PlayerPresenceHandler extends AbstractHandler
         ];
     }
 
-    private function resolveServerId(TrackerRawEvent $event): ?int
+    protected function resolveServerId(TrackerRawEvent $event): ?int
     {
         $server = DB::table('tracker_servers')
             ->where(function ($query) use ($event) {

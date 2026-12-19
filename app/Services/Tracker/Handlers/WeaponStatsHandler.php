@@ -114,13 +114,16 @@ class WeaponStatsHandler extends AbstractHandler
         // (\ping\score\P\class\name). Done BEFORE the match check below
         // because class is valid even during warmup / between maps, when
         // there is no open match. ET only — RtCW never sends ws.
-        $wsClass = $parsed['client']['class'] ?? null;
-        if ($wsClass !== null && $wsClass !== '') {
+        // Nur gültige ET-Klassen (0–4) schreiben. Manche Mods liefern eine
+        // abweichende clientinfo, dann steht hier z.B. 466373 -> MySQL 1264
+        // (tinyint unsigned) und das komplette ws-Event ging verloren.
+        $wsClass = self::validClass($parsed['client']['class'] ?? null);
+        if ($wsClass !== null) {
             DB::table('tracker_server_slots')
                 ->where('server_id', $serverId)
                 ->where('slot', $parsed['slot'])
                 ->whereNull('disconnected_at')
-                ->update(['class' => (int) $wsClass, 'updated_at' => now()]);
+                ->update(['class' => $wsClass, 'updated_at' => now()]);
         }
 
         // Find the currently-open match for this server. Without an open
@@ -147,6 +150,17 @@ class WeaponStatsHandler extends AbstractHandler
             $this->writeMatchWeaponSnapshots($match->id, $playerId, $parsed, $event->received_at);
             $this->writeMatchPlayerStats($match->id, $serverId, $playerId, $parsed, $event->received_at);
         });
+    }
+
+    /** ET-Spielerklasse: 0=Soldier, 1=Medic, 2=Engineer, 3=Field Ops, 4=Covert Ops. Sonst null. */
+    public static function validClass(mixed $class): ?int
+    {
+        if ($class === null || $class === '' || ! is_numeric($class)) {
+            return null;
+        }
+        $class = (int) $class;
+
+        return ($class >= 0 && $class <= 4) ? $class : null;
     }
 
     /**
@@ -350,7 +364,7 @@ class WeaponStatsHandler extends AbstractHandler
                 'player_id' => $playerId,
                 'guid_hash' => $guidHash,
                 'slot' => $parsed['slot'],
-                'class' => $client['class'] ?? 0,
+                'class' => self::validClass($client['class'] ?? null),
                 'name_snapshot' => $client['name'] ?? '',
                 'name_clean_snapshot' => $this->stripColorCodes($client['name'] ?? ''),
 
@@ -358,7 +372,8 @@ class WeaponStatsHandler extends AbstractHandler
                 'deaths' => $totalDeaths,
                 'headshots' => $totalHeadshots,
                 'accuracy_pct' => $accuracyPct,
-                'weapon_bitmask' => $parsed['weapon_mask'],
+                // Spalte ist UNSIGNED INT; der Parser wertet ohnehin nur Bits 0–31 aus
+                'weapon_bitmask' => $parsed['weapon_mask'] & 0xFFFFFFFF,
 
                 // Clamp all damage-block counters at 0: parser anomalies
                 // produced negative/garbage values written into UNSIGNED
@@ -420,7 +435,7 @@ class WeaponStatsHandler extends AbstractHandler
         return preg_replace('/\^[0-9a-zA-Z]/', '', $name) ?? $name;
     }
 
-    private function resolveServerId(TrackerRawEvent $event): ?int
+    protected function resolveServerId(TrackerRawEvent $event): ?int
     {
         $server = DB::table('tracker_servers')
             ->where('enhanced_source_ip', $event->source_ip)
