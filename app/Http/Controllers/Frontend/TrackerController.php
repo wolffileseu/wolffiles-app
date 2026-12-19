@@ -1250,7 +1250,7 @@ class TrackerController extends Controller
             $latestRows = \DB::table('tracker_player_snapshots as s')
                 ->select('s.session_id', 's.ping', 's.team', 's.name')
                 ->whereIn('s.session_id', $sessionIds)
-                ->whereRaw('s.polled_at = (SELECT MAX(polled_at) FROM tracker_player_snapshots WHERE session_id = s.session_id)')
+                ->whereIn('s.id', \App\Services\Tracker\LatestSessionSnapshots::ids($sessionIds))
                 ->get();
             foreach ($latestRows as $r) {
                 $latestPings[$r->session_id] = $r->ping;
@@ -1704,15 +1704,9 @@ class TrackerController extends Controller
         $sessionIds = $rows->pluck('session_id')->filter()->all();
         $pingBySession = [];
         if (! empty($sessionIds)) {
-            $latest = \DB::table('tracker_player_snapshots')
-                ->select('session_id', \DB::raw('MAX(polled_at) as mx'))
-                ->whereIn('session_id', $sessionIds)
-                ->groupBy('session_id');
-            $pingBySession = \DB::table('tracker_player_snapshots as s')
-                ->joinSub($latest, 'l', function ($j) {
-                    $j->on('s.session_id', '=', 'l.session_id')->on('s.polled_at', '=', 'l.mx');
-                })
-                ->pluck('s.ping', 's.session_id')
+            $pingBySession = \DB::table('tracker_player_snapshots')
+                ->whereIn('id', \App\Services\Tracker\LatestSessionSnapshots::ids($sessionIds))
+                ->pluck('ping', 'session_id')
                 ->all();
         }
 
