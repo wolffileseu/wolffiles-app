@@ -392,6 +392,7 @@ class BspExtractorService
         $disk = Storage::disk('s3');
         $basePath = "bsp/{$file->id}/assets";
         $uploaded = 0;
+        $keys = [];
 
         foreach ($sources as $source) {
             $zip = new ZipArchive();
@@ -419,6 +420,7 @@ class BspExtractorService
 
                 try {
                     $disk->put("{$basePath}/{$rel}", $data, 'public');
+                    $keys[] = "{$basePath}/{$rel}";
                     $uploaded++;
                 } catch (Throwable $e) {
                     Log::warning("Asset upload failed [{$file->id}/{$rel}]: {$e->getMessage()}");
@@ -428,6 +430,11 @@ class BspExtractorService
         }
 
         MapAssetIndex::forget($file->id);
+        try {
+            SharedAssetIndex::add($file->id, $keys);
+        } catch (Throwable $e) {
+            Log::warning("Shared asset index update failed [{$file->id}]: {$e->getMessage()}");
+        }
         Log::info("Assets extracted [{$file->id}]: {$uploaded} files from " . count($sources) . ' source(s)');
 
         return $uploaded;
