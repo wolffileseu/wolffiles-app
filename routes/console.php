@@ -107,3 +107,8 @@ Schedule::command('testserver:rotate-idle')->everyTwoHours()->withoutOverlapping
 
 // Map-Levelshots fuer Tracker-Maps taeglich extrahieren
 \Illuminate\Support\Facades\Schedule::command('banner:extract-levelshots --tracker-only')->dailyAt('05:30');
+
+// Komplett-Archiv (versteckter Link /archive/{token}): täglich um 0:00, nur wenn sich Dateien geändert haben.
+// "Jetzt neu bauen" im Admin wird alle 5 Minuten abgeholt.
+Schedule::command('archive:build-full')->dailyAt('00:00')->runInBackground()->withoutOverlapping(720);
+Schedule::command('archive:build-full --if-requested')->everyFiveMinutes()->runInBackground()->withoutOverlapping(720);

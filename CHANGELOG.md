@@ -7,6 +7,14 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.13 – 2026-12-20
+
+### Neu: Komplett-Archiv (versteckter Download)
+- Alle freigegebenen Dateien als ein ZIP auf S3 (nach Kategorien sortiert, mit `_index.csv`; fehlende Dateien in `_missing.txt`).
+- Neubau täglich um 0:00 (`archive:build-full`), aber nur wenn sich der Datei-Bestand geändert hat. Das vorige ZIP bleibt bis zum nächsten Neubau liegen, damit laufende Downloads nicht abbrechen.
+- Zugriff nur über einen geheimen Link `/archive/{token}` (noindex, nirgends verlinkt); S3-Objekt privat, Auslieferung per signierter URL (12 h).
+- Admin → Settings → Komplett-Archiv: Link kopieren, Status, „Jetzt neu bauen“, „Neuen Link erzeugen“ (alter Link wird ungültig). Nur für super_admin.
+
 ## 1.1.12 – 2026-12-20
 
 ### Admin

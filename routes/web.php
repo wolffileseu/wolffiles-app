@@ -131,6 +131,11 @@ Route::middleware('auth')->group(function () {
 
 // Files
 Route::get('/files', [FileController::class, 'index'])->name('files.index');
+// Versteckter Komplett-Archiv-Download (Token im Admin unter Settings → Full Archive)
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('/archive/{token}', [\App\Http\Controllers\Frontend\FullArchiveController::class, 'show'])->name('archive.full');
+    Route::get('/archive/{token}/download', [\App\Http\Controllers\Frontend\FullArchiveController::class, 'download'])->name('archive.full.download');
+});
 Route::get('/files/{file}', [FileController::class, 'show'])->name('files.show');
 Route::get('/files/{file}/download', [FileController::class, 'download'])->name('files.download');
 Route::get('/files/{file}/stream', [\App\Http\Controllers\Frontend\FileController::class, 'stream'])->name('files.stream');
