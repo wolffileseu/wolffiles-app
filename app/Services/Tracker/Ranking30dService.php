@@ -2,6 +2,7 @@
 
 namespace App\Services\Tracker;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class Ranking30dService
@@ -38,7 +39,27 @@ class Ranking30dService
      * Rebuild tracker_server_rankings — one ranked row per server, ranked within its family.
      * Uses the server\'s primary game_id to bucket into a family.
      */
+    /**
+     * Rebuild-Läufe (Event-Job nach Match-Ende + 30-Minuten-Schedule) dürfen
+     * nicht parallel laufen: beide machen TRUNCATE + INSERT auf dieselbe
+     * Tabelle, gleichzeitig ergab das "Duplicate entry … tpr30d_player_family_unique".
+     */
+    private function exclusive(string $name, callable $fn): int
+    {
+        return Cache::lock('tracker:ranking30d:' . $name, 300)->block(90, fn () => (int) $fn());
+    }
+
     public function recalculateServers(): int
+    {
+        return $this->exclusive('servers', fn () => $this->doRecalculateServers());
+    }
+
+    public function recalculatePlayers(): int
+    {
+        return $this->exclusive('players', fn () => $this->doRecalculatePlayers());
+    }
+
+    private function doRecalculateServers(): int
     {
         $since = now()->subDays(30);
         $computedAt = now();
@@ -116,7 +137,7 @@ class Ranking30dService
      * all games in the family, so a player who spans ET 2.55 and 2.60b is
      * ranked once with combined stats.
      */
-    public function recalculatePlayers(): int
+    private function doRecalculatePlayers(): int
     {
         $since = now()->subDays(30);
         $computedAt = now();
