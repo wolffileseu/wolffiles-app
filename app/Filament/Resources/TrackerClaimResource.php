@@ -335,7 +335,7 @@ class TrackerClaimResource extends Resource
             Section::make('Review')
                 ->schema([
                     TextEntry::make('reviewer.name')->label('Reviewed By')->default('-'),
-                    TextEntry::make('reviewed_at')->dateTime('d M Y H:i')->default('-'),
+                    TextEntry::make('reviewed_at')->dateTime('d M Y H:i')->placeholder('-'),
                     TextEntry::make('review_note')->label('Note')->default('-')->columnSpanFull(),
                 ])->columns(2),
         ]);

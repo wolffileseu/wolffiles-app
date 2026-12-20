@@ -277,6 +277,28 @@ class TrackerServerExportService
         $this->writeRows($sheet, ['player_id', 'name_clean', 'country', 'is_bot', 'matches', 'kills', 'deaths', 'kd', 'headshots', 'damage_given', 'score', 'elo_rating', 'level', 'play_time_min', 'first_seen', 'last_seen'], $out, true);
     }
 
+    /**
+     * Zeilen-Obergrenzen der Detail-Blätter: PhpSpreadsheet hält alles im Speicher,
+     * große Server sprengten sonst die 2 GB (Fatal "Allowed memory size exhausted").
+     * Es werden jeweils die neuesten Zeilen exportiert.
+     */
+    public const MAX_MATCH_STATS = 20000;
+    public const MAX_SESSIONS = 50000;
+    public const MAX_ACTIVITY = 100000;
+
+    /** Kleinste id, ab der die neuesten $max Zeilen beginnen (null = alles passt). */
+    private function newestFromId(\Illuminate\Database\Query\Builder $query, string $idColumn, int $max): ?int
+    {
+        $id = (clone $query)->orderByDesc($idColumn)->offset($max - 1)->limit(1)->value($idColumn);
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    private function noteTruncated(Worksheet $sheet, int $col, int $max): void
+    {
+        $this->setCell($sheet, $col, 1, "Nur die neuesten {$max} Zeilen");
+    }
+
     private function buildMatchStats(Spreadsheet $ss, int $id, int $limit = 0): void
     {
         $sheet = $this->newSheet($ss, 'MatchStats');
@@ -288,9 +310,14 @@ class TrackerServerExportService
         $this->writeHeaders($sheet, $headers);
 
         $r = 2; $count = 0;
+        $max = $limit > 0 ? min($limit, self::MAX_MATCH_STATS) : self::MAX_MATCH_STATS;
+        $limit = $max;
+        $fromId = $this->newestFromId(DB::table('tracker_player_match_stats')->where('server_id', $id), 'id', $max);
+        if ($fromId !== null) { $this->noteTruncated($sheet, count($headers) + 2, $max); }
         DB::table('tracker_player_match_stats as pms')
             ->join('tracker_matches as m', 'm.id', '=', 'pms.match_id')
             ->where('pms.server_id', $id)
+            ->when($fromId !== null, fn ($q) => $q->where('pms.id', '>=', $fromId))
             ->select('pms.*', 'm.map_name as _map', 'm.started_at as _mstart')
             ->orderBy('pms.id')
             ->chunkById(2000, function ($chunk) use ($sheet, &$r, &$count, $limit) {
@@ -320,7 +347,11 @@ class TrackerServerExportService
         $headers = ['player_id', 'started_at', 'ended_at', 'duration_minutes', 'map_name', 'kills', 'deaths', 'xp', 'score', 'team'];
         $this->writeHeaders($sheet, $headers);
         $r = 2;
-        DB::table('tracker_player_sessions')->where('server_id', $id)->orderBy('id')
+        $fromId = $this->newestFromId(DB::table('tracker_player_sessions')->where('server_id', $id), 'id', self::MAX_SESSIONS);
+        if ($fromId !== null) { $this->noteTruncated($sheet, count($headers) + 2, self::MAX_SESSIONS); }
+        DB::table('tracker_player_sessions')->where('server_id', $id)
+            ->when($fromId !== null, fn ($q) => $q->where('id', '>=', $fromId))
+            ->orderBy('id')
             ->chunkById(3000, function ($chunk) use ($sheet, &$r) {
                 foreach ($chunk as $s) {
                     $vals = [(int) $s->player_id, $s->started_at, $s->ended_at, $s->duration_minutes, $s->map_name,
@@ -345,7 +376,11 @@ class TrackerServerExportService
         $sheet = $this->newSheet($ss, 'Activity');
         $this->writeHeaders($sheet, ['polled_at', 'players']);
         $r = 2;
-        DB::table($table)->where('server_id', $id)->orderBy('polled_at')
+        $fromId = $this->newestFromId(DB::table($table)->where('server_id', $id), 'id', self::MAX_ACTIVITY);
+        if ($fromId !== null) { $this->noteTruncated($sheet, 4, self::MAX_ACTIVITY); }
+        DB::table($table)->where('server_id', $id)
+            ->when($fromId !== null, fn ($q) => $q->where('id', '>=', $fromId))
+            ->orderBy('id')
             ->chunkById(5000, function ($chunk) use ($sheet, &$r) {
                 foreach ($chunk as $row) {
                     $this->setCell($sheet, 1, $r, $row->polled_at);

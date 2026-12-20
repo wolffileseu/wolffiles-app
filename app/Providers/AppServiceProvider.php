@@ -75,6 +75,30 @@ class AppServiceProvider extends ServiceProvider
             fn (\Filament\Tables\Columns\ImageColumn $column) => $column->checkFileExistence(false)
         );
 
+        // Relationship-Selects: Datensätze ohne Titel (z.B. Tracker-Spieler ohne name_clean)
+        // ließen das Feld mit "isOptionDisabled(): $label null" abstürzen -> Fallback-Label.
+        \Filament\Forms\Components\Select::configureUsing(
+            fn (\Filament\Forms\Components\Select $select) => $select->getOptionLabelFromRecordUsing(
+                function (\Illuminate\Database\Eloquent\Model $record, \Filament\Forms\Components\Select $component): string {
+                    $attribute = $component->getRelationshipTitleAttribute();
+                    $label = $attribute ? data_get($record, $attribute) : null;
+                    if ($label instanceof \BackedEnum) {
+                        $label = $label->value;
+                    }
+                    if (filled($label) && is_scalar($label)) {
+                        return (string) $label;
+                    }
+                    foreach (['name', 'title', 'name_clean', 'slug'] as $fallback) {
+                        if (filled($record->getAttribute($fallback)) && is_scalar($record->getAttribute($fallback))) {
+                            return (string) $record->getAttribute($fallback);
+                        }
+                    }
+
+                    return '#' . $record->getKey();
+                }
+            )
+        );
+
         // Shield 4 changed its default permission-key format (pascal case + ':' separator).
         // Production stores permissions in the legacy Shield 3.x format and they MUST NOT
         // be renamed, so we override the key builder to reproduce the 3.x naming exactly:

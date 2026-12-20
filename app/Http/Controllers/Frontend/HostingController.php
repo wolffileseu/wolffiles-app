@@ -272,7 +272,7 @@ class HostingController extends Controller
     {
         $orders = ServerOrder::where('user_id', auth()->id())
             ->whereNotIn('status', ['terminated'])
-            ->with(['product', 'node'])
+            ->with(['product', 'serverNode'])
             ->orderByDesc('created_at')
             ->get();
 
