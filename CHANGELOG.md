@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.21 – 2026-12-20
+
+### 3D-Viewer: fehlende Texturen aller Maps erfassen
+- Neu `bsp:scan-textures`: liest aus jeder BSP die Textur-Liste (nur Header + Shader-Lump per HTTP-Range) und prüft jede Textur wie der Viewer. Fehlende werden in `missing_textures` eingetragen – bisher wurden sie nur erfasst, wenn jemand die Map im Viewer geöffnet hatte (257 von 4.111 Maps). Neue Maps täglich um 02:30, danach Paket-Import (03:00) und Index (03:30).
+
 ## 1.1.20 – 2026-12-20
 
 ### Frontend
