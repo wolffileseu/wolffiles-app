@@ -130,5 +130,6 @@
 </head>
 <body class="embed-mode-@yield('mode', 'card')">
     @yield('content')
+    @livewireScriptConfig
 </body>
 </html>
