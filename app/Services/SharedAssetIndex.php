@@ -90,11 +90,11 @@ class SharedAssetIndex
             foreach ($best as $stem => [$id, $key]) {
                 $rows[] = ['stem' => $stem, 's3_key' => $key, 'file_id' => $id];
                 if (count($rows) === 1000) {
-                    DB::table('shared_map_assets')->insert($rows);
+                    DB::table('shared_map_assets')->insertOrIgnore($rows);
                     $rows = [];
                 }
             }
-            if ($rows) DB::table('shared_map_assets')->insert($rows);
+            if ($rows) DB::table('shared_map_assets')->insertOrIgnore($rows);
         });
 
         self::bumpCache();
