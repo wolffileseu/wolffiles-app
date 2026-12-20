@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>500 - Server Error | Wolffiles.eu</title>
     @vite(['resources/css/app.css'])
+    @include('partials.favicon')
 </head>
 <body class="bg-gray-900 text-gray-100 min-h-screen flex items-center justify-center">
     <div class="text-center px-4">

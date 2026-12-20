@@ -10,7 +10,7 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="referrer" content="no-referrer">
     <title>Wolffiles.eu – Komplett-Archiv</title>
-    <link rel="icon" href="{{ asset('images/favicon.ico') }}">
+    @include('partials.favicon')
     <style>
         body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
                background: #111827; color: #e5e7eb; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }

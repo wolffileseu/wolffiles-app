@@ -42,6 +42,7 @@ button:hover { filter:brightness(1.08); }
 .note { font-size:.8rem; color:var(--muted); margin-top:14px; }
 .scrollhint { font-size:.8rem; color:var(--muted); margin:8px 0 0; }
 </style>
+    @include('partials.favicon')
 </head>
 <body>
 <div class="wrap">
