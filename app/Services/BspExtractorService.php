@@ -365,41 +365,39 @@ class BspExtractorService
                 $zip->close();
             }
         } else {
-            // rar / 7z: enthaltene pk3s über ArchiveHelper
+            // rar / 7z: EINMAL komplett entpacken (ArchiveHelper::getFromName entpackt pro
+            // Datei neu – bei Paketen mit tausenden Texturen viel zu langsam), dann lose
+            // Assets in ein temporäres Zip packen (erste Quelle) und enthaltene pk3s danach.
             try {
                 $archive = new ArchiveHelper($archivePath);
                 if ($archive->open()) {
-                    $names = array_values(array_filter(
-                        array_column($archive->listEntries(), 'name'),
-                        fn ($n) => str_ends_with(strtolower($n), '.pk3')
-                    ));
-                    sort($names, SORT_NATURAL | SORT_FLAG_CASE);
-                    // Lose Assets (z. B. Textur-Pakete mit textures/… direkt im RAR) als
-                    // erste Quelle in ein temporäres Zip packen; pk3s überschreiben danach.
+                    $exDir = $srcDir . '/_extracted';
+                    $archive->extractTo($exDir . '/');
+                    $archive->close();
+
+                    $pk3s = [];
                     $loose = $srcDir . '/_loose.zip';
                     $lz = new ZipArchive();
                     $looseCount = 0;
-                    if ($lz->open($loose, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
-                        foreach ($archive->listEntries() as $entry) {
-                            $n = str_replace('\\', '/', $entry['name']);
-                            if (self::assetRelativePath($n) === null || ($entry['size'] ?? 0) <= 0 || ($entry['size'] ?? 0) > 33554432) continue; // <= 0: Ordner-Einträge (7z)
-                            $data = $archive->getFromName($entry['name']);
-                            if ($data) {
-                                $lz->addFromString($n, $data);
+                    if (is_dir($exDir) && $lz->open($loose, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
+                        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($exDir, \FilesystemIterator::SKIP_DOTS));
+                        foreach ($it as $f) {
+                            if (! $f->isFile() || $f->isLink()) continue;
+                            $rel = str_replace('\\', '/', substr($f->getPathname(), strlen($exDir) + 1));
+                            if (str_ends_with(strtolower($rel), '.pk3')) {
+                                $pk3s[$rel] = $f->getPathname();
+                            } elseif (self::assetRelativePath($rel) !== null && $f->getSize() > 0 && $f->getSize() <= 33554432) {
+                                $lz->addFile($f->getPathname(), $rel);
                                 $looseCount++;
                             }
                         }
                         $lz->close();
                         if ($looseCount > 0) $sources[] = $loose;
                     }
-                    foreach ($names as $i => $n) {
-                        $data = $archive->getFromName($n);
-                        if ($data) {
-                            file_put_contents($srcDir . '/' . $i . '.pk3', $data);
-                            $sources[] = $srcDir . '/' . $i . '.pk3';
-                        }
+                    uksort($pk3s, fn ($a, $b) => strnatcasecmp($a, $b));
+                    foreach (array_values($pk3s) as $path) {
+                        $sources[] = $path;
                     }
-                    $archive->close();
                 }
             } catch (Throwable $e) {
                 Log::warning("Asset extraction rar/7z [{$file->id}]: {$e->getMessage()}");
