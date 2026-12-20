@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.22 – 2026-12-20
+
+### Fix
+- `bsp:scan-textures` überspringt Hilfs-Shader, die im Spiel nie gezeichnet werden (`textures/common/*`, Terrain-`alphamod`). Abgleich mit echten Viewer-Läufen auf 3 Maps: der Scan findet alle Texturen, die der Viewer als fehlend bekommt, meldete aber diese zusätzlich.
+
 ## 1.1.21 – 2026-12-20
 
 ### 3D-Viewer: fehlende Texturen aller Maps erfassen
