@@ -304,6 +304,21 @@ Route::post('/servers/{server}/force-poll', [TrackerController::class, 'forcePol
 // Auth routes (Laravel Breeze)
 require __DIR__ . '/auth.php';
 // BSP file proxy for 3D map viewer (avoids CORS issues with S3)
+// 3D-Viewer-Dateien (BSP, Texturen, Shader-Liste) ohne Session/Cookies ausliefern:
+// Antworten mit Set-Cookie cached Cloudflare nie – sonst ging jede Textur jedes Besuchers
+// bis S3 durch (hunderte Anfragen pro Map). Zählen auch nicht als "Online-Besucher".
+if (! defined('VIEWER_STATELESS')) {
+    define('VIEWER_STATELESS', [
+        \Illuminate\Cookie\Middleware\EncryptCookies::class,
+        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+        \App\Http\Middleware\TrackUserActivity::class,
+        \App\Http\Middleware\SetLocale::class,
+    ]);
+}
+
 Route::get('/bsp-proxy/{file_id}', function (int $file_id) {
     $file = App\Models\File::findOrFail($file_id);
     if (empty($file->bsp_path)) {
@@ -322,11 +337,12 @@ Route::get('/bsp-proxy/{file_id}', function (int $file_id) {
         'Content-Disposition' => 'inline',
         'Cache-Control' => 'public, max-age=86400',
     ]);
-})->name('bsp.proxy');
+})->name('bsp.proxy')->withoutMiddleware(VIEWER_STATELESS);
 
 // Texture proxy for 3D map viewer (S3 -> game-pool -> placeholder)
 Route::get('/tex-proxy/{file_id}/{path}', App\Http\Controllers\TexProxyController::class)
-    ->where('path', '.*')->name('tex.proxy');
+    ->where('path', '.*')->name('tex.proxy')
+    ->withoutMiddleware(VIEWER_STATELESS);
 
 // Shader-Liste einer Map (Autoloader fuer den 3D-Viewer)
 Route::get('/bsp-shaders/{file_id}', function (int $file_id) {
@@ -342,7 +358,7 @@ Route::get('/bsp-shaders/{file_id}', function (int $file_id) {
         return $out;
     });
     return response()->json($urls);
-})->name('bsp.shaders');
+})->name('bsp.shaders')->withoutMiddleware(VIEWER_STATELESS);
 // Public API Documentation
 Route::get('/api-docs', function () {
     return view('frontend.api-docs');

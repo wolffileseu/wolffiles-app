@@ -104,7 +104,7 @@ class TexProxyController extends Controller
             $key = MapAssetIndex::find($fileId, $path);
             if ($key === null) return null;
 
-            $data = Storage::disk('s3')->get($key);
+            $data = $this->s3Get($key);
             if ($data === null) return null;
 
             $this->autoResolveMiss($fileId, $path, 's3');
@@ -114,6 +114,26 @@ class TexProxyController extends Controller
             Log::warning("TexProxy S3 lookup failed [{$fileId}/{$path}]: {$e->getMessage()}");
             return null;
         }
+    }
+
+    /**
+     * S3-Objekt mit lokalem Plattencache (1 Tag). Ein S3-GET kostet ~250 ms; ein Viewer
+     * lädt hunderte Texturen, und neu extrahierte Assets ändern sich praktisch nie.
+     */
+    private function s3Get(string $key): ?string
+    {
+        $file = storage_path('app/tex-cache/' . substr($h = md5($key), 0, 2) . '/' . $h);
+        if (is_file($file) && filemtime($file) > time() - 86400) {
+            $data = @file_get_contents($file);
+            if ($data !== false) return $data;
+        }
+        $data = Storage::disk('s3')->get($key);
+        if ($data !== null) {
+            @mkdir(dirname($file), 0775, true);
+            @file_put_contents($file . '.tmp' . getmypid(), $data) && @rename($file . '.tmp' . getmypid(), $file);
+        }
+
+        return $data;
     }
 
     private function tryShared(int $fileId, string $path, ?string $game): ?SymfonyResponse
@@ -126,7 +146,7 @@ class TexProxyController extends Controller
             }
             if ($key === null) return null;
 
-            $data = Storage::disk('s3')->get($key);
+            $data = $this->s3Get($key);
             if ($data === null) return null;
 
             $this->autoResolveMiss($fileId, $path, 'shared');
@@ -255,7 +275,7 @@ class TexProxyController extends Controller
         $mime = self::MIME[$result['ext']] ?? 'application/octet-stream';
 
         if ($result['source'] === 's3') {
-            $data = Storage::disk('s3')->get($result['path']);
+            $data = $this->s3Get($result['path']);
             if ($data === null) return null;
             $this->autoResolveMiss($fileId, $path, 'skybox-s3');
 
@@ -300,7 +320,7 @@ class TexProxyController extends Controller
                 $key = strtolower($cand);
                 if (isset($lowerMap[$key])) {
                     $ext = strtolower(pathinfo($lowerMap[$key], PATHINFO_EXTENSION));
-                    return $this->serveImageData($s3->get($lowerMap[$key]), $ext, $lowerMap[$key], $isSelfRef ? 'shader-s3-selfref' : 'shader-s3');
+                    return $this->serveImageData($this->s3Get($lowerMap[$key]), $ext, $lowerMap[$key], $isSelfRef ? 'shader-s3-selfref' : 'shader-s3');
                 }
             }
         } catch (Throwable $e) {

@@ -117,3 +117,12 @@ Schedule::command('archive:build-full --if-requested')->everyFiveMinutes()->runI
 // nachts kompletter Abgleich mit S3 + Neuprüfung der fehlenden Texturen).
 Schedule::command('assets:build-shared-index')->dailyAt('03:30')->runInBackground()->withoutOverlapping(120);
 Schedule::command('assets:import-packs --no-recheck')->dailyAt('03:00')->runInBackground()->withoutOverlapping(120);
+
+// Lokaler Texturcache des 3D-Viewers (TexProxyController::s3Get): alte Einträge entfernen.
+Schedule::call(function () {
+    $dir = storage_path('app/tex-cache');
+    if (! is_dir($dir)) return;
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS)) as $f) {
+        if ($f->isFile() && $f->getMTime() < time() - 2 * 86400) @unlink($f->getPathname());
+    }
+})->dailyAt('04:30')->name('tex-cache-cleanup')->withoutOverlapping();
