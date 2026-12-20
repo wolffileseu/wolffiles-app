@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.11 – 2026-12-20
+
+### Tracker
+- 30-Tage-Ranglisten: Rebuild nach Match-Ende und der 30-Minuten-Rebuild laufen nicht mehr gleichzeitig (Redis-Lock). Vorher brach der Rebuild mehrmals täglich mit `Duplicate entry … tpr30d_player_family_unique` ab, die Rangliste war dann kurz leer oder unvollständig.
+
 ## 1.1.10 – 2026-12-20
 
 ### Deploy
