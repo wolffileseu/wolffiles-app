@@ -682,6 +682,11 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
                 {!! $file->description_html ?? nl2br(e($file->description ?? __('messages.no_description'))) !!}
             </div>
 
+            {{-- Reaktionen --}}
+            <div class="-mt-3 mb-6">
+                @include('partials.reactions', ['reactable' => $file])
+            </div>
+
             {{-- Related Bot Files / Maps (issue #12) --}}
             <div class="mb-6">
                 @include('frontend.files.partials._related_bots', ['file' => $file])
@@ -734,6 +739,7 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
                             <span class="text-gray-500 text-xs">{{ $comment->created_at->diffForHumans() }}</span>
                         </div>
                         <p class="text-gray-300">{{ $comment->body }}</p>
+                        @include('partials.reactions', ['reactable' => $comment, 'compact' => true, 'align' => 'start'])
                     </div>
                 @endforeach
 

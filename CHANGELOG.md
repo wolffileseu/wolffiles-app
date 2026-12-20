@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.26 – 2026-12-20
+
+### Reaktionen bei Downloads
+- Emoji-Reaktionen unter der Beschreibung jeder Datei und unter den Datei-Kommentaren. Nur freigegebene Dateien nehmen Reaktionen an.
+
 ## 1.1.25 – 2026-12-20
 
 ### Reaktionen auch bei News und Kommentaren
