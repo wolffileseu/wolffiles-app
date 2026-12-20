@@ -168,8 +168,8 @@ class ServerProvisioningService
         }
 
         // Deallocate node resources
-        if ($order->node_id && $order->product) {
-            $order->node->deallocate($order->product);
+        if ($order->node_id && $order->product && $order->serverNode) {
+            $order->serverNode->deallocate($order->product);
         }
 
         $order->update([

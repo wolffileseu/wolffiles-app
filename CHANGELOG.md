@@ -7,6 +7,21 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.8 – 2026-12-20
+
+Systematischer Test aller Admin- und Frontend-Seiten (alle Routen gerendert, Admin zusätzlich im Browser mit Klicks auf Selects/Tabs/Abschnitte).
+
+### Fixes
+- Admin → Server-Orders: Bearbeiten stürzte ab (Spalte `node` verdeckte die Relation), Node-Spalte in der Liste war leer; Hosting-Dashboard und das Kündigen eines Servers (Node-Freigabe) waren ebenfalls betroffen.
+- Admin → Tracker-Claims: Ansicht eines noch nicht geprüften Claims stürzte ab („Could not parse '-'“).
+- Admin → Auswahlfelder: Einträge ohne Namen (z.B. Tracker-Spieler ohne `name_clean`) ließen das Feld mit „Error while loading page“ abstürzen – jetzt Ersatzname bzw. `#ID`.
+- Admin → Clan-Member-Blocks: Spielerauswahl lädt nicht mehr alle Tracker-Spieler vorab.
+- Server-Export (`/servers/{id}/export`): lief bei großen Servern in „Allowed memory size exhausted“ (2 GB, mehrmals täglich). Detail-Blätter enthalten jetzt die neuesten 20.000 Match-Stats / 50.000 Sessions / 100.000 Aktivitätswerte, und es wird nur ein Export gleichzeitig erstellt.
+- Clan-Vorschläge: Seite stürzte bei Einträgen ohne Datum ab.
+
+### Diagnose
+- Fehlermeldungen im Log enthalten jetzt URL, Referer und bei Livewire-Aufrufen Komponente + Methode – Fehler wie „Error while loading page“ lassen sich damit einer Seite/einem Feld zuordnen.
+
 ## 1.1.7 – 2026-12-19
 
 ### 3D-Viewer: fehlende Texturen

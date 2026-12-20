@@ -79,7 +79,7 @@
                             @php $sc = ['pending'=>'amber','approved'=>'green','merged'=>'blue','rejected'=>'red'][$p->status] ?? 'gray'; @endphp
                             <span class="px-2 py-0.5 rounded-full text-xs uppercase tracking-wide border text-{{ $sc }}-400 border-{{ $sc }}-500/40 bg-{{ $sc }}-900/10">{{ $p->status }}</span>
                         </td>
-                        <td class="px-4 py-3 text-xs text-gray-500">{{ $p->created_at->diffForHumans() }}</td>
+                        <td class="px-4 py-3 text-xs text-gray-500">{{ $p->created_at?->diffForHumans() }}</td>
                         <td class="px-4 py-3 text-xs text-gray-400">{{ $p->review_note ?? '—' }}</td>
                     </tr>
                     @endforeach

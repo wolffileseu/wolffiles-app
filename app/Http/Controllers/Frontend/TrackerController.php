@@ -386,11 +386,20 @@ class TrackerController extends Controller
         $fresh = is_file($path) && (time() - filemtime($path)) < 6 * 3600;
 
         if (! $fresh) {
-            try {
-                $svc->export($id, $path);
-            } catch (Throwable $e) {
-                \Log::error('serverExport failed', ['server_id' => $id, 'err' => $e->getMessage()]);
-                abort(500, 'Export konnte nicht erstellt werden.');
+            // Nur ein Export gleichzeitig (pro Server): parallele Aufrufe/Bots bauten
+            // sonst mehrere Riesen-Spreadsheets gleichzeitig.
+            $lock = \Illuminate\Support\Facades\Cache::lock("tracker:server-export:{$id}", 600);
+            if (! $lock->get()) {
+                abort_unless(is_file($path), 503, 'Export wird gerade erstellt, bitte in einer Minute erneut versuchen.');
+            } else {
+                try {
+                    $svc->export($id, $path);
+                } catch (Throwable $e) {
+                    \Log::error('serverExport failed', ['server_id' => $id, 'err' => $e->getMessage()]);
+                    abort(500, 'Export konnte nicht erstellt werden.');
+                } finally {
+                    $lock->release();
+                }
             }
         }
 

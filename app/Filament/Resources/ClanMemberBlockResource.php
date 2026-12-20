@@ -43,8 +43,7 @@ class ClanMemberBlockResource extends Resource
             Select::make('target_player_id')
                 ->label('Target player')
                 ->relationship('targetPlayer', 'name_clean')
-                ->searchable()
-                ->preload()
+                ->searchable() // kein preload(): tracker_players ist riesig
                 ->nullable()
                 ->visible(fn ($get) => $get('block_type') === 'player_id'),
             TextInput::make('target_name')

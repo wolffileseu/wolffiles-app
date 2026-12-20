@@ -25,5 +25,30 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Jede Fehlermeldung im Log mit URL und (bei Livewire) aufgerufener Komponente/Methode,
+        // damit Fehler wie "Error while loading page" einer Seite/Aktion zugeordnet werden können.
+        $exceptions->context(function (): array {
+            if (app()->runningInConsole()) {
+                return [];
+            }
+            try {
+                $request = request();
+                $ctx = ['url' => $request->method() . ' ' . $request->fullUrl()];
+                if ($request->headers->has('X-Livewire') || str_contains($request->path(), 'livewire')) {
+                    $ctx['referer'] = $request->headers->get('referer');
+                    foreach ((array) $request->input('components', []) as $c) {
+                        $name = json_decode($c['snapshot'] ?? '{}', true)['memo']['name'] ?? '?';
+                        $calls = array_map(
+                            fn ($call) => ($call['method'] ?? '?') . '(' . mb_substr(json_encode($call['params'] ?? []), 0, 300) . ')',
+                            (array) ($c['calls'] ?? [])
+                        );
+                        $ctx['livewire'][] = $name . ': ' . implode(', ', $calls);
+                    }
+                }
+
+                return $ctx;
+            } catch (\Throwable) {
+                return [];
+            }
+        });
     })->create();

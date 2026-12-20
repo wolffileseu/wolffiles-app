@@ -103,7 +103,7 @@ class ServerOrderResource extends Resource
                     TextInput::make('pterodactyl_server_id'),
                     TextInput::make('pterodactyl_user_id'),
                     Select::make('node_id')
-                        ->relationship('node', 'name'),
+                        ->relationship('serverNode', 'name'),
                 ]),
         ]);
     }
@@ -146,7 +146,7 @@ class ServerOrderResource extends Resource
                     ->label('Läuft bis')
                     ->dateTime('d.m.Y')
                     ->color(fn (ServerOrder $r) => $r->paid_until && $r->paid_until < now() ? 'danger' : ($r->paid_until && $r->paid_until < now()->addDays(7) ? 'warning' : null)),
-                TextColumn::make('node.name')->label('Node')->size('sm'),
+                TextColumn::make('serverNode.name')->label('Node')->size('sm'),
                 TextColumn::make('created_at')->dateTime('d.m.Y')->label('Erstellt')->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
