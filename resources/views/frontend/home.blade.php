@@ -54,6 +54,9 @@
         {{-- #31 Trending --}}
         @include('components.trending')
 
+        {{-- Beliebt in der Community (Reaktionen) --}}
+        @include('components.community-favorites')
+
         {{-- Featured Files --}}
         @if($featuredFiles->isNotEmpty())
         <section class="mb-12">
