@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.17 – 2026-12-20
+
+### Performance
+- Asset-Extraktion aus RAR/7z entpackt das Archiv jetzt einmal komplett statt pro Datei einen eigenen Entpack-Aufruf zu starten. Textur-Pakete mit tausenden Dateien dauerten vorher Minuten bis Stunden.
+
 ## 1.1.16 – 2026-12-20
 
 ### 3D-Viewer: Texturen aus Textur-Paketen
