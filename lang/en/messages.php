@@ -243,6 +243,8 @@ return [
     'forum_reply_posted' => 'Reply posted!',
     'forum_save' => 'Save',
     'forum_solution' => 'Solution',
+    'forum_react' => 'React',
+    'forum_react_login' => 'Log in to react',
     'forum_subtitle' => 'Discuss ET, RtCW and everything Wolfenstein',
     'forum_thread_body' => 'Post',
     'forum_thread_body_placeholder' => 'Write your post...',
