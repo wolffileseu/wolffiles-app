@@ -46,6 +46,13 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(asset('images/wolffiles_logo.png'))
             ->brandLogoHeight('2.5rem')
             ->favicon(asset('images/favicon.ico'))
+            // Eigenes Theme (Tailwind 4, vite.admin.config.js): enthält die Utility-Klassen
+            // der eigenen Admin-Seiten/Widgets. Fehlt der Build, Filament-Standard-CSS nutzen
+            // statt das ganze Panel mit "Vite manifest not found" abstürzen zu lassen.
+            ->when(
+                is_file(public_path('build-admin/manifest.json')),
+                fn (Panel $p) => $p->viteTheme('resources/css/filament/admin/theme.css', 'build-admin'),
+            )
             ->colors([
                 'primary' => Color::Amber,
                 'danger' => Color::Red,
