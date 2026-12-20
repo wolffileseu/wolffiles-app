@@ -42,9 +42,9 @@
     <nav class="bg-gray-800 border-b border-gray-700 sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16">
-                <div class="flex items-center space-x-4 lg:space-x-6">
-                    <a href="{{ route('home') }}" class="flex-shrink-0">
-                        <img src="{{ asset('images/wolffiles_logo.png') }}" alt="Wolffiles.eu" class="h-10" width="200" height="40">
+                <div class="flex items-center space-x-4 lg:space-x-6 min-w-0">
+                    <a href="{{ route('home') }}" class="flex-shrink min-w-0">
+                        <img src="{{ asset('images/wolffiles_logo.png') }}" alt="Wolffiles.eu" class="h-7 sm:h-10 w-auto max-w-full" width="200" height="40">
                     </a>
                     <div class="hidden md:flex space-x-1">
                         @if($headerMenu)
@@ -85,7 +85,7 @@
                     </div>
                 </div>
 
-                <div class="flex items-center space-x-3">
+                <div class="flex items-center flex-shrink-0 space-x-1.5 sm:space-x-3 ml-2">
                     {{-- Ab lg: kompakte Suchleiste --}}
                     <form action="{{ route('files.index') }}" method="GET" class="hidden lg:block">
                         <div class="relative">

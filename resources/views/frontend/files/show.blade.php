@@ -13,7 +13,7 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {{-- Main Content --}}
-        <div class="lg:col-span-2">
+        <div class="lg:col-span-2 min-w-0">
             {{-- Video Player (if file has playable video) --}}
             @include('frontend.files.partials.video-player', ['file' => $file])
 
@@ -705,16 +705,16 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
                     && (auth()->id() === $file->user_id || auth()->user()->can('update_file'));
             @endphp
             @if($file->readme_content)
-                <div class="bg-gray-800 rounded-lg border border-gray-700 p-6 mb-6">
-                    <div class="flex items-center justify-between gap-4 mb-4">
-                        <h3 class="text-lg font-semibold text-amber-400">README
+                <div class="bg-gray-800 rounded-lg border border-gray-700 p-4 sm:p-6 mb-6 min-w-0">
+                    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-4">
+                        <h3 class="text-lg font-semibold text-amber-400 min-w-0 break-all">README
                             @if($file->readme_path)<span class="ml-2 text-xs font-normal text-gray-500 font-mono">{{ $file->readme_path }}</span>@endif
                         </h3>
                         @if($canPickReadme)
                             <a href="{{ route('files.readme.edit', $file) }}" class="text-sm text-amber-400 hover:text-amber-300 whitespace-nowrap">✎ {{ __('upload.readme_change') }}</a>
                         @endif
                     </div>
-                    <pre class="text-gray-300 text-sm whitespace-pre-wrap font-mono">{{ $file->readme_content }}</pre>
+                    <pre class="text-gray-300 text-xs sm:text-sm whitespace-pre-wrap font-mono max-w-full" style="overflow-wrap: anywhere;">{{ $file->readme_content }}</pre>
                 </div>
             @elseif($canPickReadme)
                 <div class="mb-6">
