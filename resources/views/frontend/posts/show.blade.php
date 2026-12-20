@@ -103,6 +103,8 @@
             <div class="bg-gray-800 rounded-lg border border-gray-700 p-8 prose prose-invert max-w-none">
                 {!! $post->translated_content !!}
             </div>
+
+            @include('partials.reactions', ['reactable' => $post])
         </article>
 
         <div class="mt-8">
