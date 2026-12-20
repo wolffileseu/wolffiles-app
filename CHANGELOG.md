@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.19 – 2026-12-20
+
+### 3D-Viewer: deutlich schneller
+- Texturen, BSP und Shader-Liste werden ohne Session/Cookies ausgeliefert. Vorher setzte jede Textur-Antwort Session-Cookies – Cloudflare cached solche Antworten nie, also ging jede Textur jedes Besuchers bis zu S3 (~0,3–2 s pro Textur, hunderte pro Map). Texturanfragen zählen außerdem nicht mehr als „Online-Besucher“ und schreiben bei eingeloggten Usern nicht mehr pro Textur in die Datenbank.
+- Lokaler Plattencache für Texturen aus S3 (1 Tag, Aufräumen täglich 04:30).
+
 ## 1.1.18 – 2026-12-20
 
 ### 3D-Viewer: Textur-Pakete gezielt nutzen
