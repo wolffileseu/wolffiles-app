@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.10 – 2026-12-20
+
+### Deploy
+- Erneuter Deploy desselben Stands überspringt nur noch, wenn auch `vendor/` zum `composer.lock` passt. Dieses Release bringt die Pakete auf Prod erstmals auf den Stand des Locks (Filament 5.12.7, Livewire 4.4.13, Laravel 13.48).
+
 ## 1.1.9 – 2026-12-20
 
 ### Deploy

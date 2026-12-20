@@ -92,8 +92,11 @@ TARGET="$(git rev-parse "$REF^{commit}")"
 echo "Ziel:   $(git describe --tags --always "$TARGET") ($TARGET)"
 
 if [ "$PREV" = "$TARGET" ]; then
-    echo "Bereits auf diesem Stand – nichts zu tun."
-    exit 0
+    if "$PHP_BIN" "$COMPOSER_BIN" install --dry-run --no-dev --no-interaction 2>&1 | grep -q 'Nothing to install, update or remove'; then
+        echo "Bereits auf diesem Stand – nichts zu tun."
+        exit 0
+    fi
+    echo "Code ist aktuell, aber vendor/ passt nicht zu composer.lock – Deploy läuft trotzdem."
 fi
 
 rollback() {
