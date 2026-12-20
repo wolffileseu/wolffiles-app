@@ -112,3 +112,7 @@ Schedule::command('testserver:rotate-idle')->everyTwoHours()->withoutOverlapping
 // "Jetzt neu bauen" im Admin wird alle 5 Minuten abgeholt.
 Schedule::command('archive:build-full')->dailyAt('00:00')->runInBackground()->withoutOverlapping(720);
 Schedule::command('archive:build-full --if-requested')->everyFiveMinutes()->runInBackground()->withoutOverlapping(720);
+
+// Map-übergreifender Textur-Index für den 3D-Viewer (neue Uploads werden sofort eingetragen,
+// nachts kompletter Abgleich mit S3 + Neuprüfung der fehlenden Texturen).
+Schedule::command('assets:build-shared-index')->dailyAt('03:30')->runInBackground()->withoutOverlapping(120);

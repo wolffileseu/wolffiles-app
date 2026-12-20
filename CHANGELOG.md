@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.14 – 2026-12-20
+
+### 3D-Viewer: Texturen aus anderen Maps
+- Neuer map-übergreifender Textur-Index (`shared_map_assets`, ~88.000 Texturen aus allen `bsp/*/assets`). Viele Maps nutzen Texturen aus anderen Map-Paketen oder aus RTCW, die nicht in der Map selbst stecken – die kommen jetzt aus der ältesten Map, die sie mitbringt. Etwa die Hälfte der offenen fehlenden Texturen wird dadurch gefunden.
+- `assets:build-shared-index`: Index neu aufbauen und fehlende Texturen neu prüfen (läuft täglich um 03:30). Neue Uploads werden sofort eingetragen.
+
 ## 1.1.13 – 2026-12-20
 
 ### Neu: Komplett-Archiv (versteckter Download)

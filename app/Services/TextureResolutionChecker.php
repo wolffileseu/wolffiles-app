@@ -40,7 +40,9 @@ class TextureResolutionChecker
                 if ($this->existsInS3($fileId, $shaderStem . "." . $ext)) return "shader-s3";
                 if ($this->existsInPool($game, $shaderStem . "." . $ext)) return "shader-pool";
             }
+            if (SharedAssetIndex::find($shaderStem, $fileId)) return "shader-shared";
         }
+        if (SharedAssetIndex::find($path, $fileId)) return "shared";
         return null;
     }
 
