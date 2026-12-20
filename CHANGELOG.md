@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.18 – 2026-12-20
+
+### 3D-Viewer: Textur-Pakete gezielt nutzen
+- `assets:import-packs` lädt nicht mehr alle Texturen eines Pakets hoch, sondern nur die, die eine Map tatsächlich vermisst. Das Textur-Verzeichnis jedes Pakets wird in `asset_pack_entries` gemerkt; fehlt später eine Textur (z. B. nach neuen Map-Uploads), wird gezielt nur das passende Paket geöffnet.
+- Grenze für Paketgröße auf 2 GB angehoben.
+
 ## 1.1.17 – 2026-12-20
 
 ### Performance
