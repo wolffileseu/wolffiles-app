@@ -14,6 +14,7 @@ p { margin:0 0 10px; }
 .muted { color:#9aa3b2; font-size:.88rem; }
 a { color:#c8a04a; }
 </style>
+    @include('partials.favicon')
 </head>
 <body>
 <div class="card">

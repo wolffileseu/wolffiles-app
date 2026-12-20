@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.23 – 2026-12-20
+
+### Favicon
+- Neues Favicon (rotes „W“ im Logo-Stil auf dunklem Grund): `favicon.ico` (16/32/48), SVG, Apple-Touch-Icon, Web-Manifest mit 192/512-Icons. Eingebunden in alle Layouts, Fehlerseiten und den Admin-Bereich (vorher leere `favicon.ico` und Verweis auf nicht vorhandene `images/favicon.ico`).
+
 ## 1.1.22 – 2026-12-20
 
 ### Fix

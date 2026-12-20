@@ -127,6 +127,7 @@
             backdrop-filter: blur(4px);
         }
     </style>
+    @include('partials.favicon')
 </head>
 <body class="embed-mode-@yield('mode', 'card')">
     @yield('content')

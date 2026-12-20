@@ -45,7 +45,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('Wolffiles Admin')
             ->brandLogo(asset('images/wolffiles_logo.png'))
             ->brandLogoHeight('2.5rem')
-            ->favicon(asset('images/favicon.ico'))
+            ->favicon('/favicon.svg')
             // Eigenes Theme (Tailwind 4, vite.admin.config.js): enthält die Utility-Klassen
             // der eigenen Admin-Seiten/Widgets. Fehlt der Build, Filament-Standard-CSS nutzen
             // statt das ganze Panel mit "Vite manifest not found" abstürzen zu lassen.

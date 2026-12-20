@@ -27,6 +27,7 @@ a.btn { display:inline-block; margin-top:8px; padding:10px 18px; background:var(
   border-radius:6px; text-decoration:none; font-weight:600; font-size:.9rem; }
 @media print { body { background:#fff; color:#000; } .card { border:0; background:#fff; } .noprint { display:none; } }
 </style>
+    @include('partials.favicon')
 </head>
 <body>
 <div class="wrap">
