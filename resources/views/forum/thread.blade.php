@@ -164,7 +164,7 @@
                         </div>
                         @endif
 
-                        @include('forum.partials.reactions', ['post' => $post])
+                        @include('partials.reactions', ['reactable' => $post])
                     </div>
                 </div>
             </div>

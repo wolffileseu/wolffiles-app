@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.25 – 2026-12-20
+
+### Reaktionen auch bei News und Kommentaren
+- Emoji-Reaktionen jetzt auch unter News-Artikeln und unter Kommentaren (kompakte Darstellung).
+- Technisch verallgemeinert: polymorphe Tabelle `reactions` (Trait `HasReactions`, Route `reactions.toggle` `/react/{type}/{id}`); bestehende Forum-Reaktionen werden übernommen, `forum_post_reactions` entfällt. Unveröffentlichte News und nicht freigegebene Kommentare nehmen keine Reaktionen an.
+
 ## 1.1.24 – 2026-12-20
 
 ### Forum: Reaktionen

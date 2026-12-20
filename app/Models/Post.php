@@ -1,6 +1,7 @@
 <?php
 namespace App\Models;
 
+use App\Models\Concerns\HasReactions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -9,7 +10,7 @@ use Spatie\Sluggable\SlugOptions;
 
 class Post extends Model
 {
-    use HasSlug;
+    use HasReactions, HasSlug;
 
     const TYPE_NEWS        = "news";
     const TYPE_EVENT       = "event";
