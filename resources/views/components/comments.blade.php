@@ -4,7 +4,7 @@
 @php
     $comments = $commentable->comments()
         ->where('is_approved', true)
-        ->with('user')
+        ->with(['user', 'reactions.user:id,name'])
         ->orderBy('created_at', 'desc')
         ->get();
 @endphp
@@ -46,6 +46,7 @@
                         <span class="text-gray-500 text-xs">{{ $comment->created_at->diffForHumans() }}</span>
                     </div>
                     <p class="text-gray-300 text-sm">{{ $comment->body }}</p>
+                    @include('partials.reactions', ['reactable' => $comment, 'compact' => true, 'align' => 'start'])
                 </div>
                 @if(auth()->id() === $comment->user_id || auth()->user()?->isModerator())
                     <form method="POST" action="{{ route('comments.destroy', $comment) }}" class="flex-shrink-0">

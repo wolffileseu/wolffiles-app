@@ -229,6 +229,9 @@ Route::post('/files/{file}/rate-criterion', function (\Illuminate\Http\Request $
     // Comments
     Route::post('/comments', [CommentController::class, 'store'])->name('comments.store');
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
+    Route::post('/react/{type}/{id}', [\App\Http\Controllers\ReactionController::class, 'toggle'])
+        ->whereIn('type', array_keys(\App\Models\Reaction::REACTABLES))->whereNumber('id')
+        ->middleware('throttle:60,1')->name('reactions.toggle');
 
     // Reports
     Route::post('/reports', [ReportController::class, 'store'])->name('reports.store');
@@ -556,7 +559,6 @@ Route::prefix('forum')->name('forum.')->group(function () {
         Route::get('/post/{post}/edit', [ForumController::class, 'editPost'])->name('edit-post');
         Route::put('/post/{post}', [ForumController::class, 'updatePost'])->name('update-post');
         Route::delete('/post/{post}', [ForumController::class, 'deletePost'])->name('delete-post');
-        Route::post('/post/{post}/react', [ForumController::class, 'react'])->middleware('throttle:60,1')->name('react');
 
         // Moderation (Admin + Moderator)
         Route::post('/thread/{thread}/toggle-pin', [ForumController::class, 'togglePin'])->name('toggle-pin');

@@ -40,7 +40,7 @@ class PostController extends Controller
     public function show(Post $post)
     {
         abort_unless($post->is_published, 404);
-        $post->load(["user", "clan", "comments.user", "tags"]);
+        $post->load(["user", "clan", "tags", "reactions.user:id,name"]);
         $post->increment("view_count");
         $seo    = SeoService::forPost($post);
         $jsonLd = ["type" => "post", "post" => $post];
