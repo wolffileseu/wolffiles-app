@@ -131,7 +131,8 @@ composer_install
 
 if changed '^package(-lock)?\.json$'; then
     build_assets ci
-elif changed '^(resources/|vite\.config|tailwind\.config|postcss\.config)' || [ ! -f public/build/manifest.json ]; then
+elif changed '^(resources/|vite\.(admin\.)?config|tailwind\.config|postcss\.config|composer\.lock|app/Filament/|app/Providers/Filament/)' \
+    || [ ! -f public/build/manifest.json ] || [ ! -f public/build-admin/manifest.json ]; then
     build_assets
 else
     echo "--- Assets: keine Änderungen, übersprungen"

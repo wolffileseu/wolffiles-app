@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.12 – 2026-12-20
+
+### Admin
+- Eigenes Filament-Theme (`resources/css/filament/admin/theme.css`, Tailwind 4, eigener Build `vite.admin.config.js` → `public/build-admin`). Seit Filament 4 enthält das Standard-CSS keine allgemeinen Tailwind-Klassen mehr; dadurch waren eigene Admin-Seiten (FastDL-Monitor, Analytics, Einstellungen …) ungestylt und der „Website“-Link oben links riesig. Das Frontend bleibt auf Tailwind 3.
+- Deploy baut die Assets jetzt auch bei Änderungen an `app/Filament`, `composer.lock` oder wenn `public/build-admin` fehlt.
+
 ## 1.1.11 – 2026-12-20
 
 ### Tracker
