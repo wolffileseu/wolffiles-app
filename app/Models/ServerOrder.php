@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int|null $pterodactyl_server_id
  * @property string $status
  * @property string $server_name
- * @property-read ServerNode|null $node
+ * @property-read ServerNode|null $serverNode
  * @property-read ServerProduct|null $product
  * @property-read User|null $user
  */
@@ -53,7 +53,8 @@ class ServerOrder extends Model
         return $this->belongsTo(ServerProduct::class, 'product_id');
     }
 
-    public function node(): BelongsTo
+    // Heißt nicht node(): die Spalte "node" (Pterodactyl-Node-Name) würde die Relation verdecken
+    public function serverNode(): BelongsTo
     {
         return $this->belongsTo(ServerNode::class, 'node_id');
     }
