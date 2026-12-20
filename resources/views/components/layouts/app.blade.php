@@ -351,5 +351,6 @@
 
     @stack('scripts')
     @include('components.heatmap-tracker')
+    @livewireScriptConfig
 </body>
 </html>

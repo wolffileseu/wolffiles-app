@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.20 – 2026-12-20
+
+### Frontend
+- Nur noch eine Alpine-Instanz: `app.js` nutzt das Alpine aus Livewire (inkl. Collapse-Plugin) statt zusätzlich `alpinejs` zu starten; Livewire wird per `@livewireScriptConfig` eingebunden. Behebt „Detected multiple instances of Alpine running“ und die `[x-collapse]`-Warnung.
+- 3D-Viewer: falsche Warnung „OES_element_index_uint not supported“ bei WebGL2 entfernt (dort eingebaut).
+
 ## 1.1.19 – 2026-12-20
 
 ### 3D-Viewer: deutlich schneller

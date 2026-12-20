@@ -39,7 +39,9 @@ q3bsp = function(gl) {
     // gl initialization
     this.gl = gl;
     // Enable 32-bit index buffers for large maps
-    var uint32ext = gl.getExtension("OES_element_index_uint");
+    // (in WebGL2 eingebaut – die Extension gibt es dort nicht, also nur bei WebGL1 prüfen)
+    var isWebGL2 = (typeof WebGL2RenderingContext !== 'undefined') && (gl instanceof WebGL2RenderingContext);
+    var uint32ext = isWebGL2 || gl.getExtension("OES_element_index_uint");
     if (!uint32ext) { console.warn("OES_element_index_uint not supported - large maps may render incorrectly"); }
     this.onload = null;
     this.onbsp = null;
