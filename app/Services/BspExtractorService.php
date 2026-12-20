@@ -374,6 +374,24 @@ class BspExtractorService
                         fn ($n) => str_ends_with(strtolower($n), '.pk3')
                     ));
                     sort($names, SORT_NATURAL | SORT_FLAG_CASE);
+                    // Lose Assets (z. B. Textur-Pakete mit textures/… direkt im RAR) als
+                    // erste Quelle in ein temporäres Zip packen; pk3s überschreiben danach.
+                    $loose = $srcDir . '/_loose.zip';
+                    $lz = new ZipArchive();
+                    $looseCount = 0;
+                    if ($lz->open($loose, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
+                        foreach ($archive->listEntries() as $entry) {
+                            $n = str_replace('\\', '/', $entry['name']);
+                            if (self::assetRelativePath($n) === null || ($entry['size'] ?? 0) <= 0 || ($entry['size'] ?? 0) > 33554432) continue; // <= 0: Ordner-Einträge (7z)
+                            $data = $archive->getFromName($entry['name']);
+                            if ($data) {
+                                $lz->addFromString($n, $data);
+                                $looseCount++;
+                            }
+                        }
+                        $lz->close();
+                        if ($looseCount > 0) $sources[] = $loose;
+                    }
                     foreach ($names as $i => $n) {
                         $data = $archive->getFromName($n);
                         if ($data) {

@@ -116,3 +116,4 @@ Schedule::command('archive:build-full --if-requested')->everyFiveMinutes()->runI
 // Map-übergreifender Textur-Index für den 3D-Viewer (neue Uploads werden sofort eingetragen,
 // nachts kompletter Abgleich mit S3 + Neuprüfung der fehlenden Texturen).
 Schedule::command('assets:build-shared-index')->dailyAt('03:30')->runInBackground()->withoutOverlapping(120);
+Schedule::command('assets:import-packs --no-recheck')->dailyAt('03:00')->runInBackground()->withoutOverlapping(120);
