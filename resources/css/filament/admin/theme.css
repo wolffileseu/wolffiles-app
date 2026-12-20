@@ -1,0 +1,15 @@
+/*
+ * Admin-Theme (Filament 5 / Tailwind 4).
+ * Wird separat gebaut (vite.admin.config.js → public/build-admin), weil das
+ * Frontend noch Tailwind 3 nutzt. Seit Filament 4 enthält das Standard-CSS
+ * keine allgemeinen Utility-Klassen mehr – ohne dieses Theme sind eigene
+ * Admin-Seiten, Widgets und Render-Hooks ungestylt.
+ */
+/* = vendor/filament/filament/resources/css/theme.css, nur mit Tailwind 4 über den Alias */
+@import 'tailwindcss-v4' source(none);
+@import '../../../../vendor/filament/filament/resources/css/index.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../app/Providers/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+@source '../../../../resources/views/forms/**/*';
