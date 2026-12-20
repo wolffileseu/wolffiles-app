@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.15 – 2026-12-20
+
+### Fix
+- Textur-Index: Aufbau brach mit „Duplicate entry“ ab, weil die Datenbank Akzente bzw. Leerzeichen am Ende ignoriert. Spalte jetzt binär verglichen, Einfügen tolerant gegen Dubletten.
+
 ## 1.1.14 – 2026-12-20
 
 ### 3D-Viewer: Texturen aus anderen Maps
