@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.16 – 2026-12-20
+
+### 3D-Viewer: Texturen aus Textur-Paketen
+- Neu `assets:import-packs`: durchsucht Dateien ohne Map (Textur-Pakete, Model-Packs …) und übernimmt deren Texturen in den gemeinsamen Textur-Index. Bereits durchsuchte Dateien werden gemerkt; läuft täglich um 03:00 für neue Uploads.
+- Asset-Extraktion liest bei RAR/7z jetzt auch lose `textures/…`-Ordner (bisher nur enthaltene pk3s).
+
 ## 1.1.15 – 2026-12-20
 
 ### Fix
