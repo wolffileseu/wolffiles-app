@@ -297,7 +297,11 @@ class BspExtractorService
      * Assets einer Datei neu extrahieren (für ältere Maps / nach Verbesserungen).
      * Gibt die Anzahl hochgeladener Dateien zurück.
      */
-    public function extractAssets(File $file, ?string $localArchivePath = null): int
+    /**
+     * @param array<string,bool>|null $only  Nur Bilder mit diesen Stems hochladen (SharedAssetIndex::stem), keine Shader
+     * @param array<string,bool>|null $seen  Sammelt die Stems aller Bilder im Archiv
+     */
+    public function extractAssets(File $file, ?string $localArchivePath = null, ?array $only = null, ?array &$seen = null): int
     {
         $ext = strtolower($file->file_extension ?? pathinfo($file->file_name, PATHINFO_EXTENSION));
         if (!in_array($ext, ['pk3', 'zip', 'rar', '7z'])) {
@@ -321,7 +325,7 @@ class BspExtractorService
                 fclose($in);
             }
 
-            return $this->uploadAssets($archivePath, $ext, $file, $tempDir);
+            return $this->uploadAssets($archivePath, $ext, $file, $tempDir, $only, $seen);
         } finally {
             $this->cleanDir($tempDir);
         }
@@ -335,7 +339,7 @@ class BspExtractorService
      * Assets nach bsp/{id}/assets/ hoch. Spätere pk3s überschreiben frühere
      * (alphabetisch, wie die Engine).
      */
-    private function uploadAssets(string $archivePath, string $ext, File $file, string $tempDir): int
+    private function uploadAssets(string $archivePath, string $ext, File $file, string $tempDir, ?array $only = null, ?array &$seen = null): int
     {
         $sources = [];   // lokale Zip-Dateien (pk3 = zip)
         $srcDir = $tempDir . '/asset_sources';
@@ -421,6 +425,13 @@ class BspExtractorService
 
                 $stat = $zip->statIndex($i);
                 if (($stat['size'] ?? 0) === 0 || ($stat['size'] ?? 0) > 33554432) continue;
+
+                if ($seen !== null || $only !== null) {
+                    $isImage = (bool) preg_match('/\.(png|jpe?g|tga)$/i', $rel);
+                    $stem = $isImage ? SharedAssetIndex::stem($rel) : null;
+                    if ($stem !== null && $seen !== null) $seen[$stem] = true;
+                    if ($only !== null && ($stem === null || ! isset($only[$stem]))) continue;
+                }
 
                 $data = $zip->getFromIndex($i);
                 if ($data === false || $data === '') continue;
