@@ -63,7 +63,7 @@ class BspScanTextures extends Command
 
             $miss = 0;
             foreach ($names as $name) {
-                if (TexProxyController::isToolTexture($name)) continue;
+                if (TexProxyController::isToolTexture($name) || self::isHelperShader($name)) continue;
                 $path = $name . '.jpg';
                 if ($checker->canResolve($file->id, $path, $file->game) !== null) continue;
 
@@ -94,6 +94,18 @@ class BspScanTextures extends Command
         $this->info("Offene fehlende Texturen: {$before} → {$after}");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Shader, die im Spiel nie als Bild gezeichnet werden und die der Viewer auch nicht anfragt
+     * (Abgleich mit echten Viewer-Läufen): alles unter textures/common/ (Clip, Objective,
+     * Fenceclip …) und Terrain-Hilfsshader für q3map_alphaMod.
+     */
+    public static function isHelperShader(string $name): bool
+    {
+        $n = strtolower(str_replace('\\', '/', $name));
+
+        return str_starts_with($n, 'textures/common/') || str_contains($n, 'alphamod');
     }
 
     /** Shader-/Texturnamen aus dem BSP (Lump 1, je 72 Byte: name[64], flags, contents). */
