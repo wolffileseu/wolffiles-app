@@ -25,6 +25,7 @@ class Reaction extends Model
         'forum-post' => ForumPost::class,
         'post' => Post::class,
         'comment' => Comment::class,
+        'file' => File::class,
     ];
 
     protected $fillable = ['reactable_type', 'reactable_id', 'user_id', 'reaction'];
