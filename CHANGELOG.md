@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.28 – 2026-12-20
+
+### Startseite: „Beliebt in der Community“
+- Neuer Block unter „Trending“: Dateien mit den meisten Reaktionen (diese Woche; sind es weniger als 4, dieser Monat, sonst insgesamt), mit den drei häufigsten Emojis und Gesamtzahl. 5 Minuten gecacht.
+
 ## 1.1.27 – 2026-12-20
 
 ### Mobil
