@@ -59,3 +59,8 @@
     border-radius: 0.25rem;
     overflow: hidden;
 }
+
+/* Sicherheitsnetz Mobil: einzelne zu breite Inhalte (lange Wörter, ASCII-Art) dürfen die Seite
+   nicht verbreitern – sonst zoomt das Handy die ganze Seite heraus. clip (statt hidden) erzeugt
+   keinen Scroll-Container, sticky-Header funktionieren weiter. */
+body { overflow-x: clip; }
