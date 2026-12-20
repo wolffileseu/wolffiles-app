@@ -7,6 +7,14 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.27 – 2026-12-20
+
+### Mobil
+- Download-Seite: README-Box verbreiterte die Seite (lange `=====`-Zeilen/URLs ohne Umbruch) → Handy zoomte die ganze Seite heraus. Jetzt Umbruch überall, kleinere Schrift auf dem Handy, Grid-Spalte `min-w-0`.
+- Kopfzeile: Logo auf dem Handy kleiner, Sprach-Flagge überlappte das Logo.
+- Wiki: Tabs brechen auf dem Handy um.
+- Sicherheitsnetz: `body { overflow-x: clip }` – einzelne zu breite Inhalte verbreitern die Seite nicht mehr.
+
 ## 1.1.26 – 2026-12-20
 
 ### Reaktionen bei Downloads

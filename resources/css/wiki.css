@@ -137,6 +137,10 @@
     min-height: 2.4rem;
 }
 .wiki-tabs .wiki-tab-group { display: flex; gap: 1px; }
+@media (max-width: 639px) {
+    .wiki-tabs { padding: 0 0.5rem; flex-wrap: wrap; row-gap: 4px; }
+    .wiki-tab { padding: 0.4rem 0.6rem; }
+}
 .wiki-tabs .wiki-tab-group + .wiki-tab-group { margin-left: auto; }
 .wiki-tab {
     background: var(--wiki-tab-inactive);
