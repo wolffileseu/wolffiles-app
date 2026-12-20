@@ -243,6 +243,8 @@ return [
     'forum_reply_posted' => '[TODO:cze] Reply posted!',
     'forum_save' => '[TODO:cze] Save',
     'forum_solution' => '[TODO:cze] Solution',
+    'forum_react' => 'Reagovat',
+    'forum_react_login' => 'Přihlaste se pro reakci',
     'forum_subtitle' => '[TODO:cze] Discuss ET, RtCW and everything Wolfenstein',
     'forum_thread_body' => '[TODO:cze] Post',
     'forum_thread_body_placeholder' => '[TODO:cze] Write your post...',

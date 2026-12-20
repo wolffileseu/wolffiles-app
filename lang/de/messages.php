@@ -243,6 +243,8 @@ return [
     'forum_reply_posted' => 'Antwort veröffentlicht!',
     'forum_save' => 'Speichern',
     'forum_solution' => 'Lösung',
+    'forum_react' => 'Reagieren',
+    'forum_react_login' => 'Zum Reagieren anmelden',
     'forum_subtitle' => 'Diskutiere über ET, RtCW und alles rund um Wolfenstein',
     'forum_thread_body' => 'Beitrag',
     'forum_thread_body_placeholder' => 'Schreibe deinen Beitrag...',

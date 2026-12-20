@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ForumCategory;
 use App\Models\ForumThread;
 use App\Models\ForumPost;
+use App\Models\ForumPostReaction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -37,11 +38,39 @@ class ForumController extends Controller
         $thread->incrementViews();
 
         $posts = $thread->posts()
-            ->with('user')
+            ->with(['user', 'reactions.user:id,name'])
             ->orderBy('created_at')
             ->paginate(15);
 
         return view('forum.thread', compact('category', 'thread', 'posts'));
+    }
+
+    /** Reaktion an-/abschalten (JSON). Antwort: aktuelle Zusammenfassung des Beitrags. */
+    public function react(Request $request, ForumPost $post)
+    {
+        $validated = $request->validate([
+            'reaction' => 'required|string|in:' . implode(',', array_keys(ForumPostReaction::TYPES)),
+        ]);
+
+        $existing = ForumPostReaction::where([
+            'forum_post_id' => $post->id,
+            'user_id' => $request->user()->id,
+            'reaction' => $validated['reaction'],
+        ])->first();
+
+        if ($existing) {
+            $existing->delete();
+        } else {
+            ForumPostReaction::firstOrCreate([
+                'forum_post_id' => $post->id,
+                'user_id' => $request->user()->id,
+                'reaction' => $validated['reaction'],
+            ]);
+        }
+
+        $post->load('reactions.user:id,name');
+
+        return response()->json(['reactions' => $post->reactionSummary($request->user()->id)]);
     }
 
     public function createThread(ForumCategory $category)

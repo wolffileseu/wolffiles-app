@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ForumPost extends Model
@@ -28,6 +29,32 @@ class ForumPost extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function reactions(): HasMany
+    {
+        return $this->hasMany(ForumPostReaction::class);
+    }
+
+    /**
+     * Zusammenfassung für die Anzeige: [key => ['emoji','count','names','mine']] in fester
+     * Reihenfolge, nur Reaktionen mit count > 0. Erwartet eager geladene reactions.user.
+     */
+    public function reactionSummary(?int $userId): array
+    {
+        $out = [];
+        foreach (ForumPostReaction::TYPES as $key => $emoji) {
+            $rows = $this->reactions->where('reaction', $key);
+            if ($rows->isEmpty()) continue;
+            $out[$key] = [
+                'emoji' => $emoji,
+                'count' => $rows->count(),
+                'names' => $rows->take(15)->map(fn ($r) => $r->user?->name)->filter()->values()->all(),
+                'mine' => $userId !== null && $rows->contains('user_id', $userId),
+            ];
+        }
+
+        return $out;
     }
 
     public function editor(): BelongsTo

@@ -556,6 +556,7 @@ Route::prefix('forum')->name('forum.')->group(function () {
         Route::get('/post/{post}/edit', [ForumController::class, 'editPost'])->name('edit-post');
         Route::put('/post/{post}', [ForumController::class, 'updatePost'])->name('update-post');
         Route::delete('/post/{post}', [ForumController::class, 'deletePost'])->name('delete-post');
+        Route::post('/post/{post}/react', [ForumController::class, 'react'])->middleware('throttle:60,1')->name('react');
 
         // Moderation (Admin + Moderator)
         Route::post('/thread/{thread}/toggle-pin', [ForumController::class, 'togglePin'])->name('toggle-pin');

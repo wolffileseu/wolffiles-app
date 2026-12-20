@@ -163,6 +163,8 @@
                             {{ __('messages.forum_edited_by', ['name' => $post->editor?->name ?? 'Unknown', 'date' => $post->edited_at->format('d.m.Y, H:i')]) }}
                         </div>
                         @endif
+
+                        @include('forum.partials.reactions', ['post' => $post])
                     </div>
                 </div>
             </div>

@@ -243,6 +243,8 @@ return [
     'forum_reply_posted' => '[TODO:tr] Reply posted!',
     'forum_save' => '[TODO:tr] Save',
     'forum_solution' => '[TODO:tr] Solution',
+    'forum_react' => 'Tepki ver',
+    'forum_react_login' => 'Tepki vermek için giriş yapın',
     'forum_subtitle' => '[TODO:tr] Discuss ET, RtCW and everything Wolfenstein',
     'forum_thread_body' => '[TODO:tr] Post',
     'forum_thread_body_placeholder' => '[TODO:tr] Write your post...',

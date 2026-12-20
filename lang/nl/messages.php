@@ -243,6 +243,8 @@ return [
     'forum_reply_posted' => 'Antwoord geplaatst!',
     'forum_save' => 'Opslaan',
     'forum_solution' => 'Oplossing',
+    'forum_react' => 'Reageren',
+    'forum_react_login' => 'Log in om te reageren',
     'forum_subtitle' => 'Praat mee over ET, RtCW en alles wat met Wolfenstein te maken heeft',
     'forum_thread_body' => 'Bericht',
     'forum_thread_body_placeholder' => 'Schrijf je bericht...',
