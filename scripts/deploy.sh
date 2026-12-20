@@ -58,9 +58,16 @@ done
 [ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh" >/dev/null 2>&1 || true
 export PATH
 
-COMPOSER_BIN="$(command -v composer || true)"
-[ -z "$COMPOSER_BIN" ] && [ -f "$APP_DIR/composer.phar" ] && COMPOSER_BIN="$APP_DIR/composer.phar"
-[ -z "$COMPOSER_BIN" ] && { echo "composer nicht gefunden"; exit 1; }
+# Composer als .phar finden und mit $PHP_BIN starten. Achtung: `command -v composer`
+# liefert auf Plesk ein Shell-Wrapper-Skript; "php <wrapper>" gibt das Skript nur
+# aus statt Composer zu starten (so lief bis 1.1.8 nie ein composer install).
+COMPOSER_BIN=""
+for c in "$APP_DIR/composer.phar" /usr/local/psa/var/modules/composer/composer.phar "$(command -v composer || true)"; do
+    [ -n "$c" ] && [ -f "$c" ] || continue
+    if "$PHP_BIN" "$c" --version 2>/dev/null | grep -q '^Composer'; then COMPOSER_BIN="$c"; break; fi
+done
+[ -z "$COMPOSER_BIN" ] && { echo "composer (phar) nicht gefunden"; exit 1; }
+echo "Composer: $COMPOSER_BIN"
 
 artisan() { "$PHP_BIN" artisan "$@"; }
 composer_install() { "$PHP_BIN" "$COMPOSER_BIN" install --no-dev --no-interaction --prefer-dist --optimize-autoloader; }
@@ -112,12 +119,12 @@ artisan down --retry=15 --refresh=15 || true
 
 git reset --hard "$TARGET"
 
-if changed '^composer\.(json|lock)$' || [ ! -f vendor/autoload.php ]; then
-    composer_install
-else
-    echo "--- composer: keine Änderungen, übersprungen"
-    "$PHP_BIN" "$COMPOSER_BIN" dump-autoload --no-dev --optimize --no-interaction
-fi
+# Immer ausführen: bei unverändertem Lock dauert das nur Sekunden und stellt sicher,
+# dass vendor/ wirklich zum composer.lock passt.
+echo "--- composer install"
+composer_install
+"$PHP_BIN" "$COMPOSER_BIN" install --dry-run --no-dev --no-interaction 2>&1 | grep -q 'Nothing to install, update or remove' \
+    || { echo "FEHLER: vendor/ passt nicht zu composer.lock"; exit 1; }
 
 if changed '^package(-lock)?\.json$'; then
     build_assets ci
