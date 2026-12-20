@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Comment;
+use App\Models\File;
 use App\Models\Post;
 use App\Models\Reaction;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ class ReactionController extends Controller
         // Nur Sichtbares: unveröffentlichte News und nicht freigegebene Kommentare nicht.
         if ($model instanceof Post) abort_unless($model->is_published, 404);
         if ($model instanceof Comment) abort_unless($model->is_approved, 404);
+        if ($model instanceof File) abort_unless($model->status === 'approved', 404);
 
         $validated = $request->validate([
             'reaction' => 'required|string|in:' . implode(',', array_keys(Reaction::TYPES)),

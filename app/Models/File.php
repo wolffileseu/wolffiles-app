@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasReactions;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use App\Models\Tracker\TrackerMap;
 use Illuminate\Database\Eloquent\Collection;
@@ -33,7 +34,7 @@ use Spatie\Sluggable\SlugOptions;
  */
 class File extends Model
 {
-    use HasFactory, HasSlug;
+    use HasFactory, HasReactions, HasSlug;
 
     protected $table = 'files';
 

@@ -79,7 +79,7 @@ class FileController extends Controller
         }
 
         $file->incrementViews();
-        $file->load(['category.parent', 'screenshots', 'user', 'tags', 'comments.user']);
+        $file->load(['category.parent', 'screenshots', 'user', 'tags', 'comments.user', 'comments.reactions.user:id,name', 'reactions.user:id,name']);
         TrackRecentlyViewed::addFile($file->id);
         $related = File::where('status', 'approved')
             ->where('category_id', $file->category_id)
