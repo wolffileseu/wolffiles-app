@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.9 – 2026-12-20
+
+### Deploy
+- Fix: `composer install` lief bei keinem Deploy wirklich (das Skript startete Plesks Shell-Wrapper mit PHP, der nur seinen eigenen Text ausgab). Prod lief deshalb noch mit alten Paketen (u.a. Filament 5.6.8 statt 5.12.7) zu neuem Filament-JavaScript – Ursache für „The options could not be loaded“ / „Error while loading page“ bei Auswahlfeldern (z.B. Rollen beim User bearbeiten).
+- Composer wird jetzt als .phar mit PHP 8.3 gestartet, läuft bei jedem Deploy und der Deploy bricht ab (Rollback), wenn `vendor/` danach nicht zum `composer.lock` passt.
+
 ## 1.1.8 – 2026-12-20
 
 Systematischer Test aller Admin- und Frontend-Seiten (alle Routen gerendert, Admin zusätzlich im Browser mit Klicks auf Selects/Tabs/Abschnitte).
