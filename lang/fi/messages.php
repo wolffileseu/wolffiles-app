@@ -242,6 +242,8 @@ return [
     'forum_reply_posted' => 'Vastaus julkaistu!',
     'forum_save' => 'Tallenna',
     'forum_solution' => 'Ratkaisu',
+    'forum_react' => 'Reagoi',
+    'forum_react_login' => 'Kirjaudu sisään reagoidaksesi',
     'forum_subtitle' => 'Keskustele ET, RTCW ja kaikkea Wolfenstein',
     'forum_thread_body' => 'Julkaisu',
     'forum_thread_body_placeholder' => 'Kirjoita julkaisu...',

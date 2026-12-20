@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.24 – 2026-12-20
+
+### Forum: Reaktionen
+- Unter jedem Beitrag Emoji-Reaktionen (👍 ❤️ 😍 😂 😮 😢 🔥 💯) mit Zähler; eigene Reaktionen hervorgehoben, erneuter Klick nimmt sie zurück; Tooltip zeigt, wer reagiert hat. Gäste sehen die Reaktionen, Klick führt zum Login.
+- Neue Tabelle `forum_post_reactions`, Route `forum.react` (auth, 60/min).
+
 ## 1.1.23 – 2026-12-20
 
 ### Favicon

@@ -241,6 +241,8 @@ return [
     'forum_reply_posted' => '[TODO:fr] Reply posted!',
     'forum_save' => '[TODO:fr] Save',
     'forum_solution' => '[TODO:fr] Solution',
+    'forum_react' => 'Réagir',
+    'forum_react_login' => 'Connectez-vous pour réagir',
     'forum_subtitle' => '[TODO:fr] Discuss ET, RtCW and everything Wolfenstein',
     'forum_thread_body' => '[TODO:fr] Post',
     'forum_thread_body_placeholder' => '[TODO:fr] Write your post...',
