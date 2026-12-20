@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use App\Services\MapAssetIndex;
+use App\Services\SharedAssetIndex;
 
 /**
  * Serves texture files for the 3D BSP viewer with a layered fallback chain.
@@ -80,13 +81,18 @@ class TexProxyController extends Controller
             return $response;
         }
 
-        // 5. Fuzzy-Resolver: Format-/Schreibweise-tolerant (jpg/png/tga; tga->png)
+        // 5. Textur aus einer anderen Map (gemeinsamer Index, siehe SharedAssetIndex)
+        if ($response = $this->tryShared($fileId, $path, $game)) {
+            return $response;
+        }
+
+        // 6. Fuzzy-Resolver: Format-/Schreibweise-tolerant (jpg/png/tga; tga->png)
         if ($response = $this->tryFuzzy($fileId, $path)) {
             $this->autoResolveMiss($fileId, $path, 'fuzzy');
             return $response;
         }
 
-        // 6. Placeholder + log
+        // 7. Placeholder + log
         $this->logMissing($fileId, $path, $game);
         return $this->placeholder();
     }
@@ -106,6 +112,28 @@ class TexProxyController extends Controller
             return $this->serveImageData($data, strtolower(pathinfo($key, PATHINFO_EXTENSION)), $key, 's3');
         } catch (Throwable $e) {
             Log::warning("TexProxy S3 lookup failed [{$fileId}/{$path}]: {$e->getMessage()}");
+            return null;
+        }
+    }
+
+    private function tryShared(int $fileId, string $path, ?string $game): ?SymfonyResponse
+    {
+        try {
+            $key = SharedAssetIndex::find($path, $fileId);
+            if ($key === null) {
+                $stem = $this->shaderResolver->resolve($fileId, $path, $game);
+                $key = $stem ? SharedAssetIndex::find($stem, $fileId) : null;
+            }
+            if ($key === null) return null;
+
+            $data = Storage::disk('s3')->get($key);
+            if ($data === null) return null;
+
+            $this->autoResolveMiss($fileId, $path, 'shared');
+
+            return $this->serveImageData($data, strtolower(pathinfo($key, PATHINFO_EXTENSION)), $key, 'shared');
+        } catch (Throwable $e) {
+            Log::warning("TexProxy shared lookup failed [{$fileId}/{$path}]: {$e->getMessage()}");
             return null;
         }
     }
