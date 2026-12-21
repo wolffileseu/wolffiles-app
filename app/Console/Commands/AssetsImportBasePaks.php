@@ -6,6 +6,7 @@ use App\Services\BspExtractorService;
 use App\Services\GameAssetMapper;
 use App\Services\TextureResolutionChecker;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use ZipArchive;
 
@@ -13,16 +14,20 @@ use ZipArchive;
  * Füllt den Basis-Texturen-Pool (public/et-assets) aus den Original-Paketen
  * pak0/pak1/pak2.pk3 von Enemy Territory. Ohne --path werden sie vom
  * offiziellen ET:Legacy-Mirror geladen (dieselbe Quelle wie der ETL-Installer).
- * Vorhandene Dateien werden nicht überschrieben (außer mit --force).
+ * Mit --folder (z. B. tce-assets, etf-assets) und --path die Basis-Pakete eines Mods;
+ * danach wird scripts/all_shaders.shader für den Viewer neu zusammengesetzt.
+ * Vorhandene Dateien werden nicht überschrieben (außer mit --force). Spätere Pakete
+ * (pak3 vor pak0) gewinnen wie im Spiel.
  */
 class AssetsImportBasePaks extends Command
 {
     protected $signature = 'assets:import-base-paks
         {--path=* : Lokale pak*.pk3 statt Download}
+        {--folder=et-assets : Pool-Ordner unter public/ (et-assets, tce-assets, etf-assets, rtcw-assets)}
         {--force : Vorhandene Dateien überschreiben}
         {--no-recheck : Fehlende Texturen danach nicht neu prüfen}';
 
-    protected $description = 'ET-Basis-Texturen (pak0-2) in den Texturen-Pool des 3D-Viewers importieren';
+    protected $description = 'Basis-Texturen eines Spiels (ET: pak0-2) in den Texturen-Pool des 3D-Viewers importieren';
 
     private const MIRROR = 'https://mirror.etlegacy.com/etmain/';
     private const PAKS = ['pak0.pk3', 'pak1.pk3', 'pak2.pk3'];
@@ -30,11 +35,24 @@ class AssetsImportBasePaks extends Command
     public function handle(TextureResolutionChecker $checker): int
     {
         @set_time_limit(0);
-        $poolDir = public_path(GameAssetMapper::DEFAULT_FOLDER);
+        $folder = (string) $this->option('folder');
+        if (! in_array($folder, GameAssetMapper::knownFolders(), true)) {
+            $this->error("Unbekannter Pool-Ordner {$folder} (" . implode(', ', GameAssetMapper::knownFolders()) . ')');
+
+            return self::FAILURE;
+        }
+        if ($folder !== GameAssetMapper::DEFAULT_FOLDER && ! $this->option('path')) {
+            $this->error("Für {$folder} bitte die Pakete mit --path angeben");
+
+            return self::FAILURE;
+        }
+        $poolDir = public_path($folder);
         $paks = $this->option('path') ?: $this->download();
         if ($paks === []) {
             return self::FAILURE;
         }
+        // wie im Spiel: alphabetisch spätere Pakete überschreiben frühere → zuerst schreiben
+        usort($paks, fn ($a, $b) => strnatcasecmp(basename($b), basename($a)));
 
         $written = 0;
         $skipped = 0;
@@ -62,7 +80,12 @@ class AssetsImportBasePaks extends Command
             }
             $zip->close();
         }
-        $this->info("Pool: {$written} Dateien neu, {$skipped} schon vorhanden");
+        $this->info("Pool {$folder}: {$written} Dateien neu, {$skipped} schon vorhanden");
+
+        if ($folder !== GameAssetMapper::DEFAULT_FOLDER) {
+            $this->buildAllShaders($poolDir);
+        }
+        Cache::forget("shaders:pool:{$folder}");
 
         if (! $this->option('no-recheck')) {
             $this->info('Prüfe fehlende Texturen neu …');
@@ -71,6 +94,19 @@ class AssetsImportBasePaks extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /** Sammeldatei, die der Viewer als Basis-Shader lädt. */
+    private function buildAllShaders(string $poolDir): void
+    {
+        $files = glob($poolDir . '/scripts/*.shader') ?: [];
+        $out = '';
+        foreach ($files as $f) {
+            if (basename($f) === 'all_shaders.shader') continue;
+            $out .= '// ' . basename($f) . "\n" . file_get_contents($f) . "\n";
+        }
+        file_put_contents($poolDir . '/scripts/all_shaders.shader', $out);
+        $this->info('all_shaders.shader: ' . count($files) . ' Shader-Dateien');
     }
 
     /** @return array<int, string> lokale Pfade */

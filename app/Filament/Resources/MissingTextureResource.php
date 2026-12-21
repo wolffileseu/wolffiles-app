@@ -139,7 +139,7 @@ class MissingTextureResource extends Resource
                         Radio::make('destination')
                             ->label('Upload destination')
                             ->options([
-                                'pool' => 'Game pool (' . ($record->game === 'RtCW' ? 'rtcw-assets' : 'et-assets') . ') — helps ALL maps',
+                                'pool' => 'Game pool (' . (\App\Services\GameAssetMapper::folderFor($record->game) ?? 'et-assets') . ') — helps ALL maps',
                                 's3'   => 'This map only (S3 bsp/' . $record->file_id . '/assets)',
                             ])
                             ->default(fn () => app(MissingTextureUploader::class)->suggestDestination($record))
