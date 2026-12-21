@@ -67,6 +67,26 @@ class PoolAssetIndex
         return null;
     }
 
+    /** Wie find(), aber nur über den Dateinamen (anderer Ordner, gleiche Hauptgruppe). */
+    public static function findByName(?string $game, string $path): ?string
+    {
+        $stem = strtolower(MapAssetIndex::stem(ltrim(str_replace('\\', '/', $path), '/')));
+        $name = substr((string) strrchr('/' . $stem, '/'), 1);
+        $top = strstr($stem, '/', true);
+        if ($top === false || strlen($name) < 4 || str_contains($stem, '..')) {
+            return null;
+        }
+        foreach (GameAssetMapper::foldersFor($game) as $folder) {
+            foreach (self::all($folder) as $s => $rel) {
+                if (str_ends_with($s, '/' . $name) && str_starts_with($s, $top . '/')) {
+                    return public_path($folder . '/' . $rel);
+                }
+            }
+        }
+
+        return null;
+    }
+
     /** Liegt das Bild in irgendeinem Pool? (für spielunabhängige Indizes) */
     public static function inAnyPool(string $path): bool
     {

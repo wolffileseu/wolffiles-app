@@ -36,6 +36,36 @@ class SharedAssetIndex
         return $row['s3_key'];
     }
 
+    /** Dateiname ohne Ordner (klein, ohne Endung). */
+    public static function name(string $stem): string
+    {
+        return substr((string) strrchr('/' . $stem, '/'), 1, 191);
+    }
+
+    /**
+     * Ersatz über gleichen Dateinamen in einem anderen Ordner: Mapper kopieren Texturen oft
+     * in ihren eigenen Ordner (textures/custom2/nib_rock_02 = textures/nib/nib_rock_02).
+     * Nur innerhalb derselben Hauptgruppe (textures/, models/ …), älteste Quelle gewinnt.
+     *
+     * @return string|null S3-Key
+     */
+    public static function findByName(string $path): ?string
+    {
+        $stem = self::stem($path);
+        $name = self::name($stem);
+        $top = strstr($stem, '/', true);
+        if ($top === false || strlen($name) < 4 || ! preg_match('/[a-z]/', $name)) {
+            return null;
+        }
+        $row = Cache::remember(self::cacheKey('name:' . $top . ':' . $name), 3600, fn () => (array) (DB::table('shared_map_assets')
+            ->where('name', $name)
+            ->where('stem', 'like', $top . '/%')
+            ->orderBy('file_id')
+            ->first(['s3_key']) ?? []));
+
+        return $row['s3_key'] ?? null;
+    }
+
     private static function cacheKey(string $stem): string
     {
         return 'shared-asset:' . (int) Cache::get('shared-asset:gen', 0) . ':' . md5($stem);
@@ -55,7 +85,7 @@ class SharedAssetIndex
             if (! preg_match('#^bsp/\d+/assets/(.+\.(png|jpe?g|tga))$#i', $key, $m)) continue;
             $stem = self::stem($m[1]);
             if (strlen($stem) > 255) continue;
-            $rows[$stem] = ['stem' => $stem, 's3_key' => $key, 'file_id' => $fileId];
+            $rows[$stem] = ['stem' => $stem, 'name' => self::name($stem), 's3_key' => $key, 'file_id' => $fileId];
         }
         foreach (array_chunk(array_values($rows), 500) as $chunk) {
             DB::table('shared_map_assets')->insertOrIgnore($chunk);
@@ -88,7 +118,7 @@ class SharedAssetIndex
             DB::table('shared_map_assets')->delete();
             $rows = [];
             foreach ($best as $stem => [$id, $key]) {
-                $rows[] = ['stem' => $stem, 's3_key' => $key, 'file_id' => $id];
+                $rows[] = ['stem' => $stem, 'name' => self::name($stem), 's3_key' => $key, 'file_id' => $id];
                 if (count($rows) === 1000) {
                     DB::table('shared_map_assets')->insertOrIgnore($rows);
                     $rows = [];
