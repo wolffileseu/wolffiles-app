@@ -248,6 +248,8 @@ return [
     'community_favorites_week' => 'Eniten reaktioita tällä viikolla',
     'community_favorites_month' => 'Eniten reaktioita tässä kuussa',
     'community_favorites_all' => 'Eniten reaktioita kaikkiaan',
+    'hist_symbols_notice' => 'Tämä sisältö sisältää historiallisia symboleja alkuperäisestä pelimaailmasta. Se arkistoidaan muuttamattomana osana pelihistoriaa.',
+    'hist_symbols_more' => 'Lisää historiallisten symbolien käsittelystä',
     'forum_subtitle' => 'Keskustele ET, RTCW ja kaikkea Wolfenstein',
     'forum_thread_body' => 'Julkaisu',
     'forum_thread_body_placeholder' => 'Kirjoita julkaisu...',

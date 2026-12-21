@@ -14,6 +14,16 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {{-- Main Content --}}
         <div class="lg:col-span-2 min-w-0">
+            @if($file->has_historical_symbols)
+                <div class="mb-4 flex items-start gap-3 rounded-lg border border-gray-600 bg-gray-800/80 px-4 py-3 text-sm text-gray-300">
+                    <i class="fas fa-landmark mt-0.5 text-gray-400"></i>
+                    <div>
+                        {{ __('messages.hist_symbols_notice') }}
+                        <a href="{{ route('pages.show', 'historische-symbole') }}" class="text-amber-400 hover:underline whitespace-nowrap">{{ __('messages.hist_symbols_more') }} →</a>
+                    </div>
+                </div>
+            @endif
+
             {{-- Video Player (if file has playable video) --}}
             @include('frontend.files.partials.video-player', ['file' => $file])
 

@@ -249,6 +249,8 @@ return [
     'community_favorites_week' => 'Most reactions this week',
     'community_favorites_month' => 'Most reactions this month',
     'community_favorites_all' => 'Most reactions of all time',
+    'hist_symbols_notice' => 'This content contains historical symbols from the original game setting. It is archived unchanged as part of gaming history.',
+    'hist_symbols_more' => 'More about how we handle historical symbols',
     'forum_subtitle' => 'Discuss ET, RtCW and everything Wolfenstein',
     'forum_thread_body' => 'Post',
     'forum_thread_body_placeholder' => 'Write your post...',
