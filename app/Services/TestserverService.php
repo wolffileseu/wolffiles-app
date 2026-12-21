@@ -60,6 +60,50 @@ class TestserverService
         ];
     }
 
+    /** RtCW-Multiplayer-Basispakete (liegen privat in storage/app/rtcw-paks). */
+    public const RTCW_BASE_PAKS = ['mp_bin', 'mp_pak0', 'mp_pak1', 'mp_pak2', 'mp_pak3', 'mp_pak4', 'mp_pak5',
+        'mp_pakmaps0', 'mp_pakmaps1', 'mp_pakmaps2', 'mp_pakmaps3', 'mp_pakmaps4', 'mp_pakmaps5', 'mp_pakmaps6'];
+
+    /**
+     * Sorgt dafür, dass ein RtCW-Server die Basis-Pakete hat: fehlende werden über S3
+     * (privat, signierte URL) per Pterodactyl-Pull in /main gelegt – wie die Maps.
+     * Kein öffentlicher Download, kein Umweg über wolffiles.eu (Cloudflare).
+     *
+     * @return array{success:bool, pulled:array<int,string>, error?:string}
+     */
+    public function ensureBasePaks(Testserver $server): array
+    {
+        if ($server->game() !== 'rtcw') {
+            return ['success' => true, 'pulled' => []];
+        }
+        $have = array_map('strtolower', array_column($this->listContainerFiles($server->pterodactyl_uuid, '/main'), 'name'));
+        $s3 = \Storage::disk('s3');
+        $pulled = [];
+        foreach (self::RTCW_BASE_PAKS as $pak) {
+            $name = $pak . '.pk3';
+            if (in_array($name, $have, true)) continue;
+
+            $key = 'testserver/base-paks/rtcw/' . $name;
+            if (! $s3->exists($key)) {
+                $local = storage_path('app/rtcw-paks/' . $name);
+                if (! is_file($local)) {
+                    return ['success' => false, 'pulled' => $pulled, 'error' => "{$name} fehlt in storage/app/rtcw-paks"];
+                }
+                $s3->writeStream($key, fopen($local, 'rb'));
+            }
+            if (! $this->pullFileToContainer($server->pterodactyl_uuid, $s3->temporaryUrl($key, now()->addMinutes(30)), '/main', $name)) {
+                return ['success' => false, 'pulled' => $pulled, 'error' => "Pull von {$name} fehlgeschlagen"];
+            }
+            $pulled[] = $name;
+        }
+        if ($pulled) {
+            \Log::info('Testserver: RtCW-Basispakete gepullt', ['server' => $server->name, 'paks' => $pulled]);
+            sleep(min(30, 3 * count($pulled))); // Pull läuft asynchron im Panel
+        }
+
+        return ['success' => true, 'pulled' => $pulled];
+    }
+
     /** MOD-Variable: Basis-Ordner des Spiels (etmain/main) = leer. */
     protected function modVar(Testserver $server, ?string $fsGame): string
     {
@@ -362,6 +406,12 @@ class TestserverService
     {
         $profile = $this->profile($server);
         $dir = $profile['dir'];
+        if ($profile['game'] === 'rtcw') {
+            $base = $this->ensureBasePaks($server);
+            if (! $base['success']) {
+                return ['success' => false, 'error' => 'RtCW-Basispakete: ' . ($base['error'] ?? 'unbekannt')];
+            }
+        }
         // Vanilla-Maps, die in den Basis-Paketen des Spiels schon drin sind
         $vanillaMaps = $profile['vanilla'];
         if (in_array(strtolower($mapSlug), $vanillaMaps, true)) {
@@ -992,6 +1042,9 @@ class TestserverService
         try {
             // 1. Random Mod aus erlaubten Mods (KEIN Duplikat mit anderen Idle-Servern)
             $profile = $this->profile($server);
+            if ($profile['game'] === 'rtcw') {
+                $this->ensureBasePaks($server); // neuer Server: Basispakete vor dem ersten Start
+            }
             $allowedMods = $server->allowed_mod_slugs ?: [$profile['game'] === 'rtcw' ? 'rtcw-main' : 'legacy'];
 
             // Welche Mods laufen GERADE auf anderen idle-Servern?

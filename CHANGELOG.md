@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.35 – 2026-12-21
+
+### RtCW-Testserver
+- Die RtCW-Basis-Pakete legt Wolffiles selbst per Pterodactyl-Pull (signierte S3-URL) in `/main` – beim ersten Start, vor jedem Map-Laden und per `testserver:install-base-paks`. Der Download-Weg über wolffiles.eu aus 1.1.34 entfällt (Cloudflare blockt automatische Downloads).
+- Egg `docs/pterodactyl/egg-rtcw-wolffiles.json` ohne Schlüssel-Variablen.
+
 ## 1.1.34 – 2026-12-21
 
 ### RtCW-Testserver
