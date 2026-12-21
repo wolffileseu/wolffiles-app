@@ -48,8 +48,6 @@ return [
         'url' => env('PTERODACTYL_URL', ''),
         'api_key' => env('PTERODACTYL_API_KEY', ''),
         'client_key' => env('PTERODACTYL_CLIENT_KEY', ''),
-        // Geheimer Schlüssel, mit dem Egg-Installer die Basis-Pakete (z. B. RtCW mp_pak*) laden
-        'assets_key' => env('TESTSERVER_ASSETS_KEY', ''),
         'node_id' => env('PTERODACTYL_NODE_ID', 1),
         'eggs' => [
             'et' => env('PTERODACTYL_EGG_ET', 1),
