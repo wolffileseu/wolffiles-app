@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.33 – 2026-12-21
+
+### Fehlende Texturen
+- Spiel-Filter in „Missing Textures“ kennt jetzt auch True Combat Elite, ETFortress und ET-Domination.
+
 ## 1.1.32 – 2026-12-21
 
 ### Texturen-Pools für TC:E und ETF
