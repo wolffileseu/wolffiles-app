@@ -31,7 +31,11 @@ class AnalyzeUploadedFile implements ShouldQueue
 
     private static array $videoExtensions = ['mkv', 'mp4', 'avi', 'wmv', 'mpg', 'mpeg', 'flv', 'mov', 'webm'];
 
-    public function __construct(public File $file) {}
+    /**
+     * @param bool $replaced   Datei wurde im Admin ausgetauscht: Map-Name neu übernehmen
+     * @param bool $withImages Bilder aus der Datei als Screenshots speichern
+     */
+    public function __construct(public File $file, public bool $replaced = false, public bool $withImages = true) {}
 
     public function handle(FileAnalyzerService $analyzer, FileUploadService $uploadService): void
     {
@@ -59,7 +63,7 @@ class AnalyzeUploadedFile implements ShouldQueue
                 'extracted_metadata' => $result['extracted_metadata'] ?? null,
             ];
 
-            if (!empty($result['map_name']) && !$this->file->map_name) {
+            if (!empty($result['map_name']) && (!$this->file->map_name || $this->replaced)) {
                 $updateData['map_name'] = $result['map_name'];
             }
 
@@ -93,7 +97,7 @@ class AnalyzeUploadedFile implements ShouldQueue
             $this->file->update($updateData);
 
             // Store extracted images as screenshots BEFORE cleanup
-            if (!empty($result['extracted_images'])) {
+            if ($this->withImages && !empty($result['extracted_images'])) {
                 foreach ($result['extracted_images'] as $image) {
                     if (file_exists($image['path'])) {
                         try {

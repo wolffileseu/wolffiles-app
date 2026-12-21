@@ -20,6 +20,12 @@ class EditFile extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Actions\Action::make('replaceFile')
+                ->label('Datei austauschen')
+                ->icon('heroicon-o-arrow-path')
+                ->color('warning')
+                ->url(fn () => route('admin.file-replace.show', $this->getRecord()))
+                ->visible(fn () => auth()->user()?->can('update', $this->getRecord())),
             DeleteAction::make(),
         ];
     }

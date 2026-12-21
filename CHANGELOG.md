@@ -7,6 +7,13 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.37 – 2026-12-21
+
+### Admin: Datei austauschen
+- Neuer Knopf „Datei austauschen“ beim Bearbeiten einer Datei. Upload direkt in den Cloud-Speicher (wie beim normalen Upload, bis 5 GB).
+- Titel, Beschreibung, Downloads, Bewertungen, Kommentare und Screenshots bleiben; die alte Datei wird wahlweise als frühere Version behalten.
+- Danach laufen Analyse, 3D-Vorschau, Textur-Scan und Virenscan neu; FastDL-Einträge werden neu angelegt.
+
 ## 1.1.36 – 2026-12-21
 
 ### 3D-Viewer: fehlende Texturen
