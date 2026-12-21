@@ -421,7 +421,8 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
     return $out;
 });
 @endphp
-                        var shaderList = ['scripts/all_shaders.shader'];
+                        var shaderList = @json(App\Services\GameAssetMapper::fallbackShaderUrls($file->game));
+                        shaderList.push('scripts/all_shaders.shader');
 @foreach($bspShaderUrls as $bspU)
                         shaderList.push(window.location.origin + @json($bspU));
 @endforeach

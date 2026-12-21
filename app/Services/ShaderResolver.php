@@ -101,9 +101,17 @@ class ShaderResolver
      */
     private function loadPoolShaders(?string $game): array
     {
-        $folder = GameAssetMapper::folderFor($game);
-        if (!$folder) return [];
+        $merged = [];
+        // Fallback-Pools zuerst, damit der spezifischste Pool gleichnamige Shader überschreibt
+        foreach (array_reverse(GameAssetMapper::foldersFor($game)) as $folder) {
+            $merged = array_merge($merged, $this->loadFolderShaders($folder));
+        }
 
+        return $merged;
+    }
+
+    private function loadFolderShaders(string $folder): array
+    {
         return Cache::remember(
             "shaders:pool:{$folder}",
             self::POOL_CACHE_TTL,

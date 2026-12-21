@@ -7,6 +7,13 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.32 – 2026-12-21
+
+### Texturen-Pools für TC:E und ETF
+- Eigene Basis-Texturen-Pools `public/tce-assets` (True Combat Elite) und `public/etf-assets` (ET Fortress); danach wird im ET-Pool gesucht.
+- Shader aus allen Pools der Kette werden aufgelöst; der 3D-Viewer lädt die ET-Basis-Shader zusätzlich.
+- `assets:import-base-paks --folder=… --path=…` importiert die Basis-Pakete eines Mods und baut `all_shaders.shader`.
+
 ## 1.1.31 – 2026-12-21
 
 ### Symbol-Prüfung

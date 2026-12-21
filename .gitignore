@@ -47,3 +47,5 @@ public/tmp/
 /storage/app/rtcw-paks
 /storage/merge-backups
 /public/build-admin
+/public/tce-assets
+/public/etf-assets
