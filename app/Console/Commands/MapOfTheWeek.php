@@ -40,6 +40,7 @@ class MapOfTheWeek extends Command
         // Build query — only maps with screenshots
         $query = File::approved()
             ->whereHas('screenshots')
+            ->where('has_historical_symbols', false)
             ->whereNotIn('id', $history);
 
         // Filter by game
@@ -72,6 +73,7 @@ class MapOfTheWeek extends Command
             $this->warn('No file found with strategy, trying random...');
             $newFeatured = File::approved()
                 ->whereHas('screenshots')
+                ->where('has_historical_symbols', false)
                 ->whereNotIn('id', $history)
                 ->inRandomOrder()
                 ->first();

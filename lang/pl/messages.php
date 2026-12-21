@@ -247,6 +247,8 @@ return [
     'community_favorites_week' => 'Najwięcej reakcji w tym tygodniu',
     'community_favorites_month' => 'Najwięcej reakcji w tym miesiącu',
     'community_favorites_all' => 'Najwięcej reakcji ogółem',
+    'hist_symbols_notice' => 'Ta zawartość zawiera symbole historyczne z oryginalnego świata gry. Jest archiwizowana bez zmian jako część historii gier.',
+    'hist_symbols_more' => 'Więcej o tym, jak postępujemy z symbolami historycznymi',
     'forum_subtitle' => '[TODO:pl] Discuss ET, RtCW and everything Wolfenstein',
     'forum_thread_body' => '[TODO:pl] Post',
     'forum_thread_body_placeholder' => '[TODO:pl] Write your post...',

@@ -7,6 +7,14 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.30 – 2026-12-21
+
+### Zeitgeschichtliche Symbole (Archiv-Umgang)
+- Admin → Files → **Symbol-Prüfung**: Treffer aus dem Bild-Scan (Hakenkreuz-Geometrie + Bildmodell) als Raster; „NS-Symbol“ / „Harmlos“ gilt für alle Dateien mit demselben Bild. Vorschaubilder liegen nur in der DB (nicht öffentlich).
+- Neues Feld `files.has_historical_symbols`: Hinweis auf der Download-Seite, kein Vorschaubild in Google/Social Media, nicht in „Map der Woche“ und „Beliebt in der Community“.
+- `symbols:import` übernimmt Scan-Ergebnisse (JSONL).
+- CMS-Seite `/page/historische-symbole` in 8 Sprachen (unveröffentlicht angelegt – erst prüfen, dann freischalten).
+
 ## 1.1.29 – 2026-12-21
 
 ### Textur-Scan

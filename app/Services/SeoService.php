@@ -16,7 +16,8 @@ class SeoService
     public static function forFile(File $file): array
     {
         $description = Str::limit(strip_tags($file->description ?? ''), 160);
-        $image = $file->screenshots->first()?->url;
+        // Dateien mit zeitgeschichtlichen Symbolen: kein Vorschaubild in Google/Social Media
+        $image = $file->has_historical_symbols ? null : $file->screenshots->first()?->url;
 
         return [
             'title' => $file->title . ' - Wolffiles.eu',

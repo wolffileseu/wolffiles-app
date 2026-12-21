@@ -40,6 +40,7 @@ class CommunityFavorites
 
         $totals = $rows->groupBy('reactable_id')->map(fn ($g) => $g->sum('c'))->sortDesc();
         $files = File::where('status', 'approved')
+            ->where('has_historical_symbols', false)
             ->whereIn('id', $totals->keys()->take($limit * 2))
             ->with(['screenshots', 'category'])
             ->get()->keyBy('id');

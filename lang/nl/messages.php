@@ -249,6 +249,8 @@ return [
     'community_favorites_week' => 'Meeste reacties deze week',
     'community_favorites_month' => 'Meeste reacties deze maand',
     'community_favorites_all' => 'Meeste reacties ooit',
+    'hist_symbols_notice' => 'Deze inhoud bevat historische symbolen uit de originele spelsetting. Hij wordt ongewijzigd gearchiveerd als onderdeel van de gamegeschiedenis.',
+    'hist_symbols_more' => 'Meer over hoe we met historische symbolen omgaan',
     'forum_subtitle' => 'Praat mee over ET, RtCW en alles wat met Wolfenstein te maken heeft',
     'forum_thread_body' => 'Bericht',
     'forum_thread_body_placeholder' => 'Schrijf je bericht...',
