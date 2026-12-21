@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.38 – 2026-12-21
+
+### 3D-Viewer: fehlende Texturen
+- Letzte Stufe vor dem Platzhalter: Textur mit gleichem Dateinamen in einem anderen Ordner (Pool, dann andere Maps), z. B. `textures/custom2/nib_rock_02` → `textures/nib/nib_rock_02`. Nur innerhalb derselben Hauptgruppe (textures/, models/ …); im Viewer als Quelle `name-pool`/`name-shared` erkennbar.
+
 ## 1.1.37 – 2026-12-21
 
 ### Admin: Datei austauschen

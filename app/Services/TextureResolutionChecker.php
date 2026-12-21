@@ -43,6 +43,9 @@ class TextureResolutionChecker
             if (SharedAssetIndex::find($shaderStem, $fileId)) return "shader-shared";
         }
         if (SharedAssetIndex::find($path, $fileId)) return "shared";
+        // Letzte Stufe: gleicher Dateiname in einem anderen Ordner
+        if (\App\Services\PoolAssetIndex::findByName($game, $path)) return "name-pool";
+        if (SharedAssetIndex::findByName($path)) return "name-shared";
         return null;
     }
 

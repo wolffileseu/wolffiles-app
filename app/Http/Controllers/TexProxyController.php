@@ -93,7 +93,12 @@ class TexProxyController extends Controller
             return $response;
         }
 
-        // 7. Placeholder + log
+        // 7. Gleicher Dateiname in einem anderen Ordner (Pool, dann andere Maps)
+        if ($response = $this->tryNameMatch($fileId, $path, $game)) {
+            return $response;
+        }
+
+        // 8. Placeholder + log
         $this->logMissing($fileId, $path, $game);
         return $this->placeholder();
     }
@@ -157,6 +162,28 @@ class TexProxyController extends Controller
             Log::warning("TexProxy shared lookup failed [{$fileId}/{$path}]: {$e->getMessage()}");
             return null;
         }
+    }
+
+    private function tryNameMatch(int $fileId, string $path, ?string $game): ?SymfonyResponse
+    {
+        try {
+            if ($full = PoolAssetIndex::findByName($game, $path)) {
+                $this->autoResolveMiss($fileId, $path, 'name-pool');
+
+                return $this->serveImageData(file_get_contents($full), strtolower(pathinfo($full, PATHINFO_EXTENSION)), $full, 'name-pool');
+            }
+            if ($key = SharedAssetIndex::findByName($path)) {
+                $data = $this->s3Get($key);
+                if ($data === null) return null;
+                $this->autoResolveMiss($fileId, $path, 'name-shared');
+
+                return $this->serveImageData($data, strtolower(pathinfo($key, PATHINFO_EXTENSION)), $key, 'name-shared');
+            }
+        } catch (Throwable $e) {
+            Log::warning("TexProxy name match failed [{$fileId}/{$path}]: {$e->getMessage()}");
+        }
+
+        return null;
     }
 
     private function tryGamePool(int $fileId, string $path): ?SymfonyResponse
