@@ -7,6 +7,14 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.36 – 2026-12-21
+
+### 3D-Viewer: fehlende Texturen
+- Neuer gemeinsamer Shader-Index (`shared_shaders`): Verweist eine Map auf einen Shader, der nur in einer anderen Map oder einem Textur-Paket definiert ist, nimmt der Viewer das Bild dieses Shaders. Aufbau nachts in `assets:build-shared-index` (neue Quellen), sonntags komplett (`--full-shaders`).
+- Shader-Parser: Groß/klein egal, Klammern in derselben Zeile (`name {`), externe Lightmaps (`maps/<map>/lm_0001`) werden übersprungen.
+- Pool-Texturen werden unabhängig von Groß/klein und Endung gefunden (`PoolAssetIndex`).
+- Textur-Pakete: `.shader`-Dateien werden immer mit übernommen; `assets:import-packs` holt auch die Bilder, die solche Shader brauchen.
+
 ## 1.1.35 – 2026-12-21
 
 ### RtCW-Testserver

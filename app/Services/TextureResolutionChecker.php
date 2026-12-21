@@ -84,13 +84,14 @@ class TextureResolutionChecker
     private function existsInPool(?string $game, string $path): bool
     {
         $full = GameAssetMapper::filesystemPath($game, $path);
-        if (!$full) return false;
+        if (!$full) return \App\Services\PoolAssetIndex::find($game, $path) !== null;
         if (is_file($full)) return true;
 
         $base = preg_replace("/\\.[^.\/]+$/", "", $full);
         foreach (["jpg","jpeg","png","tga"] as $ext) {
             if (is_file($base . "." . $ext)) return true;
         }
-        return false;
+        // Groß/klein egal (Pool-Index)
+        return \App\Services\PoolAssetIndex::find($game, $path) !== null;
     }
 }

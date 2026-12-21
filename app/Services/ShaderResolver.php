@@ -50,8 +50,8 @@ class ShaderResolver
      */
     public function resolve(int $fileId, string $path, ?string $game): ?string
     {
-        // Strip extension from requested path
-        $stem = preg_replace('/\.[^.\/]+$/', '', $path);
+        // Shader-Namen sind im Spiel unabhängig von Groß/klein
+        $stem = strtolower(preg_replace('/\.[^.\/]+$/', '', ltrim($path, '/')));
 
         // 1. Try map-specific shaders
         $mapShaders = $this->loadMapShaders($fileId);
@@ -65,7 +65,13 @@ class ShaderResolver
             return $poolShaders[$stem];
         }
 
-        return null;
+        // 3. Shader-Definition aus einer anderen Map / einem Textur-Paket
+        try {
+            return SharedShaderIndex::resolve($fileId, $path, $game);
+        } catch (Throwable $e) {
+            Log::warning("ShaderResolver shared lookup failed [{$fileId}]: {$e->getMessage()}");
+            return null;
+        }
     }
 
     /**
@@ -74,7 +80,7 @@ class ShaderResolver
     private function loadMapShaders(int $fileId): array
     {
         return Cache::remember(
-            "shaders:map:{$fileId}",
+            "shaders:map:{$fileId}:v2",
             self::MAP_CACHE_TTL,
             function () use ($fileId) {
                 try {
@@ -85,7 +91,7 @@ class ShaderResolver
                         if (!str_ends_with(strtolower($f), '.shader')) continue;
                         $content = $s3->get($f);
                         if ($content === null) continue;
-                        $merged = array_merge($merged, $this->parseShaderFile($content));
+                        $merged += self::parseShaderFile($content);
                     }
                     return $merged;
                 } catch (Throwable $e) {
@@ -113,7 +119,7 @@ class ShaderResolver
     private function loadFolderShaders(string $folder): array
     {
         return Cache::remember(
-            "shaders:pool:{$folder}",
+            "shaders:pool:{$folder}:v2",
             self::POOL_CACHE_TTL,
             function () use ($folder) {
                 $dir = public_path($folder . '/scripts');
@@ -126,7 +132,7 @@ class ShaderResolver
                 foreach ($files as $f) {
                     $content = @file_get_contents($f);
                     if ($content === false) continue;
-                    $merged = array_merge($merged, $this->parseShaderFile($content));
+                    $merged += self::parseShaderFile($content);
                 }
                 return $merged;
             }
@@ -134,7 +140,7 @@ class ShaderResolver
     }
 
     /**
-     * Parse a single .shader file. Returns [shaderName => texturePath].
+     * Parse a single .shader file. Returns [shaderName (klein, ohne Endung) => texturePath ohne Endung].
      *
      * Q3 shader grammar (simplified):
      *
@@ -145,83 +151,70 @@ class ShaderResolver
      *             map textures/effects/glow.tga
      *             // ...stage stuff
      *         }
-     *         {
-     *             map ...
-     *         }
      *     }
+     *
+     * Klammern dürfen auch in derselben Zeile stehen ("name {", "{ map x }").
+     * Erste Stage-Textur gewinnt; $lightmap/$whiteimage und externe Lightmaps
+     * (maps/<map>/lm_0001) zählen nicht. Sonst qer_editorimage bzw. skyparms.
      */
-    private function parseShaderFile(string $content): array
+    public static function parseShaderFile(string $content): array
     {
-        // Strip C-style comments
         $content = preg_replace('!/\*.*?\*/!s', '', $content);
-        // Strip // line comments
         $content = preg_replace('!//[^\n]*!', '', $content);
+        // Jede Klammer in eine eigene Zeile
+        $content = preg_replace('/([{}])/', "\n$1\n", $content);
 
         $shaders = [];
-        $lines = preg_split('/\r\n|\r|\n/', $content);
-        $i = 0;
-        $n = count($lines);
+        $depth = 0;
+        $name = null;
+        $prev = null;
+        $editorImage = null;
+        $stageMap = null;
 
-        while ($i < $n) {
-            $line = trim($lines[$i]);
-            $i++;
-            if ($line === '' || $line[0] === '{' || $line[0] === '}') continue;
+        foreach (preg_split('/\r\n|\r|\n/', $content) as $raw) {
+            $l = trim($raw);
+            if ($l === '') continue;
 
-            // Should be a shader name. Next non-empty line should be `{`.
-            $shaderName = $line;
-            // Find opening brace
-            while ($i < $n && trim($lines[$i]) === '') $i++;
-            if ($i >= $n || trim($lines[$i]) !== '{') {
-                continue; // malformed, skip
+            if ($l === '{') {
+                if ($depth === 0) {
+                    $name = $prev;
+                    $editorImage = null;
+                    $stageMap = null;
+                }
+                $depth++;
+                continue;
             }
-            $i++; // consume `{`
-
-            $depth = 1;
-            $editorImage = null;
-            $firstStageMap = null;
-
-            while ($i < $n && $depth > 0) {
-                $l = trim($lines[$i]);
-                $i++;
-                if ($l === '') continue;
-
-                if ($l === '{') { $depth++; continue; }
-                if ($l === '}') { $depth--; continue; }
-
-                // Outer-level directive: qer_editorimage
-                if ($depth === 1) {
-                    if (preg_match('/^qer_editorimage\s+(\S+)/i', $l, $m)) {
-                        $editorImage = $m[1];
+            if ($l === '}') {
+                $depth = max(0, $depth - 1);
+                if ($depth === 0 && $name !== null) {
+                    $resolved = $stageMap ?? $editorImage;
+                    $key = strtolower(preg_replace('/\.[^.\/]+$/', '', $name));
+                    if ($resolved !== null && $key !== '' && ! isset($shaders[$key])) {
+                        $shaders[$key] = preg_replace('/\.[^.\/]+$/', '', $resolved);
                     }
-                    if (preg_match('/^skyparms\s+(\S+)/i', $l, $m)) {
-                        // skyparms references a skybox cubemap base path
-                        // Use it as the resolved name (SkyboxResolver will then handle 6-face logic)
-                        $editorImage = $editorImage ?? $m[1];
-                    }
+                    $name = null;
                 }
-                // Stage-level (depth=2): first `map` directive wins
-                if ($depth === 2 && $firstStageMap === null) {
-                    if (preg_match('/^(?:clamp)?map\s+(\S+)/i', $l, $m)) {
-                        $tex = $m[1];
-                        // Ignore special tokens like $lightmap, $whiteimage
-                        if ($tex[0] !== '$') {
-                            $firstStageMap = $tex;
-                        }
-                    }
-                    if (preg_match('/^animmap\s+\S+\s+(\S+)/i', $l, $m)) {
-                        // animMap <freq> <tex1> <tex2> ... -> take first texture
-                        $firstStageMap = $m[1];
-                    }
-                }
+                continue;
+            }
+            if ($depth === 0) {
+                $prev = preg_split('/\s+/', $l)[0];
+                continue;
             }
 
-            // Prefer stage map, fall back to editor image
-            $resolved = $firstStageMap ?? $editorImage;
-            if ($resolved !== null) {
-                // Normalize: strip extension so caller can append .jpg/.png/.tga
-                $resolved = preg_replace('/\.[^.\/]+$/', '', $resolved);
-                $stem = preg_replace('/\.[^.\/]+$/', '', $shaderName);
-                $shaders[$stem] = $resolved;
+            $t = preg_split('/\s+/', $l);
+            $kw = strtolower($t[0]);
+            if ($depth === 1 && $editorImage === null && isset($t[1]) && $t[1] !== '-'
+                && ($kw === 'qer_editorimage' || $kw === 'skyparms')) {
+                $editorImage = $t[1];
+            }
+            if ($depth === 2 && $stageMap === null) {
+                $tex = null;
+                if (($kw === 'map' || $kw === 'clampmap') && isset($t[1])) $tex = $t[1];
+                if ($kw === 'animmap' && isset($t[2])) $tex = $t[2];
+                if ($tex !== null && $tex[0] !== '$' && $tex[0] !== '*'
+                    && ! preg_match('#^maps/[^/]+/lm_\d+(\.[a-z]+)?$#i', $tex)) {
+                    $stageMap = $tex;
+                }
             }
         }
 

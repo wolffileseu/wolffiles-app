@@ -134,6 +134,14 @@ class AssetsImportPacks extends Command
                 $stems[$stem] = true;
             }
         }
+        // Bilder, die Shader anderer Maps/Pakete für die fehlenden Texturen zeigen (SharedShaderIndex)
+        foreach (array_chunk(array_keys($stems), 1000) as $chunk) {
+            foreach (DB::table('shared_shaders')->whereIn('stem', $chunk)->pluck('image_stem') as $img) {
+                if ($img !== '' && strlen($img) <= 255) {
+                    $stems[$img] = true;
+                }
+            }
+        }
         foreach (array_chunk(array_keys($stems), 1000) as $chunk) {
             foreach (DB::table('shared_map_assets')->whereIn('stem', $chunk)->pluck('stem') as $have) {
                 unset($stems[$have]);
