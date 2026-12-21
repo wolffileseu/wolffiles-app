@@ -74,8 +74,12 @@ class BspScanTextures extends Command
                     $row->last_seen_at = now();
                     $row->request_count = 0;
                     $row->notes = '[bsp-scan]';
-                    $row->save();
-                    $newMissing++;
+                    try {
+                        $row->save();
+                        $newMissing++;
+                    } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+                        // gleicher Pfad in anderer Schreibweise (Kollation) schon eingetragen
+                    }
                 }
                 $miss++;
             }
