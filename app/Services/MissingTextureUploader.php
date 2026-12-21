@@ -148,8 +148,9 @@ class MissingTextureUploader
 
         $folder = GameAssetMapper::folderFor($miss->game);
         if ($folder) {
-            Cache::forget("shaders:pool:{$folder}");
+            Cache::forget("shaders:pool:{$folder}:v2");
+            \App\Services\PoolAssetIndex::forget($folder);
         }
-        Cache::forget("shaders:map:{$miss->file_id}");
+        Cache::forget("shaders:map:{$miss->file_id}:v2");
     }
 }

@@ -430,7 +430,9 @@ class BspExtractorService
                     $isImage = (bool) preg_match('/\.(png|jpe?g|tga)$/i', $rel);
                     $stem = $isImage ? SharedAssetIndex::stem($rel) : null;
                     if ($stem !== null && $seen !== null) $seen[$stem] = true;
-                    if ($only !== null && ($stem === null || ! isset($only[$stem]))) continue;
+                    // .shader immer mitnehmen (klein; andere Maps verweisen auf ihre Shader, siehe SharedShaderIndex)
+                    $isShader = str_ends_with(strtolower($rel), '.shader');
+                    if ($only !== null && ! $isShader && ($stem === null || ! isset($only[$stem]))) continue;
                 }
 
                 $data = $zip->getFromIndex($i);

@@ -6,6 +6,7 @@ use Throwable;
 use App\Models\File;
 use App\Models\MissingTexture;
 use App\Services\GameAssetMapper;
+use App\Services\PoolAssetIndex;
 use App\Services\ShaderResolver;
 use App\Services\SkyboxResolver;
 use Illuminate\Http\Response;
@@ -163,11 +164,9 @@ class TexProxyController extends Controller
         $game = $this->resolveGameForFile($fileId);
 
         $fullPath = GameAssetMapper::filesystemPath($game, $path);
-        if (!$fullPath) return null;
+        $resolved = $fullPath && is_file($fullPath) ? $fullPath : null;
 
-        $resolved = is_file($fullPath) ? $fullPath : null;
-
-        if (!$resolved) {
+        if (!$resolved && $fullPath) {
             $base = preg_replace('/\.[^.\/]+$/', '', $fullPath);
             foreach (['jpg', 'png', 'tga'] as $ext) {
                 $try = $base . '.' . $ext;
@@ -177,6 +176,9 @@ class TexProxyController extends Controller
                 }
             }
         }
+
+        // Groß/klein egal (z. B. "textures/TwY_concrete/…" vs. Pool "twy_concrete")
+        $resolved ??= PoolAssetIndex::find($game, $path);
 
         if (!$resolved) return null;
 
@@ -327,9 +329,8 @@ class TexProxyController extends Controller
             // continue to pool
         }
 
-        // 2) Game pool with extension probing
-        foreach ($candidates as $cand) {
-            $full = GameAssetMapper::filesystemPath($game, $cand);
+        // 2) Game pool (Groß/klein + Endung egal)
+        foreach ([PoolAssetIndex::find($game, $resolvedStem)] as $full) {
             if ($full && is_file($full)) {
                 $ext = strtolower(pathinfo($full, PATHINFO_EXTENSION));
                 if ($ext === 'tga') {
