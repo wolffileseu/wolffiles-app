@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.29 – 2026-12-21
+
+### Textur-Scan
+- `bsp:scan-textures` bricht nicht mehr ab, wenn ein Texturpfad in anderer Schreibweise schon eingetragen ist.
+
 ## 1.1.28 – 2026-12-20
 
 ### Startseite: „Beliebt in der Community“
