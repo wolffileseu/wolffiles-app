@@ -7,7 +7,7 @@
     "exported_at": "2026-12-21T17:00:00+01:00",
     "name": "RtCW Multiplayer - Linux (Wolffiles)",
     "author": "hosting@wolffiles.eu",
-    "description": "Return to Castle Wolfenstein Multiplayer dedicated server (iortcw). Installs the RtCW multiplayer base paks from Wolffiles.eu (private, key protected). Supports OSP mod.",
+    "description": "Return to Castle Wolfenstein Multiplayer dedicated server (iortcw). The RtCW multiplayer base paks are placed by Wolffiles.eu via the panel file pull. Supports OSP mod.",
     "features": [],
     "docker_images": {
         "Wolffiles": "ghcr.io/wolffileseu/gameserver:latest"
@@ -22,7 +22,7 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!/bin/bash\r\n\r\napt update\r\napt install -y curl unzip ca-certificates file 2>/dev/null || true\r\n\r\ncd /mnt/server\r\n\r\nIORTCW_VERSION=\"${IORTCW_VERSION:-1.51c}\"\r\nASSETS_URL=\"${WOLFFILES_ASSETS_URL:-https://wolffiles.eu/testserver-assets/rtcw}\"\r\nASSETS_KEY=\"${WOLFFILES_ASSETS_KEY:-}\"\r\n\r\necho \"========================================\"\r\necho \" Wolffiles.eu RtCW Server Installer\"\r\necho \" iortcw ${IORTCW_VERSION} (x86_64)\"\r\necho \"========================================\"\r\n\r\n## iortcw\r\nif [ ! -f \"iowolfded.x86_64\" ]; then\r\n    echo \"Downloading iortcw v${IORTCW_VERSION}...\"\r\n    if ! curl -sSL --fail -o iortcw.zip \"https://github.com/iortcw/iortcw/releases/download/${IORTCW_VERSION}/iortcw-${IORTCW_VERSION}-linux-x86_64.zip\"; then\r\n        echo \"ERROR: Failed to download iortcw!\"\r\n        exit 1\r\n    fi\r\n    unzip -o iortcw.zip\r\n    rm -f iortcw.zip\r\n    if [ -d \"iortcw-${IORTCW_VERSION}-linux-x86_64\" ]; then\r\n        cp -r iortcw-${IORTCW_VERSION}-linux-x86_64/* ./\r\n        rm -rf iortcw-${IORTCW_VERSION}-linux-x86_64\r\n    fi\r\nfi\r\nchmod +x iowolfded.x86_64 2>/dev/null || true\r\n\r\nmkdir -p main logs\r\n\r\n## RtCW multiplayer base paks (from Wolffiles, key protected)\r\nPAKS=\"mp_bin mp_pak0 mp_pak1 mp_pak2 mp_pak3 mp_pak4 mp_pak5 mp_pakmaps0 mp_pakmaps1 mp_pakmaps2 mp_pakmaps3 mp_pakmaps4 mp_pakmaps5 mp_pakmaps6\"\r\nif [ -z \"${ASSETS_KEY}\" ]; then\r\n    echo \"WARNING: WOLFFILES_ASSETS_KEY not set - base paks must be uploaded manually to main/\"\r\nelse\r\n    for p in ${PAKS}; do\r\n        if [ ! -s \"main/${p}.pk3\" ]; then\r\n            echo \"  Downloading ${p}.pk3...\"\r\n            curl -sSL --fail -o \"main/${p}.pk3\" \"${ASSETS_URL}/${p}.pk3?key=${ASSETS_KEY}\" || { echo \"  ERROR: ${p}.pk3 failed\"; rm -f \"main/${p}.pk3\"; }\r\n        fi\r\n    done\r\nfi\r\n\r\n## Default config\r\nif [ ! -f \"main/server.cfg\" ]; then\r\n    cat > main/server.cfg << 'CFG'\r\n// Wolffiles.eu RtCW Server Config (iortcw)\r\nset sv_hostname      \"RtCW - Wolffiles.eu\"\r\nset sv_maxclients    16\r\nset g_gametype       5\r\nset timelimit        20\r\nset g_warmup         10\r\nset g_doWarmup       1\r\nset sv_maxRate       25000\r\nset sv_floodProtect  1\r\nset sv_allowDownload 1\r\nset sv_wwwDownload   1\r\nset sv_wwwBaseURL    \"\"\r\nset g_log            \"logs/wolfded.log\"\r\nset g_logSync        1\r\nset sv_mapRotation   \"map mp_beach; map mp_assault; map mp_sub; map mp_village; map mp_castle; map mp_depot\"\r\nCFG\r\nfi\r\n\r\n## Summary\r\necho \"========================================\"\r\n[ -f \"iowolfded.x86_64\" ] && echo \" [OK] iowolfded.x86_64\" || { echo \" [FAIL] iowolfded.x86_64 missing\"; exit 1; }\r\nfor p in ${PAKS}; do\r\n    [ -s \"main/${p}.pk3\" ] && echo \" [OK] ${p}.pk3\" || echo \" [MISSING] ${p}.pk3\"\r\ndone\r\necho \"========================================\"\r\n",
+            "script": "#!/bin/bash\r\n\r\napt update\r\napt install -y curl unzip ca-certificates file 2>/dev/null || true\r\n\r\ncd /mnt/server\r\n\r\nIORTCW_VERSION=\"${IORTCW_VERSION:-1.51c}\"\r\n\r\necho \"========================================\"\r\necho \" Wolffiles.eu RtCW Server Installer\"\r\necho \" iortcw ${IORTCW_VERSION} (x86_64)\"\r\necho \"========================================\"\r\n\r\n## iortcw\r\nif [ ! -f \"iowolfded.x86_64\" ]; then\r\n    echo \"Downloading iortcw v${IORTCW_VERSION}...\"\r\n    if ! curl -sSL --fail -o iortcw.zip \"https://github.com/iortcw/iortcw/releases/download/${IORTCW_VERSION}/iortcw-${IORTCW_VERSION}-linux-x86_64.zip\"; then\r\n        echo \"ERROR: Failed to download iortcw!\"\r\n        exit 1\r\n    fi\r\n    unzip -o iortcw.zip\r\n    rm -f iortcw.zip\r\n    if [ -d \"iortcw-${IORTCW_VERSION}-linux-x86_64\" ]; then\r\n        cp -r iortcw-${IORTCW_VERSION}-linux-x86_64/* ./\r\n        rm -rf iortcw-${IORTCW_VERSION}-linux-x86_64\r\n    fi\r\nfi\r\nchmod +x iowolfded.x86_64 2>/dev/null || true\r\n\r\nmkdir -p main logs\r\n\r\n## RtCW multiplayer base paks (mp_pak*, mp_pakmaps*) are placed into main/ by\r\n## Wolffiles.eu via the Pterodactyl file pull API (testserver:install-base-paks),\r\n## so no game data is downloaded publicly here.\r\nPAKS=\"mp_bin mp_pak0 mp_pak1 mp_pak2 mp_pak3 mp_pak4 mp_pak5 mp_pakmaps0 mp_pakmaps1 mp_pakmaps2 mp_pakmaps3 mp_pakmaps4 mp_pakmaps5 mp_pakmaps6\"\r\n\r\n## Default config\r\nif [ ! -f \"main/server.cfg\" ]; then\r\n    cat > main/server.cfg << 'CFG'\r\n// Wolffiles.eu RtCW Server Config (iortcw)\r\nset sv_hostname      \"RtCW - Wolffiles.eu\"\r\nset sv_maxclients    16\r\nset g_gametype       5\r\nset timelimit        20\r\nset g_warmup         10\r\nset g_doWarmup       1\r\nset sv_maxRate       25000\r\nset sv_floodProtect  1\r\nset sv_allowDownload 1\r\nset sv_wwwDownload   1\r\nset sv_wwwBaseURL    \"\"\r\nset g_log            \"logs/wolfded.log\"\r\nset g_logSync        1\r\nset sv_mapRotation   \"map mp_beach; map mp_assault; map mp_sub; map mp_village; map mp_castle; map mp_depot\"\r\nCFG\r\nfi\r\n\r\n## Summary\r\necho \"========================================\"\r\n[ -f \"iowolfded.x86_64\" ] && echo \" [OK] iowolfded.x86_64\" || { echo \" [FAIL] iowolfded.x86_64 missing\"; exit 1; }\r\nfor p in ${PAKS}; do\r\n    [ -s \"main/${p}.pk3\" ] && echo \" [OK] ${p}.pk3\" || echo \" [PENDING] ${p}.pk3 (Wolffiles legt es ab)\"\r\ndone\r\necho \"========================================\"\r\n",
             "container": "ghcr.io/parkervcp/installers:debian",
             "entrypoint": "bash"
         }
@@ -126,26 +126,6 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|max:16",
-            "field_type": "text"
-        },
-        {
-            "name": "Wolffiles Assets URL",
-            "description": "Where the installer loads the RtCW base paks from.",
-            "env_variable": "WOLFFILES_ASSETS_URL",
-            "default_value": "https://wolffiles.eu/testserver-assets/rtcw",
-            "user_viewable": false,
-            "user_editable": false,
-            "rules": "required|string|max:255",
-            "field_type": "text"
-        },
-        {
-            "name": "Wolffiles Assets Key",
-            "description": "Secret key for the base pak download (TESTSERVER_ASSETS_KEY on Wolffiles).",
-            "env_variable": "WOLFFILES_ASSETS_KEY",
-            "default_value": "",
-            "user_viewable": false,
-            "user_editable": false,
-            "rules": "nullable|string|max:128",
             "field_type": "text"
         }
     ]
