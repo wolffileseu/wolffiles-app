@@ -7,6 +7,14 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.34 – 2026-12-21
+
+### RtCW-Testserver
+- Testserver sind jetzt spielabhängig (erkannt am Egg): RtCW-Server nutzen `/main`, die RtCW-FastDL-Einträge und die RtCW-Standard-Maps.
+- RtCW-Multiplayer-Maps zeigen den „Map testen“-Button, sobald ein RtCW-Testserver eingetragen ist; es werden nur passende Server angeboten.
+- Neuer Mod-Eintrag „RtCW (Vanilla)“; ET-Mods ohne Egg-Liste gelten nur noch für ET-Eggs.
+- Egg-Installer lädt die RtCW-Basis-Pakete privat von Wolffiles (`/testserver-assets/rtcw/…`, nur mit `TESTSERVER_ASSETS_KEY`). Egg: `docs/pterodactyl/egg-rtcw-wolffiles.json`.
+
 ## 1.1.33 – 2026-12-21
 
 ### Fehlende Texturen

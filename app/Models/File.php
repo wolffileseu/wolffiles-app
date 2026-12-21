@@ -101,6 +101,17 @@ class File extends Model
     // Relationships
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
     public function category(): BelongsTo { return $this->belongsTo(Category::class); }
+
+    /** Spiel für den Testserver: 'et' (ET-Maps), 'rtcw' (RtCW-Multiplayer-Maps) oder null. */
+    public function testserverGame(): ?string
+    {
+        $cat = $this->category?->slug;
+        $parent = $this->category?->parent?->slug;
+        if ($cat === 'maps' && $parent === 'et') return 'et';
+        if ($cat === 'rtcw-maps-mp' && $parent === 'rtcw') return 'rtcw';
+
+        return null;
+    }
     public function reviewer(): BelongsTo { return $this->belongsTo(User::class, 'reviewed_by'); }
     public function screenshots(): HasMany { return $this->hasMany(FileScreenshot::class)->orderBy('sort_order'); }
     public function primaryScreenshot() { return $this->hasOne(FileScreenshot::class)->where('is_primary', true); }

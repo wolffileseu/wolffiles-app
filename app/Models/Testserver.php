@@ -124,6 +124,22 @@ class Testserver extends Model
         return $query->where('enabled', true);
     }
 
+    /** Nur Server für ein Spiel ('et' oder 'rtcw'), erkannt am Pterodactyl-Egg. */
+    public function scopeForGame($query, ?string $game)
+    {
+        $rtcwEgg = (int) config('services.pterodactyl.eggs.rtcw');
+
+        return $game === 'rtcw'
+            ? $query->where('pterodactyl_egg_id', $rtcwEgg)
+            : $query->where('pterodactyl_egg_id', '!=', $rtcwEgg);
+    }
+
+    /** 'rtcw' für Server mit dem RtCW-Egg, sonst 'et'. */
+    public function game(): string
+    {
+        return (int) $this->pterodactyl_egg_id === (int) config('services.pterodactyl.eggs.rtcw') ? 'rtcw' : 'et';
+    }
+
     public function scopeAvailable($query)
     {
         return $query->enabled()->where('status', 'idle');
