@@ -10,7 +10,7 @@ class SymbolScanImage extends Model
 {
     protected $guarded = ['id'];
 
-    protected $hidden = ['thumb'];
+    protected $hidden = ['thumb', 'preview'];
 
     protected function casts(): array
     {

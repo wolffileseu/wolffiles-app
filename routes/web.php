@@ -229,6 +229,8 @@ Route::post('/files/{file}/rate-criterion', function (\Illuminate\Http\Request $
     // Comments
     Route::post('/comments', [CommentController::class, 'store'])->name('comments.store');
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
+    Route::get('/admin-tools/symbol-preview/{id}', fn (int $id) => \App\Filament\Pages\SymbolReview::previewResponse($id))
+        ->whereNumber('id')->name('symbol-review.preview');
     Route::post('/react/{type}/{id}', [\App\Http\Controllers\ReactionController::class, 'toggle'])
         ->whereIn('type', array_keys(\App\Models\Reaction::REACTABLES))->whereNumber('id')
         ->middleware('throttle:60,1')->name('reactions.toggle');

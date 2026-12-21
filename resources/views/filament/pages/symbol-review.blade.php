@@ -1,4 +1,5 @@
 <x-filament-panels::page>
+<div x-data="{ big: null, bigName: '' }" x-on:keydown.escape.window="big = null">
     <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:.25rem">
         @foreach (['pending' => 'Offen', 'flagged' => 'NS-Symbol', 'safe' => 'Harmlos'] as $key => $label)
             <button type="button" wire:click="setStatus('{{ $key }}')"
@@ -37,7 +38,7 @@
             <div wire:key="img-{{ $it->id }}"
                  style="border-radius:.6rem;overflow:hidden;background:rgba(127,127,127,.1);border:2px solid {{ $it->status === 'flagged' ? '#dc2626' : ($it->status === 'safe' ? '#16a34a' : 'transparent') }}">
                 <div style="aspect-ratio:1/1;background:#111;display:flex;align-items:center;justify-content:center;cursor:pointer"
-                     wire:click="toggleOpen({{ $it->id }})" title="{{ $it->sample_path }}">
+                     x-on:click="big = @js(route('symbol-review.preview', $it->id)); bigName = @js($it->sample_path)" title="Groß anzeigen">
                     @if ($it->thumb)
                         <img src="data:image/jpeg;base64,{{ base64_encode($it->thumb) }}" alt=""
                              style="max-width:100%;max-height:100%;object-fit:contain;image-rendering:auto">
@@ -49,7 +50,7 @@
                     <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="{{ $it->sample_path }}">{{ basename($it->sample_path) }}</div>
                     <div style="opacity:.7">
                         G {{ number_format($it->geo_score, 2, ',', '') }} · K {{ number_format($it->clip_score, 2, ',', '') }}
-                        · {{ $it->occurrences_count }} {{ $it->occurrences_count === 1 ? 'Datei' : 'Dateien' }}
+                        · <a href="#" wire:click.prevent="toggleOpen({{ $it->id }})" style="text-decoration:underline">{{ $it->occurrences_count }} {{ $it->occurrences_count === 1 ? 'Datei' : 'Dateien' }}</a>
                         @if ($it->source === 'name') · Name @endif
                     </div>
                 </div>
@@ -93,4 +94,14 @@
                     style="padding:.35rem .7rem;border-radius:.5rem;background:rgba(127,127,127,.15)">›</button>
         </div>
     @endif
+
+    <template x-teleport="body">
+        <div x-show="big" x-cloak x-on:click="big = null" style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);cursor:zoom-out">
+            <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem">
+                <img x-bind:src="big" alt="" style="width:min(92vw,800px);height:min(80vh,800px);object-fit:contain">
+                <div x-text="bigName" style="color:#ddd;font-size:.8rem;margin-top:.75rem;word-break:break-all;text-align:center;max-width:92vw"></div>
+            </div>
+        </div>
+    </template>
+</div>
 </x-filament-panels::page>

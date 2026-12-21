@@ -141,7 +141,8 @@ H],
 
         DB::table('pages')->insert([
             'user_id' => $userId,
-            'type' => 'html',
+            'type' => 'info',
+            'content_type' => 'richtext',
             'title' => $c['de'][0],
             'slug' => 'historische-symbole',
             'content' => $c['de'][1],
