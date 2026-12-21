@@ -53,7 +53,9 @@ class TestserverController extends Controller
             $mapFile = File::where('slug', $mapSlug)->first();
         }
 
+        // Nur Server für das Spiel der Map (ET-Map → ET-Server, RtCW-Map → RtCW-Server)
         $servers = Testserver::public()
+            ->forGame($mapFile?->testserverGame() ?? 'et')
             ->orderBy('slot_number')
             ->get();
 
@@ -151,6 +153,15 @@ class TestserverController extends Controller
             ], 409);
         }
 
+        // Map-Datei finden (optional) und Spiel prüfen
+        $mapFile = File::where('slug', $data['map_slug'])->first();
+        if ($mapFile && $mapFile->testserverGame() && $mapFile->testserverGame() !== $server->game()) {
+            return response()->json([
+                'success' => false,
+                'error'   => 'Diese Map passt nicht zu diesem Server.',
+            ], 422);
+        }
+
         // Mod prüfen (passt Mod zum gewählten Server?)
         $allowedSlugs = $server->allowedMods()->pluck('slug')->toArray();
         if (!in_array($data['mod_slug'], $allowedSlugs)) {
@@ -161,9 +172,6 @@ class TestserverController extends Controller
         }
 
         $mod = TestserverMod::where('slug', $data['mod_slug'])->first();
-
-        // Map-Datei finden (optional)
-        $mapFile = File::where('slug', $data['map_slug'])->first();
 
         // Session anlegen
         $session = $this->service->reserveSession(

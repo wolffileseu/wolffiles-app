@@ -1,13 +1,15 @@
-{{-- Test Server Sidebar Button (NUR für ET-Maps + Feature aktiv) --}}
+{{-- Test Server Sidebar Button (ET- und RtCW-MP-Maps, wenn ein passender Server existiert) --}}
 @php
     $tsEnabled = false;
     $tsServerCount = 0;
     $tsDefaultMinutes = 20;
+    // ET-Maps (Kategorie maps unter et) und RtCW-Multiplayer-Maps (rtcw-maps-mp unter rtcw)
+    $tsGame = $file->testserverGame();
 
     try {
         $tsSettings = \App\Models\TestserverSetting::current();
         if ($tsSettings->feature_enabled && $tsSettings->public_visible) {
-            $tsServerCount = \App\Models\Testserver::public()->count();
+            $tsServerCount = $tsGame ? \App\Models\Testserver::public()->forGame($tsGame)->count() : 0;
             $tsEnabled = $tsServerCount > 0;
         }
         $tsDefaultMinutes = $tsSettings->default_session_minutes ?? 20;
@@ -15,13 +17,9 @@
         $tsEnabled = false;
     }
 
-    // NUR ET-Maps: Category-Slug 'maps' UND Parent-Slug 'et'
-    // (excludes: rtcw-maps-mp, et-domination-maps, et-quake-wars-maps, etfortress-maps, etc.)
-    $isEtMap = $file->category?->slug === 'maps'
-            && $file->category?->parent?->slug === 'et';
 @endphp
 
-@if($isEtMap && $tsEnabled)
+@if($tsGame && $tsEnabled)
     <div class="bg-gradient-to-br from-emerald-900/30 to-emerald-900/10
                 rounded-lg border border-emerald-700/40 p-5">
         <div class="flex items-start gap-3 mb-3">
