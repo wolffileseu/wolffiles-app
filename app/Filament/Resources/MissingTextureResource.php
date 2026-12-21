@@ -115,10 +115,7 @@ class MissingTextureResource extends Resource
                     ->label('Resolved')
                     ->default(false),
                 SelectFilter::make('game')
-                    ->options([
-                        'ET'   => 'ET',
-                        'RtCW' => 'RtCW',
-                    ]),
+                    ->options(fn () => array_combine(\App\Services\GameAssetMapper::supportedGames(), \App\Services\GameAssetMapper::supportedGames())),
             ])
             ->recordActions([
                 Action::make('toggleResolved')
