@@ -116,6 +116,8 @@ Schedule::command('archive:build-full --if-requested')->everyFiveMinutes()->runI
 // Map-übergreifender Textur-Index für den 3D-Viewer (neue Uploads werden sofort eingetragen,
 // nachts kompletter Abgleich mit S3 + Neuprüfung der fehlenden Texturen).
 Schedule::command('assets:build-shared-index')->dailyAt('03:30')->runInBackground()->withoutOverlapping(120);
+// Sonntags alle Map-Shader neu einlesen (geänderte/gelöschte Maps)
+Schedule::command('assets:build-shared-index --full-shaders --no-recheck')->weeklyOn(0, '05:00')->runInBackground()->withoutOverlapping(240);
 // Neue Maps: alle Texturen aus der BSP prüfen (fehlende → missing_textures), danach Pakete + Index
 Schedule::command('bsp:scan-textures --only-new')->dailyAt('02:30')->runInBackground()->withoutOverlapping(120);
 Schedule::command('assets:import-packs --no-recheck')->dailyAt('03:00')->runInBackground()->withoutOverlapping(120);

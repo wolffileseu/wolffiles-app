@@ -85,7 +85,8 @@ class AssetsImportBasePaks extends Command
         if ($folder !== GameAssetMapper::DEFAULT_FOLDER) {
             $this->buildAllShaders($poolDir);
         }
-        Cache::forget("shaders:pool:{$folder}");
+        Cache::forget("shaders:pool:{$folder}:v2");
+        \App\Services\PoolAssetIndex::forget($folder);
 
         if (! $this->option('no-recheck')) {
             $this->info('Prüfe fehlende Texturen neu …');
