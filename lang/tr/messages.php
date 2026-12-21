@@ -249,6 +249,8 @@ return [
     'community_favorites_week' => 'Bu hafta en çok tepki alanlar',
     'community_favorites_month' => 'Bu ay en çok tepki alanlar',
     'community_favorites_all' => 'Tüm zamanların en çok tepki alanları',
+    'hist_symbols_notice' => 'Bu içerik, orijinal oyun ortamından tarihî semboller içerir. Oyun tarihinin bir parçası olarak değiştirilmeden arşivlenmektedir.',
+    'hist_symbols_more' => 'Tarihî sembollerle nasıl ilgilendiğimiz hakkında daha fazla bilgi',
     'forum_subtitle' => '[TODO:tr] Discuss ET, RtCW and everything Wolfenstein',
     'forum_thread_body' => '[TODO:tr] Post',
     'forum_thread_body_placeholder' => '[TODO:tr] Write your post...',

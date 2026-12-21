@@ -249,6 +249,8 @@ return [
     'community_favorites_week' => 'Nejvíce reakcí tento týden',
     'community_favorites_month' => 'Nejvíce reakcí tento měsíc',
     'community_favorites_all' => 'Nejvíce reakcí celkem',
+    'hist_symbols_notice' => 'Tento obsah obsahuje historické symboly z původního herního prostředí. Je archivován beze změn jako součást historie her.',
+    'hist_symbols_more' => 'Více o tom, jak zacházíme s historickými symboly',
     'forum_subtitle' => '[TODO:cze] Discuss ET, RtCW and everything Wolfenstein',
     'forum_thread_body' => '[TODO:cze] Post',
     'forum_thread_body_placeholder' => '[TODO:cze] Write your post...',
