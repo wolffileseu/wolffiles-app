@@ -45,6 +45,9 @@ class SymbolsImport extends Command
             if (! empty($r['thumb'])) {
                 $img->thumb = base64_decode($r['thumb']);
             }
+            if (! empty($r['preview'])) {
+                $img->preview = base64_decode($r['preview']);
+            }
             $img->save();
 
             $rows = [];

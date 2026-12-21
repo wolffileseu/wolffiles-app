@@ -33,6 +33,20 @@ class SymbolReview extends Page
         return (bool) ($u?->hasRole('super_admin') || $u?->hasRole('admin'));
     }
 
+    /** Große Vorschau eines Treffers (Admin-only, nie öffentlich). */
+    public static function previewResponse(int $id)
+    {
+        abort_unless(static::canAccess(), 403);
+        $img = SymbolScanImage::query()->whereKey($id)->first(['id', 'preview', 'thumb']);
+        abort_unless($img && ($img->preview || $img->thumb), 404);
+
+        return response($img->preview ?: $img->thumb, 200, [
+            'Content-Type' => 'image/jpeg',
+            'Cache-Control' => 'private, max-age=86400',
+            'X-Robots-Tag' => 'noindex',
+        ]);
+    }
+
     public static function getNavigationBadge(): ?string
     {
         $n = SymbolScanImage::where('status', 'pending')->count();

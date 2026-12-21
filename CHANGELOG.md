@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 1.1.31 – 2026-12-21
+
+### Symbol-Prüfung
+- Klick aufs Bild öffnet eine große Vorschau (bis 800 px, nur für Admins abrufbar); Dateiliste über den Link „x Dateien“.
+- Erklärseite: Seitentyp „Info“ (vorher ungültiger Typ im Admin-Formular).
+
 ## 1.1.30 – 2026-12-21
 
 ### Zeitgeschichtliche Symbole (Archiv-Umgang)
