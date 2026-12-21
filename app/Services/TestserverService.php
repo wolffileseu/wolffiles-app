@@ -26,6 +26,46 @@ class TestserverService
         $this->apiKey  = config('services.pterodactyl.api_key', '');
     }
 
+    /**
+     * Spielabhängige Werte: Basis-Ordner im Container, FastDL-Spiel, Standard-Maps.
+     */
+    public function profile(Testserver $server): array
+    {
+        if ($server->game() === 'rtcw') {
+            return [
+                'game'         => 'rtcw',
+                'dir'          => '/main',
+                'fastdl'       => 'rtcw',
+                'base_mod'     => 'main',
+                'category'     => 'rtcw-maps-mp',
+                'parent'       => 'rtcw',
+                'fallback_map' => 'mp_beach',
+                'config'       => 'server.cfg',
+                'vanilla'      => ['mp_assault', 'mp_base', 'mp_beach', 'mp_castle', 'mp_chateau', 'mp_dam', 'mp_depot',
+                                   'mp_destruction', 'mp_ice', 'mp_keep', 'mp_rocket', 'mp_sub', 'mp_tram',
+                                   'mp_trenchtoast', 'mp_village'],
+            ];
+        }
+
+        return [
+            'game'         => 'et',
+            'dir'          => '/etmain',
+            'fastdl'       => 'et',
+            'base_mod'     => 'etmain',
+            'category'     => 'maps',
+            'parent'       => 'et',
+            'fallback_map' => 'oasis',
+            'config'       => 'etl_server.cfg',
+            'vanilla'      => ['oasis', 'goldrush', 'radar', 'railgun', 'battery', 'fueldump', 'siwa', 'airport', 'beach', 'et_ice'],
+        ];
+    }
+
+    /** MOD-Variable: Basis-Ordner des Spiels (etmain/main) = leer. */
+    protected function modVar(Testserver $server, ?string $fsGame): string
+    {
+        return ($fsGame === null || $fsGame === $this->profile($server)['base_mod']) ? '' : $fsGame;
+    }
+
     /* ─────────────────────────────────────────
      * Reservation Flow (Public Frontend → Job)
      * ─────────────────────────────────────────*/
@@ -33,9 +73,10 @@ class TestserverService
     /**
      * Findet den nächsten freien Testserver oder null wenn alle belegt.
      */
-    public function findAvailableServer(): ?Testserver
+    public function findAvailableServer(?string $game = null): ?Testserver
     {
         return Testserver::available()
+            ->when($game, fn ($q) => $q->forGame($game))
             ->orderBy('slot_number')
             ->first();
     }
@@ -175,7 +216,7 @@ class TestserverService
 
         // 1. Pro Mod den richtigen CONFIG_FILE wählen
         $mod = TestserverMod::where('fs_game_dir', $session->mod_name)->first();
-        $configFile = $mod?->default_config_file ?: 'etl_server.cfg';
+        $configFile = $mod?->default_config_file ?: $this->profile($server)['config'];
 
         // 2. BSP-Name aus loaded-maps holen (echter Map-Name, nicht slug)
         $loaded = TestserverLoadedMap::where('testserver_id', $session->testserver_id)->first();
@@ -183,7 +224,7 @@ class TestserverService
 
         $vars = [
             'MAP'             => $mapName,
-            'MOD'             => $session->mod_name === 'etmain' ? '' : $session->mod_name,
+            'MOD'             => $this->modVar($server, $session->mod_name),
             'CONFIG_FILE'     => $configFile,
             'SERVER_PASSWORD' => $session->connect_password,
             'SERVER_NAME'     => "^7Wolffiles.eu ^8| ^7Testserver ^5#" . $server->slot_number,
@@ -250,7 +291,7 @@ class TestserverService
         // 2. Server-Variablen auf Default zurücksetzen
         $this->setStartupVariables($uuid, [
             'MAP'             => $server->default_map,
-            'MOD'             => $server->default_mod === 'etmain' ? '' : $server->default_mod,
+            'MOD'             => $this->modVar($server, $server->default_mod),
             'CONFIG_FILE'     => $server->default_config,
             'SERVER_PASSWORD' => '',
             'SERVER_NAME'     => "^7Wolffiles.eu ^8| ^7Testserver ^5#" . $server->slot_number . " ^2(frei)",
@@ -319,11 +360,10 @@ class TestserverService
      */
     public function ensureMapLoaded(Testserver $server, string $mapSlug): array
     {
-        // Vanilla-Maps die in pak1/pak2 schon drin sind
-        $vanillaMaps = [
-            'oasis','goldrush','radar','railgun','battery',
-            'fueldump','siwa','airport','beach','et_ice',
-        ];
+        $profile = $this->profile($server);
+        $dir = $profile['dir'];
+        // Vanilla-Maps, die in den Basis-Paketen des Spiels schon drin sind
+        $vanillaMaps = $profile['vanilla'];
         if (in_array(strtolower($mapSlug), $vanillaMaps, true)) {
             $existing = TestserverLoadedMap::where('testserver_id', $server->id)->first();
             $newCount = ($existing && $existing->map_slug === $mapSlug)
@@ -354,9 +394,9 @@ class TestserverService
 
         // Map-File aus Wolffiles-DB suchen
         $file = FileModel::where('slug', $mapSlug)
-            ->whereHas('category', function ($q) {
-                $q->where('slug', 'maps')
-                  ->whereHas('parent', fn ($p) => $p->where('slug', 'et'));
+            ->whereHas('category', function ($q) use ($profile) {
+                $q->where('slug', $profile['category'])
+                  ->whereHas('parent', fn ($p) => $p->where('slug', $profile['parent']));
             })
             ->where('status', 'approved')
             ->first();
@@ -370,7 +410,7 @@ class TestserverService
         if ($current && !empty($current->pk3_filenames)) {
             $this->deleteFilesFromContainer(
                 $server->pterodactyl_uuid,
-                '/etmain',
+                $dir,
                 $current->pk3_filenames
             );
             \Log::info("Map-Loader: Alte Map geloescht", [
@@ -387,7 +427,7 @@ class TestserverService
         );
 
         $ext = strtolower(pathinfo($file->file_path, PATHINFO_EXTENSION));
-        $beforeFiles = $this->listContainerFiles($server->pterodactyl_uuid, '/etmain');
+        $beforeFiles = $this->listContainerFiles($server->pterodactyl_uuid, $dir);
         $beforePk3Names = array_column(
             array_filter($beforeFiles, fn($f) => str_ends_with(strtolower($f['name']), '.pk3')),
             'name'
@@ -418,7 +458,7 @@ class TestserverService
                     // FastDL Base-Directory für ET finden
                     $etBaseDir = DB::table('fastdl_directories')
                         ->join('fastdl_games', 'fastdl_games.id', '=', 'fastdl_directories.game_id')
-                        ->where('fastdl_games.slug', 'et')
+                        ->where('fastdl_games.slug', $profile['fastdl'])
                         ->where('fastdl_directories.is_base', 1)
                         ->select('fastdl_directories.id')
                         ->first();
@@ -475,7 +515,7 @@ class TestserverService
             $pullOk = $this->pullFileToContainer(
                 $server->pterodactyl_uuid,
                 $signedUrl,
-                '/etmain',
+                $dir,
                 $pk3Filename
             );
             if (!$pullOk) {
@@ -490,7 +530,7 @@ class TestserverService
             $pullOk = $this->pullFileToContainer(
                 $server->pterodactyl_uuid,
                 $signedUrl,
-                '/etmain',
+                $dir,
                 $zipFilename
             );
             if (!$pullOk) {
@@ -500,15 +540,15 @@ class TestserverService
 
             $decompressOk = $this->decompressInContainer(
                 $server->pterodactyl_uuid,
-                '/etmain',
+                $dir,
                 $zipFilename
             );
             if (!$decompressOk) {
-                $this->deleteFilesFromContainer($server->pterodactyl_uuid, '/etmain', [$zipFilename]);
+                $this->deleteFilesFromContainer($server->pterodactyl_uuid, $dir, [$zipFilename]);
                 return ['success' => false, 'error' => 'Pterodactyl Decompress failed'];
             }
             sleep(1);
-            $this->deleteFilesFromContainer($server->pterodactyl_uuid, '/etmain', [$zipFilename]);
+            $this->deleteFilesFromContainer($server->pterodactyl_uuid, $dir, [$zipFilename]);
 
         } elseif (in_array($ext, ['rar', '7z', 'zip'], true)) {
             // ── ARCHIVE: PK3 extrahieren + per S3-Pull in Container ──
@@ -549,7 +589,7 @@ class TestserverService
             $pullOk = $this->pullFileToContainer(
                 $server->pterodactyl_uuid,
                 $signedUrl2,
-                '/etmain',
+                $dir,
                 $pk3Filename
             );
             if (!$pullOk) {
@@ -564,7 +604,7 @@ class TestserverService
             // 4. Auto-Sync FastDL-Eintrag
             $etBaseDir = DB::table('fastdl_directories')
                 ->join('fastdl_games', 'fastdl_games.id', '=', 'fastdl_directories.game_id')
-                ->where('fastdl_games.slug', 'et')
+                ->where('fastdl_games.slug', $profile['fastdl'])
                 ->where('fastdl_directories.is_base', 1)
                 ->select('fastdl_directories.id')
                 ->first();
@@ -610,12 +650,12 @@ class TestserverService
                 $pullOk = $this->pullFileToContainer(
                     $server->pterodactyl_uuid,
                     $signedUrl,
-                    '/etmain',
+                    $dir,
                     $fastdlAlt->filename
                 );
                 if ($pullOk) {
                     sleep(3);
-                    $afterFiles = $this->listContainerFiles($server->pterodactyl_uuid, '/etmain');
+                    $afterFiles = $this->listContainerFiles($server->pterodactyl_uuid, $dir);
                     $afterPk3s = array_filter($afterFiles, fn($f) => str_ends_with(strtolower($f['name']), '.pk3'));
                     $newPk3s = array_filter($afterPk3s, fn($f) => !in_array($f['name'], $beforePk3Names));
                     $newPk3Names = array_values(array_column($newPk3s, 'name'));
@@ -648,7 +688,7 @@ class TestserverService
         }
 
         // Welche PK3s sind neu hinzugekommen?
-        $afterFiles = $this->listContainerFiles($server->pterodactyl_uuid, '/etmain');
+        $afterFiles = $this->listContainerFiles($server->pterodactyl_uuid, $dir);
         $afterPk3s = array_filter($afterFiles, fn($f) => str_ends_with(strtolower($f['name']), '.pk3'));
         $newPk3s = array_filter($afterPk3s, fn($f) => !in_array($f['name'], $beforePk3Names));
         $newPk3Names = array_values(array_column($newPk3s, 'name'));
@@ -951,7 +991,8 @@ class TestserverService
     {
         try {
             // 1. Random Mod aus erlaubten Mods (KEIN Duplikat mit anderen Idle-Servern)
-            $allowedMods = $server->allowed_mod_slugs ?: ['legacy'];
+            $profile = $this->profile($server);
+            $allowedMods = $server->allowed_mod_slugs ?: [$profile['game'] === 'rtcw' ? 'rtcw-main' : 'legacy'];
 
             // Welche Mods laufen GERADE auf anderen idle-Servern?
             $modsInUse = Testserver::where('id', '!=', $server->id)
@@ -984,9 +1025,9 @@ class TestserverService
 
             // 2. Random Map aus FastDL-Pool (mit Filter nach Mod-Compatibility)
             // Vanilla-Maps sind immer ok (Mappack, etc), Mod-spezifische Maps brauchen die richtige Engine
-            $randomMap = $this->pickRandomIdleMap($randomMod);
+            $randomMap = $this->pickRandomIdleMap($randomMod, $profile['fastdl']);
             if (!$randomMap) {
-                $randomMap = 'oasis'; // Fallback - immer im pak0 enthalten
+                $randomMap = $profile['fallback_map']; // immer in den Basis-Paketen enthalten
             }
 
             \Log::info('Testserver: enterIdleMode', [
@@ -997,8 +1038,7 @@ class TestserverService
             ]);
 
             // 3. Map laden falls nicht-vanilla
-            $vanillaMaps = ['oasis','goldrush','radar','railgun','battery','fueldump','siwa','airport','beach','et_ice'];
-            if (!in_array(strtolower($randomMap), $vanillaMaps, true)) {
+            if (!in_array(strtolower($randomMap), $profile['vanilla'], true)) {
                 // Map-Loader triggern - schickt PK3 in den Container
                 $loadResult = $this->ensureMapLoaded($server, $randomMap);
                 if (!$loadResult['success']) {
@@ -1006,7 +1046,7 @@ class TestserverService
                         'attempted' => $randomMap,
                         'error' => $loadResult['error'] ?? 'unknown',
                     ]);
-                    $randomMap = 'oasis';
+                    $randomMap = $profile['fallback_map'];
                 }
             }
 
@@ -1016,13 +1056,13 @@ class TestserverService
 
             // 5. Mod-Config-File holen
             $modModel = TestserverMod::where('slug', $randomMod)->first();
-            $configFile = $modModel?->default_config_file ?: 'etl_server.cfg';
+            $configFile = $modModel?->default_config_file ?: $profile['config'];
             $fsGameDir  = $modModel?->fs_game_dir ?: $randomMod;
 
             // 6. Startup-Variables setzen (kein Password!)
             $this->setStartupVariables($server->pterodactyl_uuid, [
                 'MAP'             => $mapForPtero,
-                'MOD'             => $fsGameDir === 'etmain' ? '' : $fsGameDir,
+                'MOD'             => $this->modVar($server, $fsGameDir),
                 'CONFIG_FILE'     => $configFile,
                 'SERVER_PASSWORD' => '',
                 'SERVER_NAME'     => "^7Wolffiles.eu ^8| ^7Public Test ^5#" . $server->slot_number . " ^aMap: " . $mapForPtero,
@@ -1047,9 +1087,9 @@ class TestserverService
      * Random ET-Map aus dem FastDL-Pool (PK3-Files).
      * Returns: map_slug (für DB-lookup) oder null.
      */
-    protected function pickRandomIdleMap(string $mod = 'legacy'): ?string
+    protected function pickRandomIdleMap(string $mod = 'legacy', string $game = 'et'): ?string
     {
-        $etGame = DB::table('fastdl_games')->where('slug', 'et')->first();
+        $etGame = DB::table('fastdl_games')->where('slug', $game)->first();
         if (!$etGame) return null;
 
         $etDirs = DB::table('fastdl_directories')
