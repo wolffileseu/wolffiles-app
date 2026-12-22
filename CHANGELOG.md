@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.11 – 2026-12-22
+
+### Wayback: Archivierung hing fest
+- Einzelne kaputte Dateien (Zeitüberschreitung bei archive.org) wurden als Drosselung gewertet und haben das ganze Archivieren blockiert. Jetzt werden sie nach 3 Versuchen übersprungen, der Rest läuft weiter.
+- Links im archivierten HTML, die schon auf archive.org zeigten (/web/2011…/http://…), werden auf die echte Adresse zurückgeführt. `wayback:crawl --prune` bereinigt vorhandene Einträge.
+
 ## 2.1.10 – 2026-12-22
 
 ### Eigene Anlässe

@@ -131,14 +131,24 @@ class WaybackArchive
             ->get('https://web.archive.org/web/' . $t['page']->timestamp . ($t['page']->digest ? 'id_' : 'im_') . '/' . $t['page']->original), $todo));
 
         $throttled = false;
+        $stalled = 0;
         foreach ($todo as $i => $t) {
             $page = $t['page'];
             $res = $responses[$i] ?? null;
             try {
                 if ($res instanceof \Throwable) {
                     // archive.org lehnt Verbindungen ab, wenn wir zu schnell sind → Pause, kein Fehlversuch
-                    if ($res instanceof \Illuminate\Http\Client\ConnectionException && preg_match('/cURL error (7|28|35|56)/', $res->getMessage())) {
+                    // Verbindung verweigert → archive.org bremst uns: Pause, kein Fehlversuch
+                    if ($res instanceof \Illuminate\Http\Client\ConnectionException && str_contains($res->getMessage(), 'cURL error 7:')) {
                         $throttled = true;
+
+                        continue;
+                    }
+                    if ($res instanceof \Illuminate\Http\Client\ConnectionException && preg_match('/cURL error (28|35|56)/', $res->getMessage(), $cm)) {
+                        // Einzelne kaputte Datei darf nicht alles blockieren
+                        $tries = $page->attempts + 1;
+                        $page->forceFill(['attempts' => $tries, 'error' => 'cURL ' . $cm[1], 'status' => $tries >= 3 ? 'failed' : 'pending'])->save();
+                        $stalled++;
 
                         continue;
                     }
@@ -205,7 +215,8 @@ class WaybackArchive
             }
         }
 
-        return ! $throttled;
+        // Nur pausieren, wenn gar nichts mehr durchkommt
+        return ! ($throttled || ($stalled > 0 && $stalled === count($todo)));
     }
 
     /**
@@ -296,6 +307,25 @@ class WaybackArchive
 
     /** Relative Adresse gegen die Seitenadresse auflösen (nur http/https). */
     public static function resolve(string $base, string $rel): ?string
+    {
+        $out = self::resolveRaw($base, $rel);
+
+        return $out === null ? null : self::unwrap($out);
+    }
+
+    /** "…/web/20110704020649im_/http://host/x.png" (archive.org-Link im archivierten HTML) → "http://host/x.png" */
+    public static function unwrap(string $url): string
+    {
+        if (preg_match('#^(?:https?:)?(?://[^/]+)?/web/\d{4,14}[a-z_]*/((?:https?:/{1,2})?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?::\d+)?(?:[/?].*)?)$#i', $url, $m)) {
+            $inner = preg_replace('#^(https?):/(?!/)#i', '$1://', $m[1]);
+
+            return preg_match('#^https?://#i', $inner) ? $inner : 'http://' . $inner;
+        }
+
+        return $url;
+    }
+
+    private static function resolveRaw(string $base, string $rel): ?string
     {
         if ($rel === '' || $rel[0] === '#' || preg_match('/^(data|javascript|mailto|about|blob):/i', $rel)) {
             return null;

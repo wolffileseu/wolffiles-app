@@ -48,6 +48,28 @@ class WaybackCrawl extends Command
                 });
             $this->info("{$fixed} Adressen mit Session-ID bereinigt");
 
+            // Archive.org-Links (/web/2011…im_/http://…) auf die echte Adresse umstellen
+            $unwrapped = 0;
+            WaybackPage::where('path', 'like', '/web/%')->whereIn('status', ['pending', 'failed'])
+                ->select(['id', 'site_id', 'host', 'path', 'original', 'status'])->chunkById(1000, function ($pages) use (&$unwrapped) {
+                    foreach ($pages as $p) {
+                        $url = WaybackArchive::unwrap('http://' . $p->host . $p->path);
+                        if (! preg_match('#^https?://#', $url) || str_contains($url, '/web/')) {
+                            continue;
+                        }
+                        [$host, $path] = \App\Services\Wayback\WaybackUrl::split($url);
+                        $hash = \App\Services\Wayback\WaybackUrl::hash($host, $path);
+                        if (WaybackPage::where('site_id', $p->site_id)->where('url_hash', $hash)->where('id', '!=', $p->id)->exists()) {
+                            $p->delete();
+                        } else {
+                            $p->forceFill(['host' => $host, 'path' => $path, 'url_hash' => $hash, 'original' => $url,
+                                'digest' => null, 'status' => 'pending', 'attempts' => 0, 'error' => null])->save();
+                        }
+                        $unwrapped++;
+                    }
+                });
+            $this->info("{$unwrapped} archive.org-Links ausgepackt");
+
             $n = 0;
             WaybackPage::where('status', 'pending')->select(['id', 'path'])->chunkById(1000, function ($pages) use (&$n) {
                 $ids = $pages->filter(fn ($p) => \App\Services\Wayback\WaybackUrl::isJunk($p->path))->pluck('id');
