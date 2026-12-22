@@ -23,6 +23,8 @@ use Illuminate\Support\Str;
 
 class RelayNodeResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = RelayNode::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-signal';
     protected static string | \UnitEnum | null $navigationGroup = 'Server Hosting';
@@ -32,53 +34,53 @@ class RelayNodeResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Node Info')
+            Section::make(__('Node Info'))
                 ->columns(2)
                 ->schema([
                     TextInput::make('name')
                         ->required()
                         ->maxLength(100)
-                        ->placeholder('Relay DE-1 Falkenstein'),
+                        ->placeholder(__('Relay DE-1 Falkenstein')),
                     TextInput::make('hostname')
                         ->maxLength(255)
-                        ->placeholder('relay-de1.wolffiles.eu')
-                        ->label('Hostname'),
+                        ->placeholder(__('relay-de1.wolffiles.eu'))
+                        ->label(__('Hostname')),
                     Select::make('region')
                         ->options([
-                            'eu'    => 'Europe (generic)',
-                            'eu-de' => 'Germany',
-                            'eu-nl' => 'Netherlands',
-                            'eu-pl' => 'Poland',
-                            'eu-fr' => 'France',
-                            'na'    => 'North America',
+                            'eu'    => __('Europe (generic)'),
+                            'eu-de' => __('Germany'),
+                            'eu-nl' => __('Netherlands'),
+                            'eu-pl' => __('Poland'),
+                            'eu-fr' => __('France'),
+                            'na'    => __('North America'),
                         ])
                         ->default('eu')
                         ->required(),
                     Toggle::make('enabled')
                         ->default(true)
-                        ->label('Enabled')
-                        ->helperText('Disabled nodes are never handed out to clients.'),
+                        ->label(__('Enabled'))
+                        ->helperText(__('Disabled nodes are never handed out to clients.')),
                 ]),
 
-            Section::make('Networking')
+            Section::make(__('Networking'))
                 ->columns(2)
                 ->schema([
                     TextInput::make('ws_url')
                         ->required()
                         ->maxLength(255)
-                        ->placeholder('wss://relay-de1.wolffiles.eu')
-                        ->label('WebSocket URL')
-                        ->helperText('Public endpoint the browser client connects to.'),
+                        ->placeholder(__('wss://relay-de1.wolffiles.eu'))
+                        ->label(__('WebSocket URL'))
+                        ->helperText(__('Public endpoint the browser client connects to.')),
                     TextInput::make('ipv6_prefix')
                         ->maxLength(64)
-                        ->placeholder('2a01:db8:1234:5678::/64')
-                        ->label('IPv6 Prefix')
-                        ->helperText('Routed prefix used for per-session source addresses.'),
+                        ->placeholder(__('2a01:db8:1234:5678::/64'))
+                        ->label(__('IPv6 Prefix'))
+                        ->helperText(__('Routed prefix used for per-session source addresses.')),
                     TextInput::make('ipv4_pool')
                         ->maxLength(255)
                         ->placeholder('203.0.113.10, 203.0.113.11')
-                        ->label('IPv4 Pool')
-                        ->helperText('Comma separated. Needed for IPv4-only game servers.')
+                        ->label(__('IPv4 Pool'))
+                        ->helperText(__('Comma separated. Needed for IPv4-only game servers.'))
                         ->columnSpanFull(),
                     TextInput::make('agent_secret')
                         ->required()
@@ -86,12 +88,12 @@ class RelayNodeResource extends Resource
                         ->password()
                         ->revealable()
                         ->default(fn () => Str::random(64))
-                        ->label('Agent Secret')
-                        ->helperText('Shared secret for HMAC ticket validation and heartbeat auth.')
+                        ->label(__('Agent Secret'))
+                        ->helperText(__('Shared secret for HMAC ticket validation and heartbeat auth.'))
                         ->columnSpanFull(),
                 ]),
 
-            Section::make('Capacity')
+            Section::make(__('Capacity'))
                 ->columns(2)
                 ->schema([
                     TextInput::make('max_sessions')
@@ -100,17 +102,17 @@ class RelayNodeResource extends Resource
                         ->minValue(1)
                         ->maxValue(65535)
                         ->required()
-                        ->label('Max Sessions'),
+                        ->label(__('Max Sessions')),
                     TextInput::make('active_sessions')
                         ->numeric()
                         ->default(0)
                         ->disabled()
                         ->dehydrated(false)
-                        ->label('Active Sessions')
-                        ->helperText('Reported by the agent.'),
+                        ->label(__('Active Sessions'))
+                        ->helperText(__('Reported by the agent.')),
                 ]),
 
-            Section::make('Notes')
+            Section::make(__('Notes'))
                 ->collapsed()
                 ->schema([
                     Textarea::make('notes')
@@ -141,24 +143,24 @@ class RelayNodeResource extends Resource
                     ->sortable(),
                 IconColumn::make('enabled')
                     ->boolean()
-                    ->label('On'),
+                    ->label(__('On')),
                 TextColumn::make('active_sessions')
-                    ->label('Sessions')
+                    ->label(__('Sessions'))
                     ->formatStateUsing(fn ($state, RelayNode $record): string =>
                         $state . ' / ' . $record->max_sessions)
                     ->sortable(),
                 TextColumn::make('load_avg')
-                    ->label('Load')
+                    ->label(__('Load'))
                     ->placeholder('-')
                     ->sortable(),
                 TextColumn::make('agent_version')
-                    ->label('Agent')
+                    ->label(__('Agent'))
                     ->placeholder('-')
                     ->toggleable(),
                 TextColumn::make('last_heartbeat_at')
-                    ->label('Heartbeat')
+                    ->label(__('Heartbeat'))
                     ->since()
-                    ->placeholder('never')
+                    ->placeholder(__('never'))
                     ->color(fn (?RelayNode $record): string =>
                         $record && $record->hasFreshHeartbeat() ? 'success' : 'danger')
                     ->sortable(),
@@ -166,19 +168,19 @@ class RelayNodeResource extends Resource
             ->filters([
                 SelectFilter::make('status')
                     ->options([
-                        'online'   => 'Online',
-                        'offline'  => 'Offline',
-                        'degraded' => 'Degraded',
-                        'disabled' => 'Disabled',
+                        'online'   => __('Online'),
+                        'offline'  => __('Offline'),
+                        'degraded' => __('Degraded'),
+                        'disabled' => __('Disabled'),
                     ]),
                 SelectFilter::make('region')
                     ->options([
-                        'eu'    => 'Europe (generic)',
-                        'eu-de' => 'Germany',
-                        'eu-nl' => 'Netherlands',
-                        'eu-pl' => 'Poland',
-                        'eu-fr' => 'France',
-                        'na'    => 'North America',
+                        'eu'    => __('Europe (generic)'),
+                        'eu-de' => __('Germany'),
+                        'eu-nl' => __('Netherlands'),
+                        'eu-pl' => __('Poland'),
+                        'eu-fr' => __('France'),
+                        'na'    => __('North America'),
                     ]),
             ])
             ->recordActions([

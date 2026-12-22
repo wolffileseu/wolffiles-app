@@ -25,6 +25,8 @@ use Filament\Tables\Table;
 
 class CommentResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = Comment::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-chat-bubble-left-right';
     protected static string | \UnitEnum | null $navigationGroup = 'Community';
@@ -43,23 +45,23 @@ class CommentResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('created_at')
-                    ->label('Date')
+                    ->label(__('Date'))
                     ->dateTime('d.m.Y H:i')
                     ->sortable()
                     ->size('sm'),
                 TextColumn::make('user.name')
-                    ->label('User')
+                    ->label(__('User'))
                     ->sortable()
                     ->searchable()
                     ->size('sm'),
                 TextColumn::make('body')
-                    ->label('Comment')
+                    ->label(__('Comment'))
                     ->limit(100)
                     ->wrap()
                     ->searchable()
                     ->size('sm'),
                 TextColumn::make('commentable_type')
-                    ->label('Type')
+                    ->label(__('Type'))
                     ->formatStateUsing(fn ($state) => match(class_basename($state)) {
                         'File' => '📁 File',
                         'Post' => '📰 Post',
@@ -68,7 +70,7 @@ class CommentResource extends Resource
                     })
                     ->size('sm'),
                 TextColumn::make('commentable_title')
-                    ->label('On')
+                    ->label(__('On'))
                     ->getStateUsing(function (Comment $record) {
                         $commentable = $record->commentable;
                         if (!$commentable) return '(deleted)';
@@ -94,17 +96,17 @@ class CommentResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->filters([
                 SelectFilter::make('commentable_type')
-                    ->label('Type')
+                    ->label(__('Type'))
                     ->options([
-                        'App\Models\File' => '📁 File',
-                        'App\Models\Post' => '📰 Post',
-                        'App\Models\LuaScript' => '📜 Lua',
+                        'App\Models\File' => __('📁 File'),
+                        'App\Models\Post' => __('📰 Post'),
+                        'App\Models\LuaScript' => __('📜 Lua'),
                     ]),
                 Filter::make('not_approved')
-                    ->label('Not Approved')
+                    ->label(__('Not Approved'))
                     ->query(fn ($query) => $query->where('is_approved', false)),
                 Filter::make('today')
-                    ->label('Today')
+                    ->label(__('Today'))
                     ->query(fn ($query) => $query->whereDate('created_at', today())),
             ])
             ->recordActions([
@@ -132,7 +134,7 @@ class CommentResource extends Resource
             ->toolbarActions([
                 DeleteBulkAction::make(),
                 BulkAction::make('approve_all')
-                    ->label('Approve Selected')
+                    ->label(__('Approve Selected'))
                     ->icon('heroicon-o-check')
                     ->color('success')
                     ->action(fn ($records) => $records->each(fn ($r) => $r->update(['is_approved' => true]))),

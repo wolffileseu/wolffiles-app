@@ -12,6 +12,8 @@ use Filament\Tables\Table;
 
 class TasksRelationManager extends RelationManager
 {
+    use \App\Filament\Concerns\TranslatesRelationManagerTitle;
+
     protected static string $relationship = 'tasks';
     protected static ?string $recordTitleAttribute = 'title';
 
@@ -33,7 +35,7 @@ class TasksRelationManager extends RelationManager
                 TextColumn::make('last_activity_at')->since(),
             ])
             ->recordActions([
-                Action::make('open')->label('Open')
+                Action::make('open')->label(__('Open'))
                     ->icon('heroicon-o-arrow-top-right-on-square')
                     ->url(fn ($record) => route('filament.admin.resources.bug-tracker.tasks.edit', ['record' => $record])),
             ]);

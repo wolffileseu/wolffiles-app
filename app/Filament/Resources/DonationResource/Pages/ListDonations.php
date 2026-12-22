@@ -14,9 +14,9 @@ class ListDonations extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()->label('Add Manual Donation'),
+            CreateAction::make()->label(__('Add Manual Donation')),
             Action::make('settings')
-                ->label('Settings')
+                ->label(__('Settings'))
                 ->icon('heroicon-o-cog-6-tooth')
                 ->url(DonationResource::getUrl('settings')),
         ];

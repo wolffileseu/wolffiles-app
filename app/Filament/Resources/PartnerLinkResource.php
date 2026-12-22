@@ -25,6 +25,8 @@ use Filament\Tables\Table;
 
 class PartnerLinkResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = PartnerLink::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-link';
     protected static string | \UnitEnum | null $navigationGroup = 'Content';
@@ -45,12 +47,12 @@ class PartnerLinkResource extends Resource
                 ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/gif', 'image/webp'])
                 ->maxSize(10240)
                 ->imagePreviewHeight('80')
-                ->helperText('Erlaubt: JPG, PNG, GIF, WebP (max. 10MB)'),
+                ->helperText(__('Erlaubt: JPG, PNG, GIF, WebP (max. 10MB)')),
             Select::make('group')
                 ->options([
-                    'clan' => 'Clan / Community',
-                    'mod' => 'Mod / Project',
-                    'other' => 'Other Links',
+                    'clan' => __('Clan / Community'),
+                    'mod' => __('Mod / Project'),
+                    'other' => __('Other Links'),
                 ])
                 ->default('clan')
                 ->required(),

@@ -25,6 +25,8 @@ use Filament\Tables\Table;
 
 class PmMessageReportResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = PmMessageReport::class;
 
     protected static string | \BackedEnum | null $navigationIcon = "heroicon-o-flag";
@@ -54,27 +56,27 @@ class PmMessageReportResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make("Report")
+            Section::make(__("Report"))
                 ->schema([
                     Placeholder::make("reporter")
-                        ->label("Reported by")
+                        ->label(__("Reported by"))
                         ->content(fn ($record) => $record?->reporter?->name ?? "(unknown)"),
 
                     Placeholder::make("created_at")
-                        ->label("Reported at")
+                        ->label(__("Reported at"))
                         ->content(fn ($record) => $record?->created_at?->format("Y-m-d H:i:s") ?? "-"),
 
                     TextInput::make("reason_code")
-                        ->label("Reason code")
+                        ->label(__("Reason code"))
                         ->disabled(),
 
                     Textarea::make("reason_text")
-                        ->label("Reporter\'s description")
+                        ->label(__("Reporter\'s description"))
                         ->disabled()
                         ->rows(3),
 
                     Placeholder::make("message_body")
-                        ->label("Reported message body")
+                        ->label(__("Reported message body"))
                         ->content(function ($record) {
                             if (! $record || ! $record->message) {
                                 return "(message deleted)";
@@ -86,12 +88,12 @@ class PmMessageReportResource extends Resource
                         }),
 
                     Placeholder::make("message_sender")
-                        ->label("Sender of reported message")
+                        ->label(__("Sender of reported message"))
                         ->content(fn ($record) => $record?->message?->sender?->name ?? "(unknown)"),
                 ])
                 ->columns(2),
 
-            Section::make("Resolution")
+            Section::make(__("Resolution"))
                 ->schema([
                     Select::make("status")
                         ->options([
@@ -103,9 +105,9 @@ class PmMessageReportResource extends Resource
                         ->required(),
 
                     Textarea::make("resolution_note")
-                        ->label("Resolution note (internal)")
+                        ->label(__("Resolution note (internal)"))
                         ->rows(3)
-                        ->helperText("Visible to other mods/admins. Not shown to users."),
+                        ->helperText(__("Visible to other mods/admins. Not shown to users.")),
                 ])
                 ->columns(1),
         ]);
@@ -116,25 +118,25 @@ class PmMessageReportResource extends Resource
         return $table
             ->columns([
                 TextColumn::make("created_at")
-                    ->label("Reported")
+                    ->label(__("Reported"))
                     ->dateTime("Y-m-d H:i")
                     ->sortable()
                     ->size("sm"),
 
                 TextColumn::make("reporter.name")
-                    ->label("Reporter")
+                    ->label(__("Reporter"))
                     ->searchable()
                     ->sortable()
                     ->size("sm"),
 
                 TextColumn::make("message.sender.name")
-                    ->label("Reported user")
+                    ->label(__("Reported user"))
                     ->searchable()
                     ->size("sm")
                     ->color("warning"),
 
                 TextColumn::make("reason_code")
-                    ->label("Reason")
+                    ->label(__("Reason"))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         "spam"       => "warning",
@@ -146,13 +148,13 @@ class PmMessageReportResource extends Resource
                     ->size("sm"),
 
                 TextColumn::make("reason_text")
-                    ->label("Description")
+                    ->label(__("Description"))
                     ->limit(60)
                     ->wrap()
                     ->size("sm"),
 
                 TextColumn::make("status")
-                    ->label("Status")
+                    ->label(__("Status"))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         "open"      => "danger",
@@ -163,7 +165,7 @@ class PmMessageReportResource extends Resource
                     ->size("sm"),
 
                 TextColumn::make("resolver.name")
-                    ->label("Resolved by")
+                    ->label(__("Resolved by"))
                     ->size("sm")
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -188,7 +190,7 @@ class PmMessageReportResource extends Resource
             ])
             ->recordActions([
                 Action::make("view_conversation")
-                    ->label("View conversation")
+                    ->label(__("View conversation"))
                     ->icon("heroicon-o-eye")
                     ->color("warning")
                     ->visible(fn ($record): bool => $record->conversation_id !== null
@@ -197,7 +199,7 @@ class PmMessageReportResource extends Resource
                     ->openUrlInNewTab(),
 
                 EditAction::make()
-                    ->label("Resolve"),
+                    ->label(__("Resolve")),
             ])
             ->toolbarActions([])
             ->defaultSort("created_at", "desc");

@@ -27,6 +27,8 @@ use Filament\Infolists\Infolist;
 
 class ServerOrderResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = ServerOrder::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-server-stack';
     protected static string | \UnitEnum | null $navigationGroup = 'Server Hosting';
@@ -37,7 +39,7 @@ class ServerOrderResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Server Details')
+            Section::make(__('Server Details'))
                 ->columns(2)
                 ->schema([
                     Select::make('user_id')
@@ -49,38 +51,38 @@ class ServerOrderResource extends Resource
                         ->required(),
                     TextInput::make('server_name')->required(),
                     Select::make('game')
-                        ->options(['et' => 'ET 2.60b', 'etl' => 'ET: Legacy', 'rtcw' => 'RtCW'])
+                        ->options(['et' => __('ET 2.60b'), 'etl' => __('ET: Legacy'), 'rtcw' => __('RtCW')])
                         ->required(),
                     Select::make('mod')
                         ->options([
-                            'etmain' => 'Vanilla',
-                            'etpro' => 'ETPro',
-                            'jaymod' => 'jaymod',
-                            'nitmod' => 'N!tmod',
-                            'noquarter' => 'NoQuarter',
-                            'silent' => 'Silent Mod',
-                            'legacy' => 'Legacy Mod',
+                            'etmain' => __('Vanilla'),
+                            'etpro' => __('ETPro'),
+                            'jaymod' => __('jaymod'),
+                            'nitmod' => __('N!tmod'),
+                            'noquarter' => __('NoQuarter'),
+                            'silent' => __('Silent Mod'),
+                            'legacy' => __('Legacy Mod'),
                         ])->default('etmain'),
                     TextInput::make('slots')->numeric()->required(),
                     Select::make('status')
                         ->options([
-                            'pending' => '⏳ Pending',
-                            'provisioning' => '🔄 Provisioning',
-                            'active' => '✅ Active',
-                            'suspended' => '⏸️ Suspended',
-                            'terminated' => '❌ Terminated',
-                            'error' => '🚨 Error',
+                            'pending' => __('⏳ Pending'),
+                            'provisioning' => __('🔄 Provisioning'),
+                            'active' => __('✅ Active'),
+                            'suspended' => __('⏸️ Suspended'),
+                            'terminated' => __('❌ Terminated'),
+                            'error' => __('🚨 Error'),
                         ])->required(),
                     Select::make('billing_period')
                         ->options([
-                            'daily' => 'Täglich',
-                            'weekly' => 'Wöchentlich',
-                            'monthly' => 'Monatlich',
-                            'quarterly' => 'Vierteljährlich',
+                            'daily' => __('Täglich'),
+                            'weekly' => __('Wöchentlich'),
+                            'monthly' => __('Monatlich'),
+                            'quarterly' => __('Vierteljährlich'),
                         ])->default('monthly'),
                 ]),
 
-            Section::make('Connection')
+            Section::make(__('Connection'))
                 ->columns(3)
                 ->schema([
                     TextInput::make('ip_address'),
@@ -88,7 +90,7 @@ class ServerOrderResource extends Resource
                     TextInput::make('rcon_password')->password()->revealable(),
                 ]),
 
-            Section::make('Billing')
+            Section::make(__('Billing'))
                 ->columns(2)
                 ->schema([
                     TextInput::make('price_paid')->numeric()->prefix('€'),
@@ -96,7 +98,7 @@ class ServerOrderResource extends Resource
                     Toggle::make('auto_renew'),
                 ]),
 
-            Section::make('Pterodactyl')
+            Section::make(__('Pterodactyl'))
                 ->columns(2)
                 ->collapsed()
                 ->schema([
@@ -113,8 +115,8 @@ class ServerOrderResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('id')->label('#')->sortable(),
-                TextColumn::make('user.name')->label('User')->searchable()->sortable(),
-                TextColumn::make('server_name')->label('Server')->searchable()->limit(25),
+                TextColumn::make('user.name')->label(__('User'))->searchable()->sortable(),
+                TextColumn::make('server_name')->label(__('Server'))->searchable()->limit(25),
                 TextColumn::make('game')
                     ->badge()
                     ->formatStateUsing(fn ($state) => match($state) {
@@ -124,9 +126,9 @@ class ServerOrderResource extends Resource
                     ->formatStateUsing(fn ($state) => match($state) {
                         'etmain' => 'Vanilla', default => $state,
                     }),
-                TextColumn::make('slots')->label('Slots'),
+                TextColumn::make('slots')->label(__('Slots')),
                 TextColumn::make('connection')
-                    ->label('IP:Port')
+                    ->label(__('IP:Port'))
                     ->getStateUsing(fn (ServerOrder $r) => $r->ip_address ? "{$r->ip_address}:{$r->port}" : '-')
                     ->copyable()
                     ->size('sm'),
@@ -141,31 +143,31 @@ class ServerOrderResource extends Resource
                         'pending' => 'warning',
                         default => 'gray',
                     }),
-                TextColumn::make('price_paid')->money('EUR')->label('Preis'),
+                TextColumn::make('price_paid')->money('EUR')->label(__('Preis')),
                 TextColumn::make('paid_until')
-                    ->label('Läuft bis')
+                    ->label(__('Läuft bis'))
                     ->dateTime('d.m.Y')
                     ->color(fn (ServerOrder $r) => $r->paid_until && $r->paid_until < now() ? 'danger' : ($r->paid_until && $r->paid_until < now()->addDays(7) ? 'warning' : null)),
-                TextColumn::make('serverNode.name')->label('Node')->size('sm'),
-                TextColumn::make('created_at')->dateTime('d.m.Y')->label('Erstellt')->sortable(),
+                TextColumn::make('serverNode.name')->label(__('Node'))->size('sm'),
+                TextColumn::make('created_at')->dateTime('d.m.Y')->label(__('Erstellt'))->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
                 SelectFilter::make('status')
                     ->options([
-                        'active' => '✅ Active',
-                        'suspended' => '⏸️ Suspended',
-                        'pending' => '⏳ Pending',
-                        'terminated' => '❌ Terminated',
-                        'error' => '🚨 Error',
+                        'active' => __('✅ Active'),
+                        'suspended' => __('⏸️ Suspended'),
+                        'pending' => __('⏳ Pending'),
+                        'terminated' => __('❌ Terminated'),
+                        'error' => __('🚨 Error'),
                     ]),
                 SelectFilter::make('game')
-                    ->options(['et' => 'ET', 'etl' => 'ET: Legacy', 'rtcw' => 'RtCW']),
+                    ->options(['et' => __('ET'), 'etl' => __('ET: Legacy'), 'rtcw' => __('RtCW')]),
                 Filter::make('expiring')
-                    ->label('Läuft bald ab')
+                    ->label(__('Läuft bald ab'))
                     ->query(fn ($query) => $query->where('paid_until', '<=', now()->addDays(7))->where('paid_until', '>', now())),
                 Filter::make('expired')
-                    ->label('Abgelaufen')
+                    ->label(__('Abgelaufen'))
                     ->query(fn ($query) => $query->where('paid_until', '<', now())->where('status', '!=', 'terminated')),
             ])
             ->recordActions([

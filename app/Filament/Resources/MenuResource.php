@@ -28,6 +28,8 @@ use Filament\Tables\Table;
 
 class MenuResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = Menu::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-bars-3';
     protected static string | \UnitEnum | null $navigationGroup = 'Content';
@@ -41,7 +43,7 @@ class MenuResource extends Resource
         return $schema->components([
             TextInput::make('name')->required(),
             Select::make('location')
-                ->options(['header' => 'Header', 'footer' => 'Footer', 'sidebar' => 'Sidebar'])
+                ->options(['header' => __('Header'), 'footer' => __('Footer'), 'sidebar' => __('Sidebar')])
                 ->required()
                 ->unique(ignoreRecord: true),
             Repeater::make('allItems')
@@ -50,7 +52,7 @@ class MenuResource extends Resource
                     Grid::make(2)->schema([
                         TextInput::make('title')->required(),
                         Select::make('parent_id')
-                            ->label('Parent (for dropdown)')
+                            ->label(__('Parent (for dropdown)'))
                             ->options(function (Get $get) {
                                 $menuId = $get('../../id');
                                 if (!$menuId) return [];
@@ -58,14 +60,14 @@ class MenuResource extends Resource
                                     ->whereNull('parent_id')
                                     ->pluck('title', 'id');
                             })
-                            ->placeholder('— Top Level —')
+                            ->placeholder(__('— Top Level —'))
                             ->nullable(),
                     ]),
                     Grid::make(2)->schema([
                         Select::make('page_select')
-                            ->label('Link to Page')
+                            ->label(__('Link to Page'))
                             ->options(Page::where('is_published', true)->pluck('title', 'slug'))
-                            ->placeholder('— Or enter URL/Route below —')
+                            ->placeholder(__('— Or enter URL/Route below —'))
                             ->afterStateHydrated(function (Select $component, $record) {
                                 // If URL matches a page slug, pre-select it
                                 if ($record && $record->url && str_starts_with($record->url, '/page/')) {
@@ -82,22 +84,22 @@ class MenuResource extends Resource
                             ->live()
                             ->dehydrated(false),
                         TextInput::make('url')
-                            ->label('URL')
-                            ->placeholder('/page/impressum or https://...')
-                            ->helperText('Auto-filled when selecting a page'),
+                            ->label(__('URL'))
+                            ->placeholder(__('/page/impressum or https://...'))
+                            ->helperText(__('Auto-filled when selecting a page')),
                     ]),
                     Grid::make(4)->schema([
                         TextInput::make('route')
-                            ->label('Route name')
-                            ->placeholder('e.g. files.index'),
+                            ->label(__('Route name'))
+                            ->placeholder(__('e.g. files.index')),
                         Select::make('target')
-                            ->options(['_self' => 'Same Tab', '_blank' => 'New Tab'])
+                            ->options(['_self' => __('Same Tab'), '_blank' => __('New Tab')])
                             ->default('_self'),
                         TextInput::make('sort_order')->numeric()->default(0),
                         Toggle::make('is_active')->default(true),
                     ]),
                     KeyValue::make('title_translations')
-                        ->label('Translations (de, en)')
+                        ->label(__('Translations (de, en)'))
                         ->keyLabel('Language')
                         ->valueLabel('Title'),
                 ])
@@ -119,7 +121,7 @@ class MenuResource extends Resource
             ->columns([
                 TextColumn::make('name')->sortable(),
                 TextColumn::make('location')->badge(),
-                TextColumn::make('allItems_count')->counts('allItems')->label('Items'),
+                TextColumn::make('allItems_count')->counts('allItems')->label(__('Items')),
             ])
             ->recordActions([EditAction::make()])
             ->toolbarActions([DeleteBulkAction::make()]);

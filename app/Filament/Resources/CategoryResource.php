@@ -26,6 +26,8 @@ use Filament\Tables\Table;
 
 class CategoryResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = Category::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-folder';
     protected static string | \UnitEnum | null $navigationGroup = 'Files';
@@ -39,21 +41,21 @@ class CategoryResource extends Resource
             TextInput::make('name')->required()->maxLength(255),
             TextInput::make('slug')->maxLength(255)->unique(ignoreRecord: true),
             Select::make('parent_id')
-                ->label('Parent Category')
+                ->label(__('Parent Category'))
                 ->relationship('parent', 'name')
                 ->searchable()
                 ->nullable(),
             Textarea::make('description'),
             Select::make('type')
-                ->options(['file' => 'File', 'lua' => 'LUA Script', 'game' => 'Game', 'demo' => 'Demo'])
+                ->options(['file' => __('File'), 'lua' => __('LUA Script'), 'game' => __('Game'), 'demo' => __('Demo')])
                 ->default('file')
                 ->required(),
             TextInput::make('icon')->maxLength(255),
             FileUpload::make('image')->disk('s3')->directory('categories')->visibility('public')->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])->maxSize(5120),
             TextInput::make('sort_order')->numeric()->default(0),
-            Toggle::make('is_active')->default(true)->helperText('Required to use this category (uploads + listings)'),
-            Toggle::make('is_visible')->default(true)->label('Show in listings')->helperText('When off: usable for uploads, but hidden from public category pages'),
-            KeyValue::make('name_translations')->label('Translations (locale → name)'),
+            Toggle::make('is_active')->default(true)->helperText(__('Required to use this category (uploads + listings)')),
+            Toggle::make('is_visible')->default(true)->label(__('Show in listings'))->helperText(__('When off: usable for uploads, but hidden from public category pages')),
+            KeyValue::make('name_translations')->label(__('Translations (locale → name)')),
         ]);
     }
 
@@ -63,12 +65,12 @@ class CategoryResource extends Resource
             ->columns([
                 TextColumn::make('id')->sortable(),
                 TextColumn::make('name')->searchable()->sortable(),
-                TextColumn::make('parent.name')->label('Parent'),
+                TextColumn::make('parent.name')->label(__('Parent')),
                 TextColumn::make('type')->badge(),
-                TextColumn::make('files_count')->label('Files')->sortable(),
+                TextColumn::make('files_count')->label(__('Files'))->sortable(),
                 TextColumn::make('sort_order')->sortable(),
-                IconColumn::make('is_active')->boolean()->label('Active'),
-                IconColumn::make('is_visible')->boolean()->label('Visible'),
+                IconColumn::make('is_active')->boolean()->label(__('Active')),
+                IconColumn::make('is_visible')->boolean()->label(__('Visible')),
             ])
             ->defaultSort('sort_order')
             ->recordActions([EditAction::make(), DeleteAction::make()])

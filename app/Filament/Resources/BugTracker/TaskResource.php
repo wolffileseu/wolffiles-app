@@ -37,6 +37,8 @@ use Filament\Tables\Table;
 
 class TaskResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = Task::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-bug-ant';
     protected static string | \UnitEnum | null $navigationGroup = 'Bug Tracker';
@@ -47,24 +49,24 @@ class TaskResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Task')->columns(2)->schema([
+            Section::make(__('Task'))->columns(2)->schema([
                 Select::make('project_id')
-                    ->label('Project')
+                    ->label(__('Project'))
                     ->options(fn () => Project::where('is_active', true)->orderBy('sort_order')->pluck('name', 'id'))
                     ->required()->searchable()->live()
                     ->afterStateUpdated(fn ($set) => $set('category_id', null)),
                 Select::make('category_id')
-                    ->label('Category')
+                    ->label(__('Category'))
                     ->options(fn ($get) => $get('project_id')
                         ? Category::where('project_id', $get('project_id'))->orderBy('sort_order')->pluck('name', 'id')
                         : [])
                     ->searchable()->nullable(),
                 TextInput::make('title')->required()->maxLength(255)->columnSpanFull(),
                 Textarea::make('description')->required()->rows(10)->columnSpanFull()
-                    ->helperText('Markdown supported'),
+                    ->helperText(__('Markdown supported')),
             ]),
 
-            Section::make('Classification')->columns(4)->schema([
+            Section::make(__('Classification'))->columns(4)->schema([
                 Select::make('type')->options(collect(TaskType::cases())
                     ->mapWithKeys(fn ($c) => [$c->value => $c->icon().' '.$c->label()]))->default('bug')->required(),
                 Select::make('status')->options(collect(TaskStatus::cases())
@@ -75,28 +77,28 @@ class TaskResource extends Resource
                     ->mapWithKeys(fn ($c) => [$c->value => $c->label()]))->default('minor')->required(),
             ]),
 
-            Section::make('Assignment')->columns(2)->schema([
-                Select::make('reporter_id')->label('Reporter')
+            Section::make(__('Assignment'))->columns(2)->schema([
+                Select::make('reporter_id')->label(__('Reporter'))
                     ->options(fn () => User::orderBy('name')->pluck('name', 'id'))->searchable()->nullable(),
-                Select::make('assignee_id')->label('Assignee')
+                Select::make('assignee_id')->label(__('Assignee'))
                     ->options(fn () => User::orderBy('name')->pluck('name', 'id'))->searchable()->nullable(),
                 TextInput::make('reporter_name')->maxLength(120)
-                    ->helperText('Fallback name when Reporter user is unset (e.g. Discord)'),
+                    ->helperText(__('Fallback name when Reporter user is unset (e.g. Discord)')),
                 TextInput::make('reporter_email')->email()->maxLength(120),
             ]),
 
-            Section::make('Versioning & Dates')->columns(3)->collapsed()->schema([
+            Section::make(__('Versioning & Dates'))->columns(3)->collapsed()->schema([
                 TextInput::make('affected_version')->maxLength(50),
                 TextInput::make('target_version')->maxLength(50),
                 DatePicker::make('due_date'),
             ]),
 
-            Section::make('Tags')->schema([
+            Section::make(__('Tags'))->schema([
                 Select::make('tags')->multiple()->relationship('tags', 'name')
                     ->preload()->searchable(),
             ]),
 
-            Section::make('GitHub')->columns(2)->collapsed()->schema([
+            Section::make(__('GitHub'))->columns(2)->collapsed()->schema([
                 TextInput::make('github_issue_number')->numeric()->disabled(),
                 TextInput::make('github_issue_url')->url()->disabled(),
             ]),
@@ -108,7 +110,7 @@ class TaskResource extends Resource
         return $table
             ->defaultSort('last_activity_at', 'desc')
             ->columns([
-                TextColumn::make('display_id')->label('ID')
+                TextColumn::make('display_id')->label(__('ID'))
                     ->getStateUsing(fn (Task $r) => strtoupper($r->project?->slug ?? 'BT').'-'.$r->task_number)
                     ->color('gray')->size('sm')->copyable(),
                 TextColumn::make('type')->badge()
@@ -127,7 +129,7 @@ class TaskResource extends Resource
                 TextColumn::make('created_at')->date()->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('project_id')->label('Project')
+                SelectFilter::make('project_id')->label(__('Project'))
                     ->options(fn () => Project::orderBy('sort_order')->pluck('name', 'id')),
                 SelectFilter::make('status')->options(collect(TaskStatus::cases())
                     ->mapWithKeys(fn ($c) => [$c->value => $c->label()])),
@@ -135,7 +137,7 @@ class TaskResource extends Resource
                     ->mapWithKeys(fn ($c) => [$c->value => $c->label()])),
                 SelectFilter::make('type')->options(collect(TaskType::cases())
                     ->mapWithKeys(fn ($c) => [$c->value => $c->label()])),
-                SelectFilter::make('assignee_id')->label('Assignee')
+                SelectFilter::make('assignee_id')->label(__('Assignee'))
                     ->options(fn () => User::orderBy('name')->pluck('name', 'id')),
             ])
             ->recordActions([

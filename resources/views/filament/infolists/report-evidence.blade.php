@@ -1,6 +1,6 @@
 @php($items = $getRecord()->evidence)
 @if($items->isEmpty())
-    <p class="text-gray-500 text-sm">No screenshots attached.</p>
+    <p class="text-gray-500 text-sm">{{ __('No screenshots attached.') }}</p>
 @else
     <div style="display:flex;flex-wrap:wrap;gap:12px;">
         @foreach($items as $ev)

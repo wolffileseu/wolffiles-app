@@ -29,6 +29,8 @@ use Filament\Tables\Table;
 
 class LuaScriptResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = LuaScript::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-code-bracket';
     protected static string | \UnitEnum | null $navigationGroup = 'Files';
@@ -47,11 +49,11 @@ class LuaScriptResource extends Resource
             TextInput::make('title')->required()->maxLength(255),
             RichEditor::make('description')->columnSpanFull(),
             Select::make('category_id')
-                ->label('Category')
+                ->label(__('Category'))
                 ->options(Category::where('type', 'lua')->pluck('name', 'id'))
                 ->searchable(),
             FileUpload::make('file_path')
-                ->label('LUA File')
+                ->label(__('LUA File'))
                 ->disk('s3')
                 ->directory('lua-scripts')->visibility('public')
                 ->acceptedFileTypes(['.lua', 'text/x-lua', 'application/octet-stream'])
@@ -60,18 +62,18 @@ class LuaScriptResource extends Resource
                 TextInput::make('version')->maxLength(50),
                 TextInput::make('min_lua_version')->maxLength(20),
                 Select::make('status')->options([
-                    'pending' => 'Pending', 'approved' => 'Approved',
-                    'rejected' => 'Rejected',
+                    'pending' => __('Pending'), 'approved' => __('Approved'),
+                    'rejected' => __('Rejected'),
                 ])->default('pending'),
             ]),
             CheckboxList::make('compatible_mods')
                 ->options([
-                    'etpub' => 'ETPub', 'silent' => 'Silent Mod',
-                    'nitmod' => 'N!tmod', 'legacy' => 'ET: Legacy',
-                    'jaymod' => 'Jaymod', 'etjump' => 'ETJump',
+                    'etpub' => __('ETPub'), 'silent' => __('Silent Mod'),
+                    'nitmod' => __('N!tmod'), 'legacy' => __('ET: Legacy'),
+                    'jaymod' => __('Jaymod'), 'etjump' => __('ETJump'),
                 ]),
             RichEditor::make('installation_guide')
-                ->label('Installation Guide')
+                ->label(__('Installation Guide'))
                 ->columnSpanFull(),
             Toggle::make('is_featured'),
             Textarea::make('rejection_reason')->visible(fn (Get $get) => $get('status') === 'rejected'),
@@ -88,8 +90,8 @@ class LuaScriptResource extends Resource
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'approved' => 'success', 'pending' => 'warning', 'rejected' => 'danger', default => 'gray',
                 }),
-                TextColumn::make('download_count')->label('Downloads')->sortable(),
-                TextColumn::make('user.name')->label('Author'),
+                TextColumn::make('download_count')->label(__('Downloads'))->sortable(),
+                TextColumn::make('user.name')->label(__('Author')),
                 TextColumn::make('created_at')->dateTime('d.m.Y'),
             ])
             ->defaultSort('created_at', 'desc')

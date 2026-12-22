@@ -21,10 +21,10 @@ class EditFile extends EditRecord
     {
         return [
             Actions\Action::make('replaceFile')
-                ->label('Datei austauschen')
+                ->label(__('Datei austauschen'))
                 ->icon('heroicon-o-arrow-path')
                 ->color('warning')
-                ->url(fn () => route('admin.file-replace.show', $this->getRecord()))
+                ->url(fn () => \App\Support\AdminUrl::website(route('admin.file-replace.show', $this->getRecord(), absolute: false)))
                 ->visible(fn () => auth()->user()?->can('update', $this->getRecord())),
             DeleteAction::make(),
         ];

@@ -17,6 +17,8 @@ use Filament\Tables\Table;
 
 class CategoriesRelationManager extends RelationManager
 {
+    use \App\Filament\Concerns\TranslatesRelationManagerTitle;
+
     protected static string $relationship = 'categories';
     protected static ?string $recordTitleAttribute = 'name';
 

@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 
 class PlayerMerge extends Page
 {
+    use \App\Filament\Concerns\TranslatesPageLabels;
+
     use HasPageShield;
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-users';
@@ -119,16 +121,16 @@ class PlayerMerge extends Page
         $keep = (int) $this->manualKeepId;
         $merge = (int) $this->manualMergeId;
         if ($keep <= 0 || $merge <= 0) {
-            Notification::make()->warning()->title('IDs fehlen')->body('Bitte beide IDs angeben.')->send();
+            Notification::make()->warning()->title(__('IDs fehlen'))->body(__('Bitte beide IDs angeben.'))->send();
             return false;
         }
         if ($keep === $merge) {
-            Notification::make()->warning()->title('Gleiche ID')->body('Keep und Merge dürfen nicht identisch sein.')->send();
+            Notification::make()->warning()->title(__('Gleiche ID'))->body(__('Keep und Merge dürfen nicht identisch sein.'))->send();
             return false;
         }
         foreach ([$keep, $merge] as $id) {
             if (!DB::table('tracker_players')->where('id', $id)->exists()) {
-                Notification::make()->danger()->title('Unbekannte ID')->body("Spieler #$id existiert nicht.")->send();
+                Notification::make()->danger()->title(__('Unbekannte ID'))->body("Spieler #$id existiert nicht.")->send();
                 return false;
             }
         }
@@ -139,7 +141,7 @@ class PlayerMerge extends Page
     {
         $r = (new PlayerMergeService())->merge($keepId, $mergeId, true);
         if (!$r['ok']) {
-            Notification::make()->danger()->title('Vorschau fehlgeschlagen')->body($r['error'])->send();
+            Notification::make()->danger()->title(__('Vorschau fehlgeschlagen'))->body($r['error'])->send();
             return;
         }
         $lines = array_map(fn($a) => "{$a['table']}: {$a['action']} ({$a['rows']})", $r['actions']);
@@ -153,11 +155,11 @@ class PlayerMerge extends Page
 
         $r = (new PlayerMergeService())->merge($keepId, $mergeId, false);
         if (!$r['ok']) {
-            Notification::make()->danger()->title('Merge fehlgeschlagen')->body($r['error'])->send();
+            Notification::make()->danger()->title(__('Merge fehlgeschlagen'))->body($r['error'])->send();
             return;
         }
         Cache::forget('player_merge:suspects');
-        Notification::make()->success()->title('Zusammengeführt')->body("Spieler $mergeId → $keepId. Backup gespeichert.")->send();
+        Notification::make()->success()->title(__('Zusammengeführt'))->body("Spieler $mergeId → $keepId. Backup gespeichert.")->send();
     }
 
     private function backupPair(int $keepId, int $mergeId): void

@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\DB;
 
 class ManagersRelationManager extends RelationManager
 {
+    use \App\Filament\Concerns\TranslatesRelationManagerTitle;
+
     protected static string $relationship = 'managers';
     protected static ?string $title = 'Managers';
     protected static ?string $recordTitleAttribute = 'role';
@@ -26,18 +28,18 @@ class ManagersRelationManager extends RelationManager
     {
         return $schema->components([
             Select::make('user_id')
-                ->label('User')
+                ->label(__('User'))
                 ->relationship('user', 'name')
                 ->searchable()
                 ->required(),
             Select::make('role')
                 ->options([
-                    'leader' => 'Leader',
-                    'owner'  => 'Owner',
-                    'editor' => 'Editor',
+                    'leader' => __('Leader'),
+                    'owner'  => __('Owner'),
+                    'editor' => __('Editor'),
                 ])
                 ->required()
-                ->helperText('Note: setting role=owner here does NOT auto-demote the current owner. Use the Transfer action instead.'),
+                ->helperText(__('Note: setting role=owner here does NOT auto-demote the current owner. Use the Transfer action instead.')),
         ]);
     }
 
@@ -45,8 +47,8 @@ class ManagersRelationManager extends RelationManager
     {
         return $table
             ->columns([
-                TextColumn::make('user.name')->label('User')->searchable(),
-                TextColumn::make('user.email')->label('Email')->searchable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('user.name')->label(__('User'))->searchable(),
+                TextColumn::make('user.email')->label(__('Email'))->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('role')->badge()->color(fn ($state) => match($state) {
                     'leader' => 'warning',
                     'owner'  => 'success',
@@ -61,11 +63,11 @@ class ManagersRelationManager extends RelationManager
             ->recordActions([
                 EditAction::make(),
                 Action::make('transfer')
-                    ->label('Transfer Ownership')
+                    ->label(__('Transfer Ownership'))
                     ->icon('heroicon-o-arrow-path-rounded-square')
                     ->color('warning')
                     ->requiresConfirmation()
-                    ->modalDescription('This will make this manager the new Owner, and demote the current owner to Editor.')
+                    ->modalDescription(__('This will make this manager the new Owner, and demote the current owner to Editor.'))
                     ->visible(fn (ClanManager $record) => $record->role !== 'owner')
                     ->action(function (ClanManager $record) {
                         DB::transaction(function () use ($record) {
@@ -75,13 +77,13 @@ class ManagersRelationManager extends RelationManager
                             }
                             $record->update(['role' => 'owner']);
                         });
-                        Notification::make()->title('Ownership transferred')
+                        Notification::make()->title(__('Ownership transferred'))
                             ->body($record->user->name . ' is now the Owner.')
                             ->success()->send();
                     }),
                 DeleteAction::make()
                     ->visible(fn (ClanManager $record) => $record->role !== 'owner')
-                    ->modalDescription('Cannot delete the owner. Transfer ownership first.'),
+                    ->modalDescription(__('Cannot delete the owner. Transfer ownership first.')),
             ]);
     }
 }

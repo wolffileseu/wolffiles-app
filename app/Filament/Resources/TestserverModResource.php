@@ -30,6 +30,8 @@ use Illuminate\Support\Facades\Http;
 
 class TestserverModResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = TestserverMod::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-puzzle-piece';
     protected static string | \UnitEnum | null $navigationGroup = 'Server Hosting';
@@ -39,22 +41,22 @@ class TestserverModResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Identifikation')
+            Section::make(__('Identifikation'))
                 ->columns(2)
                 ->schema([
                     TextInput::make('slug')
                         ->required()
                         ->maxLength(32)
                         ->unique(ignoreRecord: true)
-                        ->helperText('Eindeutiger Identifier (z.B. nitmod, etpub). Wird intern verwendet.'),
+                        ->helperText(__('Eindeutiger Identifier (z.B. nitmod, etpub). Wird intern verwendet.')),
                     TextInput::make('display_name')
                         ->required()
                         ->maxLength(64)
-                        ->helperText('Wird im Public-Dropdown angezeigt'),
+                        ->helperText(__('Wird im Public-Dropdown angezeigt')),
                     TextInput::make('fs_game_dir')
                         ->required()
                         ->maxLength(32)
-                        ->helperText('Container-Ordner (fs_game Wert): legacy, nitmod, etpub, ...'),
+                        ->helperText(__('Container-Ordner (fs_game Wert): legacy, nitmod, etpub, ...')),
                     TextInput::make('default_config_file')
                         ->required()
                         ->default('etl_server.cfg')
@@ -64,55 +66,55 @@ class TestserverModResource extends Resource
                         ->columnSpanFull(),
                 ]),
 
-            Section::make('FastDL-Anbindung')
-                ->description('null/leer = Mod ist bereits im Container (z.B. legacy, etmain)')
+            Section::make(__('FastDL-Anbindung'))
+                ->description(__('null/leer = Mod ist bereits im Container (z.B. legacy, etmain)'))
                 ->columns(1)
                 ->schema([
                     TextInput::make('fastdl_archive_path')
-                        ->label('FastDL Archive Pfad')
-                        ->placeholder('mods/nitmod.zip')
-                        ->helperText('Relativ zu https://dl.wolffiles.eu/et/ – leer wenn schon im Container'),
+                        ->label(__('FastDL Archive Pfad'))
+                        ->placeholder(__('mods/nitmod.zip'))
+                        ->helperText(__('Relativ zu https://dl.wolffiles.eu/et/ – leer wenn schon im Container')),
                     TextInput::make('fastdl_archive_sha256')
-                        ->label('SHA256 Hash (optional)')
+                        ->label(__('SHA256 Hash (optional)'))
                         ->maxLength(64)
-                        ->helperText('Wenn gesetzt: Integrity-Check vor Extract'),
+                        ->helperText(__('Wenn gesetzt: Integrity-Check vor Extract')),
                 ]),
 
-            Section::make('Sichtbarkeit & Sortierung')
+            Section::make(__('Sichtbarkeit & Sortierung'))
                 ->columns(3)
                 ->schema([
                     Toggle::make('enabled')
-                        ->label('Aktiviert')
+                        ->label(__('Aktiviert'))
                         ->default(true),
                     Toggle::make('show_on_public')
-                        ->label('Public sichtbar')
+                        ->label(__('Public sichtbar'))
                         ->default(true)
-                        ->helperText('Im /testserver/launch Dropdown anzeigen?'),
+                        ->helperText(__('Im /testserver/launch Dropdown anzeigen?')),
                     TextInput::make('sort_order')
                         ->numeric()
                         ->default(0)
-                        ->helperText('Niedriger = weiter oben'),
+                        ->helperText(__('Niedriger = weiter oben')),
                 ]),
 
-            Section::make('Egg-Kompatibilität')
+            Section::make(__('Egg-Kompatibilität'))
                 ->schema([
                     CheckboxList::make('compatible_egg_ids')
-                        ->label('Kompatibel mit Eggs')
+                        ->label(__('Kompatibel mit Eggs'))
                         ->options([
-                            17 => 'ET: Legacy (Wolffiles)',
-                            18 => 'ET 2.60b Classic',
-                            19 => 'RtCW Multiplayer',
+                            17 => __('ET: Legacy (Wolffiles)'),
+                            18 => __('ET 2.60b Classic'),
+                            19 => __('RtCW Multiplayer'),
                         ])
                         ->columns(3)
-                        ->helperText('Leer = alle Eggs erlaubt'),
+                        ->helperText(__('Leer = alle Eggs erlaubt')),
                 ])
                 ->collapsed(),
 
-            Section::make('Notizen')
+            Section::make(__('Notizen'))
                 ->schema([
                     Textarea::make('notes')
                         ->rows(3)
-                        ->helperText('Interne Hinweise, z.B. spezielle Configs nötig'),
+                        ->helperText(__('Interne Hinweise, z.B. spezielle Configs nötig')),
                 ])
                 ->collapsed(),
         ]);
@@ -135,19 +137,19 @@ class TestserverModResource extends Resource
                     ->size('sm')
                     ->copyable(),
                 TextColumn::make('fs_game_dir')
-                    ->label('fs_game')
+                    ->label(__('fs_game'))
                     ->badge()
                     ->color('info'),
                 TextColumn::make('fastdl_archive_path')
-                    ->label('FastDL')
-                    ->placeholder('— im Container —')
+                    ->label(__('FastDL'))
+                    ->placeholder(__('— im Container —'))
                     ->fontFamily('mono')
                     ->size('sm'),
                 ToggleColumn::make('enabled'),
                 ToggleColumn::make('show_on_public')
-                    ->label('Public'),
+                    ->label(__('Public')),
                 TextColumn::make('compatible_egg_ids')
-                    ->label('Eggs')
+                    ->label(__('Eggs'))
                     ->formatStateUsing(fn ($state) => is_array($state) ? implode(', ', $state) : '—')
                     ->size('sm')
                     ->toggleable(),
@@ -159,11 +161,11 @@ class TestserverModResource extends Resource
             ->defaultPaginationPageOption(25)
             ->filters([
                 TernaryFilter::make('enabled'),
-                TernaryFilter::make('show_on_public')->label('Public'),
+                TernaryFilter::make('show_on_public')->label(__('Public')),
             ])
             ->recordActions([
                 Action::make('testFastdl')
-                    ->label('Test FastDL')
+                    ->label(__('Test FastDL'))
                     ->icon('heroicon-o-cloud-arrow-down')
                     ->color('info')
                     ->visible(fn (TestserverMod $r) => !empty($r->fastdl_archive_path))
@@ -175,20 +177,20 @@ class TestserverModResource extends Resource
                                 $size = $response->header('Content-Length');
                                 $sizeMb = $size ? round($size / 1024 / 1024, 1) . ' MB' : 'unbekannt';
                                 Notification::make()
-                                    ->title('✅ FastDL erreichbar')
+                                    ->title(__('✅ FastDL erreichbar'))
                                     ->body("HTTP {$response->status()} · Size: {$sizeMb}")
                                     ->success()
                                     ->send();
                             } else {
                                 Notification::make()
-                                    ->title('⚠ FastDL Problem')
+                                    ->title(__('⚠ FastDL Problem'))
                                     ->body("HTTP {$response->status()} · URL: {$url}")
                                     ->warning()
                                     ->send();
                             }
                         } catch (Throwable $e) {
                             Notification::make()
-                                ->title('❌ FastDL nicht erreichbar')
+                                ->title(__('❌ FastDL nicht erreichbar'))
                                 ->body($e->getMessage())
                                 ->danger()
                                 ->send();

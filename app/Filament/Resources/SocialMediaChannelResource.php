@@ -35,6 +35,8 @@ use Filament\Tables\Table;
 
 class SocialMediaChannelResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = SocialMediaChannel::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-megaphone';
     protected static ?string $navigationLabel = 'Social Media Broadcast';
@@ -46,18 +48,18 @@ class SocialMediaChannelResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Channel Configuration')
-                ->description('Configure a social media channel for automatic notifications.')
+            Section::make(__('Channel Configuration'))
+                ->description(__('Configure a social media channel for automatic notifications.'))
                 ->schema([
                     Grid::make(2)->schema([
                         TextInput::make('name')
-                            ->label('Channel Name')
+                            ->label(__('Channel Name'))
                             ->required()
-                            ->placeholder('e.g. Discord #announcements, Reddit r/enemyterritory')
+                            ->placeholder(__('e.g. Discord #announcements, Reddit r/enemyterritory'))
                             ->maxLength(255),
 
                         Select::make('provider')
-                            ->label('Platform')
+                            ->label(__('Platform'))
                             ->options(SocialMediaChannel::PROVIDERS)
                             ->required()
                             ->live()
@@ -65,55 +67,55 @@ class SocialMediaChannelResource extends Resource
                     ]),
 
                     Toggle::make('is_active')
-                        ->label('Active')
+                        ->label(__('Active'))
                         ->default(true)
-                        ->helperText('Disable to temporarily stop posting to this channel.'),
+                        ->helperText(__('Disable to temporarily stop posting to this channel.')),
 
                     CheckboxList::make('enabled_events')
-                        ->label('Enabled Events')
+                        ->label(__('Enabled Events'))
                         ->options(SocialMediaChannel::EVENTS)
                         ->columns(3)
                         ->required()
-                        ->helperText('Select which events should be posted to this channel.'),
+                        ->helperText(__('Select which events should be posted to this channel.')),
 
                     TextInput::make('sort_order')
                         ->numeric()
                         ->default(0)
-                        ->helperText('Lower numbers are processed first.'),
+                        ->helperText(__('Lower numbers are processed first.')),
                 ]),
 
             // Dynamic provider config section
-            Section::make('Provider Settings')
-                ->description('API credentials and settings for the selected platform.')
+            Section::make(__('Provider Settings'))
+                ->description(__('API credentials and settings for the selected platform.'))
                 ->schema(fn (Get $get) => static::getProviderConfigSchema($get('provider')))
                 ->visible(fn (Get $get) => !empty($get('provider'))),
 
             // Custom message templates
-            Section::make('Custom Message Templates')
-                ->description('Optional: Customize the message format. Use {title}, {description}, {url}, {category}, {uploader}, {author}, {amount}, {donor} as placeholders.')
+            Section::make(__('Custom Message Templates'))
+                ->description(__('Optional: Customize the message format. Use {title}, {description}, {url}, {category}, {uploader}, {author}, {amount}, {donor} as placeholders.'))
                 ->collapsible()
                 ->collapsed()
                 ->schema([
                     Textarea::make('message_template_file')
-                        ->label('File Approved Template')
+                        ->label(__('File Approved Template'))
                         ->rows(3)
-                        ->placeholder('📁 New file: {title} — Category: {category} — {url}')
-                        ->helperText('Placeholders: {title}, {description}, {url}, {category}, {file_size}, {uploader}'),
+                        ->placeholder(__('📁 New file: {title} — Category: {category} — {url}'))
+                        ->helperText(__('Placeholders: {title}, {description}, {url}, {category}, {file_size}, {uploader}')),
 
                     Textarea::make('message_template_donation')
-                        ->label('Donation Template')
+                        ->label(__('Donation Template'))
                         ->rows(3)
-                        ->placeholder('💝 Thank you {donor} for €{amount}!')
-                        ->helperText('Placeholders: {amount}, {donor}, {message}'),
+                        ->placeholder(__('💝 Thank you {donor} for €{amount}!'))
+                        ->helperText(__('Placeholders: {amount}, {donor}, {message}')),
 
                     Textarea::make('message_template_motw')
-                            ->label('Map of the Week Template')
+                            ->label(__('Map of the Week Template'))
                             ->rows(3),
                         Textarea::make('message_template_news')
-                        ->label('Map of the Week Template')
+                        ->label(__('Map of the Week Template'))
                         ->rows(3)
-                        ->placeholder('🏆 Map of the Week: {title} by {author}')
-                        ->helperText('Placeholders: {title}, {description}, {url}, {author}, {download_count}, {rating}'),
+                        ->placeholder(__('🏆 Map of the Week: {title} by {author}'))
+                        ->helperText(__('Placeholders: {title}, {description}, {url}, {author}, {download_count}, {rating}')),
                 ]),
         ]);
     }
@@ -138,11 +140,11 @@ class SocialMediaChannelResource extends Resource
                     }),
 
                 IconColumn::make('is_active')
-                    ->label('Active')
+                    ->label(__('Active'))
                     ->boolean(),
 
                 TextColumn::make('enabled_events')
-                    ->label('Events')
+                    ->label(__('Events'))
                     ->formatStateUsing(function ($state) {
                         if (is_array($state)) {
                             return collect($state)->map(fn ($e) => SocialMediaChannel::EVENTS[$e] ?? $e)->implode(', ');
@@ -153,12 +155,12 @@ class SocialMediaChannelResource extends Resource
                     ->limit(50),
 
                 TextColumn::make('last_posted_at')
-                    ->label('Last Posted')
+                    ->label(__('Last Posted'))
                     ->since()
-                    ->placeholder('Never'),
+                    ->placeholder(__('Never')),
 
                 TextColumn::make('last_error')
-                    ->label('Status')
+                    ->label(__('Status'))
                     ->formatStateUsing(fn (?string $state) => $state ? '❌ Error' : '✅ OK')
                     ->tooltip(fn (?string $state) => $state)
                     ->color(fn (?string $state) => $state ? 'danger' : 'success'),
@@ -169,16 +171,16 @@ class SocialMediaChannelResource extends Resource
                 SelectFilter::make('provider')
                     ->options(SocialMediaChannel::PROVIDERS),
                 TernaryFilter::make('is_active')
-                    ->label('Active'),
+                    ->label(__('Active')),
             ])
             ->recordActions([
                 Action::make('test')
-                    ->label('Test')
+                    ->label(__('Test'))
                     ->icon('heroicon-o-paper-airplane')
                     ->color('info')
                     ->requiresConfirmation()
-                    ->modalHeading('Test Connection')
-                    ->modalDescription('This will send a test message to the channel.')
+                    ->modalHeading(__('Test Connection'))
+                    ->modalDescription(__('This will send a test message to the channel.'))
                     ->action(function (SocialMediaChannel $record) {
                         $service = app(SocialMediaService::class);
                         $result = $service->testChannel($record);
@@ -186,13 +188,13 @@ class SocialMediaChannelResource extends Resource
                         if ($result['success']) {
                             Notification::make()
                                 ->success()
-                                ->title('Connection Successful')
+                                ->title(__('Connection Successful'))
                                 ->body($result['message'])
                                 ->send();
                         } else {
                             Notification::make()
                                 ->danger()
-                                ->title('Connection Failed')
+                                ->title(__('Connection Failed'))
                                 ->body($result['message'])
                                 ->send();
                         }

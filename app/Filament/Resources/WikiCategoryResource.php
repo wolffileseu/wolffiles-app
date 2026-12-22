@@ -24,6 +24,8 @@ use Filament\Tables\Table;
 
 class WikiCategoryResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = WikiCategory::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-folder';
     protected static string | \UnitEnum | null $navigationGroup = 'Wiki & Tutorials';
@@ -40,7 +42,7 @@ class WikiCategoryResource extends Resource
             TextInput::make('name')->required()->maxLength(255),
             TextInput::make('slug')->unique(ignoreRecord: true),
             Textarea::make('description')->rows(2),
-            TextInput::make('icon')->hint('Heroicon name, e.g. heroicon-o-book-open'),
+            TextInput::make('icon')->hint(__('Heroicon name, e.g. heroicon-o-book-open')),
             TextInput::make('sort_order')->numeric()->default(0),
             Toggle::make('is_active')->default(true),
             KeyValue::make('name_translations'),
@@ -53,7 +55,7 @@ class WikiCategoryResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('slug'),
-                TextColumn::make('articles_count')->counts('articles')->label('Articles'),
+                TextColumn::make('articles_count')->counts('articles')->label(__('Articles')),
                 TextColumn::make('sort_order')->sortable(),
                 IconColumn::make('is_active')->boolean(),
             ])

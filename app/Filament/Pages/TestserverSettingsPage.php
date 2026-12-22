@@ -18,6 +18,8 @@ use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 
 class TestserverSettingsPage extends Page implements HasForms
 {
+    use \App\Filament\Concerns\TranslatesPageLabels;
+
     use HasPageShield;
 
     use InteractsWithForms;
@@ -42,39 +44,39 @@ class TestserverSettingsPage extends Page implements HasForms
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('🎮 Feature Toggles')
-                    ->description('Hauptschalter für das Testserver-System')
+                Section::make(__('🎮 Feature Toggles'))
+                    ->description(__('Hauptschalter für das Testserver-System'))
                     ->columns(3)
                     ->schema([
                         Toggle::make('feature_enabled')
-                            ->label('System aktiviert')
-                            ->helperText('Kill-Switch: wenn aus, ist /testserver/launch komplett deaktiviert.')
+                            ->label(__('System aktiviert'))
+                            ->helperText(__('Kill-Switch: wenn aus, ist /testserver/launch komplett deaktiviert.'))
                             ->onColor('success')
                             ->offColor('danger'),
                         Toggle::make('public_visible')
-                            ->label('Sidebar-Button auf Map-Pages')
-                            ->helperText('"Map testen"-Button anzeigen?'),
+                            ->label(__('Sidebar-Button auf Map-Pages'))
+                            ->helperText(__('"Map testen"-Button anzeigen?')),
                         Toggle::make('require_login')
-                            ->label('Login erforderlich')
-                            ->helperText('Nur eingeloggte User dürfen testen (für später).'),
+                            ->label(__('Login erforderlich'))
+                            ->helperText(__('Nur eingeloggte User dürfen testen (für später).')),
                     ]),
 
-                Section::make('☁️ Cloudflare Turnstile (Captcha)')
-                    ->description('Schutz vor Bots beim Reservieren. Vorbereitet, default deaktiviert.')
+                Section::make(__('☁️ Cloudflare Turnstile (Captcha)'))
+                    ->description(__('Schutz vor Bots beim Reservieren. Vorbereitet, default deaktiviert.'))
                     ->columns(1)
                     ->schema([
                         Toggle::make('turnstile_enabled')
-                            ->label('Turnstile aktivieren')
+                            ->label(__('Turnstile aktivieren'))
                             ->live()
-                            ->helperText('Bei aktiviert wird vor jedem Reservieren ein unsichtbares Captcha geprüft.'),
+                            ->helperText(__('Bei aktiviert wird vor jedem Reservieren ein unsichtbares Captcha geprüft.')),
                         TextInput::make('turnstile_site_key')
-                            ->label('Turnstile Site Key')
+                            ->label(__('Turnstile Site Key'))
                             ->password()
                             ->revealable()
                             ->maxLength(128)
                             ->visible(fn (Get $get) => $get('turnstile_enabled')),
                         TextInput::make('turnstile_secret_key')
-                            ->label('Turnstile Secret Key')
+                            ->label(__('Turnstile Secret Key'))
                             ->password()
                             ->revealable()
                             ->maxLength(128)
@@ -83,26 +85,26 @@ class TestserverSettingsPage extends Page implements HasForms
                     ->collapsible()
                     ->collapsed(fn ($get) => !$get('turnstile_enabled')),
 
-                Section::make('🛡️ Rate Limiting')
-                    ->description('Begrenzungen pro IP. Vorbereitet, default deaktiviert (jeder darf unbegrenzt).')
+                Section::make(__('🛡️ Rate Limiting'))
+                    ->description(__('Begrenzungen pro IP. Vorbereitet, default deaktiviert (jeder darf unbegrenzt).'))
                     ->columns(1)
                     ->schema([
                         Toggle::make('rate_limit_enabled')
-                            ->label('Rate-Limiting aktivieren')
+                            ->label(__('Rate-Limiting aktivieren'))
                             ->live()
-                            ->helperText('Wenn aus: keine Limits, jede IP darf beliebig oft testen.'),
+                            ->helperText(__('Wenn aus: keine Limits, jede IP darf beliebig oft testen.')),
 
-                        Section::make('Anonyme Nutzer (nicht eingeloggt)')
+                        Section::make(__('Anonyme Nutzer (nicht eingeloggt)'))
                             ->columns(2)
                             ->schema([
                                 TextInput::make('anon_max_per_hour')
-                                    ->label('Max pro Stunde')
+                                    ->label(__('Max pro Stunde'))
                                     ->numeric()
                                     ->minValue(1)
                                     ->maxValue(100)
                                     ->required(),
                                 TextInput::make('anon_max_per_day')
-                                    ->label('Max pro Tag')
+                                    ->label(__('Max pro Tag'))
                                     ->numeric()
                                     ->minValue(1)
                                     ->maxValue(500)
@@ -111,17 +113,17 @@ class TestserverSettingsPage extends Page implements HasForms
                             ->visible(fn ($get) => $get('rate_limit_enabled'))
                             ->compact(),
 
-                        Section::make('Eingeloggte Nutzer')
+                        Section::make(__('Eingeloggte Nutzer'))
                             ->columns(2)
                             ->schema([
                                 TextInput::make('user_max_per_hour')
-                                    ->label('Max pro Stunde')
+                                    ->label(__('Max pro Stunde'))
                                     ->numeric()
                                     ->minValue(1)
                                     ->maxValue(100)
                                     ->required(),
                                 TextInput::make('user_max_per_day')
-                                    ->label('Max pro Tag')
+                                    ->label(__('Max pro Tag'))
                                     ->numeric()
                                     ->minValue(1)
                                     ->maxValue(500)
@@ -131,7 +133,7 @@ class TestserverSettingsPage extends Page implements HasForms
                             ->compact(),
 
                         TextInput::make('cooldown_minutes')
-                            ->label('Cooldown zwischen Sessions')
+                            ->label(__('Cooldown zwischen Sessions'))
                             ->numeric()
                             ->minValue(0)
                             ->maxValue(120)
@@ -142,29 +144,29 @@ class TestserverSettingsPage extends Page implements HasForms
                     ->collapsible()
                     ->collapsed(fn ($get) => !$get('rate_limit_enabled')),
 
-                Section::make('⏱️ Session-Dauer')
+                Section::make(__('⏱️ Session-Dauer'))
                     ->columns(1)
                     ->schema([
                         TextInput::make('default_session_minutes')
-                            ->label('Standard Session-Dauer')
+                            ->label(__('Standard Session-Dauer'))
                             ->numeric()
                             ->minValue(1)
                             ->maxValue(120)
                             ->suffix('Minuten')
                             ->required()
-                            ->helperText('Wird pro Server überschrieben durch das `max_session_minutes` Feld in Testservers.'),
+                            ->helperText(__('Wird pro Server überschrieben durch das `max_session_minutes` Feld in Testservers.')),
                     ]),
 
-                Section::make('📝 Public-Texte')
-                    ->description('Texte auf der /testserver/launch Seite')
+                Section::make(__('📝 Public-Texte'))
+                    ->description(__('Texte auf der /testserver/launch Seite'))
                     ->columns(1)
                     ->schema([
                         Textarea::make('public_intro_text')
-                            ->label('Intro-Text (oben auf der Page)')
+                            ->label(__('Intro-Text (oben auf der Page)'))
                             ->rows(3)
                             ->maxLength(500),
                         Textarea::make('public_rules_text')
-                            ->label('Regeln/Hinweise')
+                            ->label(__('Regeln/Hinweise'))
                             ->rows(3)
                             ->maxLength(500),
                     ])
@@ -180,7 +182,7 @@ class TestserverSettingsPage extends Page implements HasForms
         $settings->update($data);
 
         Notification::make()
-            ->title('Einstellungen gespeichert')
+            ->title(__('Einstellungen gespeichert'))
             ->success()
             ->send();
     }
@@ -206,7 +208,7 @@ class TestserverSettingsPage extends Page implements HasForms
         $this->form->fill($settings->fresh()->toArray());
 
         Notification::make()
-            ->title('Auf Standardwerte zurückgesetzt')
+            ->title(__('Auf Standardwerte zurückgesetzt'))
             ->success()
             ->send();
     }
@@ -215,16 +217,16 @@ class TestserverSettingsPage extends Page implements HasForms
     {
         return [
             Action::make('save')
-                ->label('Speichern')
+                ->label(__('Speichern'))
                 ->color('primary')
                 ->icon('heroicon-o-check')
                 ->action('save'),
             Action::make('reset')
-                ->label('Defaults wiederherstellen')
+                ->label(__('Defaults wiederherstellen'))
                 ->color('gray')
                 ->icon('heroicon-o-arrow-uturn-left')
                 ->requiresConfirmation()
-                ->modalHeading('Wirklich alle Einstellungen auf Defaults zurücksetzen?')
+                ->modalHeading(__('Wirklich alle Einstellungen auf Defaults zurücksetzen?'))
                 ->action('resetToDefaults'),
         ];
     }

@@ -403,7 +403,7 @@ class TelegramBotService
             $buttons[] = [
                 ['text' => "✅ Approve #{$file->id}", 'callback_data' => "approve_{$file->id}"],
                 ['text' => "❌ Reject #{$file->id}", 'callback_data' => "reject_{$file->id}"],
-                ['text' => '👁️ View', 'url' => url("/admin/files/{$file->id}/edit")],
+                ['text' => '👁️ View', 'url' => \App\Support\AdminUrl::to("files/{$file->id}/edit")],
             ];
         }
 

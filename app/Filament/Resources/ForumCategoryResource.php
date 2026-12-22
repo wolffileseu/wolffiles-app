@@ -30,6 +30,8 @@ use Illuminate\Support\Str;
 
 class ForumCategoryResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = ForumCategory::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-chat-bubble-left-right';
     protected static string | \UnitEnum | null $navigationGroup = 'Forum';
@@ -46,16 +48,16 @@ class ForumCategoryResource extends Resource
         );
 
         return $schema->components([
-            Section::make('Kategorie')->schema([
+            Section::make(__('Kategorie'))->schema([
                 Select::make('parent_id')
-                    ->label('Übergeordnete Kategorie')
+                    ->label(__('Übergeordnete Kategorie'))
                     ->options(ForumCategory::root()->pluck('name', 'id'))
                     ->nullable()
-                    ->placeholder('Keine (= Hauptkategorie)')
-                    ->helperText('Leer lassen für eine Hauptkategorie.'),
+                    ->placeholder(__('Keine (= Hauptkategorie)'))
+                    ->helperText(__('Leer lassen für eine Hauptkategorie.')),
 
                 TextInput::make('name')
-                    ->label('Name (Standard/EN)')
+                    ->label(__('Name (Standard/EN)'))
                     ->required()
                     ->maxLength(255)
                     ->live(onBlur: true)
@@ -67,12 +69,12 @@ class ForumCategoryResource extends Resource
                     ->unique(ignoreRecord: true),
 
                 Textarea::make('description')
-                    ->label('Beschreibung (Standard/EN)')
+                    ->label(__('Beschreibung (Standard/EN)'))
                     ->rows(2)
                     ->maxLength(500),
             ])->columns(2),
 
-            Section::make('Übersetzungen')->schema(
+            Section::make(__('Übersetzungen'))->schema(
                 collect($locales)->flatMap(function ($locale) {
                     return [
                         TextInput::make("name_translations.{$locale}")
@@ -85,34 +87,34 @@ class ForumCategoryResource extends Resource
                 })->toArray()
             )->columns(2)->collapsible(),
 
-            Section::make('Darstellung')->schema([
+            Section::make(__('Darstellung'))->schema([
                 TextInput::make('icon')
-                    ->label('Font Awesome Icon')
-                    ->placeholder('fas fa-gamepad')
-                    ->helperText('z.B. fas fa-map, fas fa-server, fas fa-robot'),
+                    ->label(__('Font Awesome Icon'))
+                    ->placeholder(__('fas fa-gamepad'))
+                    ->helperText(__('z.B. fas fa-map, fas fa-server, fas fa-robot')),
 
                 FileUpload::make('icon_image')
-                    ->label('Eigenes Icon (Bild)')
+                    ->label(__('Eigenes Icon (Bild)'))
                     
                     ->disk('s3')
                     ->directory('forum/icons')->visibility('public')
                     ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/gif', 'image/webp'])
                     ->maxSize(512)
                     ->imagePreviewHeight('80')
-                    ->helperText('Max 512KB. JPG, PNG, GIF, WebP. Wird bevorzugt wenn gesetzt.'),
+                    ->helperText(__('Max 512KB. JPG, PNG, GIF, WebP. Wird bevorzugt wenn gesetzt.')),
 
                 ColorPicker::make('color')
-                    ->label('Farbe')
+                    ->label(__('Farbe'))
                     ->default('#3B82F6'),
 
                 TextInput::make('sort_order')
-                    ->label('Sortierung')
+                    ->label(__('Sortierung'))
                     ->numeric()
                     ->default(0)
-                    ->helperText('Niedrigere Zahl = weiter oben'),
+                    ->helperText(__('Niedrigere Zahl = weiter oben')),
 
                 Toggle::make('is_locked')
-                    ->label('Gesperrt (keine neuen Threads)')
+                    ->label(__('Gesperrt (keine neuen Threads)'))
                     ->default(false),
             ])->columns(2),
         ]);
@@ -129,31 +131,31 @@ class ForumCategoryResource extends Resource
                     ->sortable()
                     ->width('60px'),
                 ColorColumn::make('color')
-                    ->label('Farbe')
+                    ->label(__('Farbe'))
                     ->width('60px'),
                 ImageColumn::make('icon_image')
-                    ->label('Icon')
+                    ->label(__('Icon'))
                     ->disk('s3')
                     ->circular()
                     ->width(32)
                     ->height(32)
                     ->defaultImageUrl(fn (ForumCategory $record) => null),
                 TextColumn::make('name')
-                    ->label('Name')
+                    ->label(__('Name'))
                     ->searchable()
                     ->sortable()
                     ->description(fn (ForumCategory $record) => $record->description),
                 TextColumn::make('parent.name')
-                    ->label('Übergeordnet')
-                    ->placeholder('— Hauptkategorie —')
+                    ->label(__('Übergeordnet'))
+                    ->placeholder(__('— Hauptkategorie —'))
                     ->badge()
                     ->color('gray'),
                 TextColumn::make('threads_count')
-                    ->label('Threads')
+                    ->label(__('Threads'))
                     ->counts('threads')
                     ->sortable(),
                 IconColumn::make('is_locked')
-                    ->label('Gesperrt')
+                    ->label(__('Gesperrt'))
                     ->boolean()
                     ->trueIcon('heroicon-o-lock-closed')
                     ->falseIcon('heroicon-o-lock-open')

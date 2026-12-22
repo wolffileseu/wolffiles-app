@@ -26,6 +26,8 @@ use Filament\Tables\Table;
 
 class DonationResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = Donation::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-heart';
     protected static string | \UnitEnum | null $navigationGroup = 'Donations';
@@ -36,10 +38,10 @@ class DonationResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Donation Details')
+            Section::make(__('Donation Details'))
                 ->schema([
                     Select::make('user_id')
-                        ->label('User (optional)')
+                        ->label(__('User (optional)'))
                         ->relationship('user', 'name')
                         ->searchable()
                         ->nullable(),
@@ -51,19 +53,19 @@ class DonationResource extends Resource
                         ->prefix('€')
                         ->step(0.01),
                     Select::make('currency')
-                        ->options(['EUR' => 'EUR', 'USD' => 'USD', 'GBP' => 'GBP'])
+                        ->options(['EUR' => __('EUR'), 'USD' => __('USD'), 'GBP' => __('GBP')])
                         ->default('EUR'),
                     Select::make('source')
-                        ->options(['paypal' => 'PayPal', 'stripe' => 'Stripe', 'manual' => 'Manual', 'other' => 'Other'])
+                        ->options(['paypal' => __('PayPal'), 'stripe' => __('Stripe'), 'manual' => __('Manual'), 'other' => __('Other')])
                         ->default('manual')
                         ->required(),
                     Select::make('status')
-                        ->options(['pending' => 'Pending', 'completed' => 'Completed', 'refunded' => 'Refunded'])
+                        ->options(['pending' => __('Pending'), 'completed' => __('Completed'), 'refunded' => __('Refunded')])
                         ->default('completed')
                         ->required(),
                 ])->columns(2),
 
-            Section::make('Message & Display')
+            Section::make(__('Message & Display'))
                 ->schema([
                     Textarea::make('message')->rows(2),
                     TextInput::make('transaction_id')->maxLength(255),
@@ -77,8 +79,8 @@ class DonationResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('created_at')->dateTime('d.m.Y H:i')->sortable()->label('Date'),
-                TextColumn::make('display_name')->label('Donor')->searchable(['donor_name', 'donor_email']),
+                TextColumn::make('created_at')->dateTime('d.m.Y H:i')->sortable()->label(__('Date')),
+                TextColumn::make('display_name')->label(__('Donor'))->searchable(['donor_name', 'donor_email']),
                 TextColumn::make('amount')->money('EUR')->sortable(),
                 TextColumn::make('source')->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -95,14 +97,14 @@ class DonationResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('message')->limit(30)->toggleable(),
-                IconColumn::make('is_anonymous')->boolean()->label('Anon'),
+                IconColumn::make('is_anonymous')->boolean()->label(__('Anon')),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
                 SelectFilter::make('source')
-                    ->options(['paypal' => 'PayPal', 'stripe' => 'Stripe', 'manual' => 'Manual']),
+                    ->options(['paypal' => __('PayPal'), 'stripe' => __('Stripe'), 'manual' => __('Manual')]),
                 SelectFilter::make('status')
-                    ->options(['completed' => 'Completed', 'pending' => 'Pending', 'refunded' => 'Refunded']),
+                    ->options(['completed' => __('Completed'), 'pending' => __('Pending'), 'refunded' => __('Refunded')]),
             ])
             ->recordActions([
                 EditAction::make(),

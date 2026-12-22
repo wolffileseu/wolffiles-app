@@ -36,6 +36,8 @@ use Filament\Tables\Table;
 
 class PageResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = Page::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-document-text';
     protected static string | \UnitEnum | null $navigationGroup = 'Content';
@@ -82,7 +84,7 @@ class PageResource extends Resource
 
             TextInput::make('slug')
                 ->maxLength(255)
-                ->hint('Leer lassen für automatische Generierung aus DE-Titel. Reservierte Slugs (Tools/System) sind nicht erlaubt.')
+                ->hint(__('Leer lassen für automatische Generierung aus DE-Titel. Reservierte Slugs (Tools/System) sind nicht erlaubt.'))
                 ->unique(ignoreRecord: true)
                 ->rules([
                     function () {
@@ -121,18 +123,18 @@ class PageResource extends Resource
             Grid::make(2)->schema([
                 Select::make('type')
                     ->options([
-                        'page' => 'Page',
-                        'legal' => 'Legal (Impressum, Privacy)',
-                        'info' => 'Info',
+                        'page' => __('Page'),
+                        'legal' => __('Legal (Impressum, Privacy)'),
+                        'info' => __('Info'),
                     ])
                     ->default('page'),
 
                 Select::make('content_type')
-                    ->label('Content Type')
+                    ->label(__('Content Type'))
                     ->options([
-                        'richtext' => 'Rich Text Editor',
-                        'html' => 'HTML Code',
-                        'markdown' => 'Markdown',
+                        'richtext' => __('Rich Text Editor'),
+                        'html' => __('HTML Code'),
+                        'markdown' => __('Markdown'),
                     ])
                     ->default('richtext')
                     ->live(),
@@ -141,10 +143,10 @@ class PageResource extends Resource
             Tabs::make('translations')
                 ->columnSpanFull()
                 ->tabs([
-                    Tab::make('🇩🇪 Deutsch (Standard)')
+                    Tab::make(__('🇩🇪 Deutsch (Standard)'))
                         ->schema(array_merge([
                             TextInput::make('title')
-                                ->label('Titel')
+                                ->label(__('Titel'))
                                 ->required()
                                 ->maxLength(255)
                                 ->live(onBlur: true)
@@ -155,52 +157,52 @@ class PageResource extends Resource
                                 }),
                         ], $contentEditors('content', 'Inhalt'))),
 
-                    Tab::make('🇬🇧 English')
+                    Tab::make(__('🇬🇧 English'))
                         ->schema(array_merge([
                             TextInput::make('title_translations.en')
-                                ->label('Title (EN)')->maxLength(255),
+                                ->label(__('Title (EN)'))->maxLength(255),
                         ], $contentEditors('content_translations.en', 'Content (EN)'))),
 
-                    Tab::make('🇫🇷 Français')
+                    Tab::make(__('🇫🇷 Français'))
                         ->schema(array_merge([
                             TextInput::make('title_translations.fr')
-                                ->label('Titre (FR)')->maxLength(255),
+                                ->label(__('Titre (FR)'))->maxLength(255),
                         ], $contentEditors('content_translations.fr', 'Contenu (FR)'))),
 
-                    Tab::make('🇳🇱 Nederlands')
+                    Tab::make(__('🇳🇱 Nederlands'))
                         ->schema(array_merge([
                             TextInput::make('title_translations.nl')
-                                ->label('Titel (NL)')->maxLength(255),
+                                ->label(__('Titel (NL)'))->maxLength(255),
                         ], $contentEditors('content_translations.nl', 'Inhoud (NL)'))),
 
-                    Tab::make('🇵🇱 Polski')
+                    Tab::make(__('🇵🇱 Polski'))
                         ->schema(array_merge([
                             TextInput::make('title_translations.pl')
-                                ->label('Tytuł (PL)')->maxLength(255),
+                                ->label(__('Tytuł (PL)'))->maxLength(255),
                         ], $contentEditors('content_translations.pl', 'Treść (PL)'))),
 
-                    Tab::make('🇹🇷 Türkçe')
+                    Tab::make(__('🇹🇷 Türkçe'))
                         ->schema(array_merge([
                             TextInput::make('title_translations.tr')
-                                ->label('Başlık (TR)')->maxLength(255),
+                                ->label(__('Başlık (TR)'))->maxLength(255),
                         ], $contentEditors('content_translations.tr', 'İçerik (TR)'))),
                 ]),
 
             Select::make('template')
                 ->options([
-                    'default' => 'Default',
-                    'full-width' => 'Full Width',
-                    'sidebar' => 'With Sidebar',
+                    'default' => __('Default'),
+                    'full-width' => __('Full Width'),
+                    'sidebar' => __('With Sidebar'),
                 ])
                 ->default('default'),
 
             FileUpload::make('pdf_path')
                 ->disk('s3')
                 ->directory('pages/pdf')->visibility('public')
-                ->label('PDF Attachment')
+                ->label(__('PDF Attachment'))
                 ->acceptedFileTypes(['application/pdf'])
                 ->maxSize(20480)
-                ->hint('Upload a PDF file (max 20MB). Will be shown as download link on the page.'),
+                ->hint(__('Upload a PDF file (max 20MB). Will be shown as download link on the page.')),
 
             Grid::make(2)->schema([
                 Toggle::make('is_published')->default(false),
@@ -221,7 +223,7 @@ class PageResource extends Resource
                     default => 'gray',
                 }),
                 TextColumn::make('content_type')
-                    ->label('Format')
+                    ->label(__('Format'))
                     ->badge()
                     ->color(fn (?string $state): string => match ($state) {
                         'html' => 'warning',

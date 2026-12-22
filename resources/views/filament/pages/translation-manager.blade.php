@@ -71,7 +71,7 @@
   {{-- SIDEBAR --}}
   <div class="tm-sidebar">
     <div class="tm-sidebar-head">
-      <div class="tm-sidebar-title">Sprachen</div>
+      <div class="tm-sidebar-title">{{ __('Sprachen') }}</div>
       @php
         $totalDone = array_sum(array_column($stats, 'translated'));
         $totalAll  = array_sum(array_column($stats, 'total'));
@@ -99,13 +99,13 @@
     </div>
 
     <div class="tm-add-lang">
-      <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgb(107,114,128);margin-bottom:6px">+ Sprache</div>
-      <input type="text" wire:model="newLangCode" placeholder="z.B. it" maxlength="3">
-      <button wire:click="addLanguage" class="tm-btn" style="width:100%;justify-content:center">Hinzufügen</button>
+      <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgb(107,114,128);margin-bottom:6px">+ {{ __('Sprache') }}</div>
+      <input type="text" wire:model="newLangCode" placeholder="{{ __('z.B. :code', ['code' => 'it']) }}" maxlength="3">
+      <button wire:click="addLanguage" class="tm-btn" style="width:100%;justify-content:center">{{ __('Hinzufügen') }}</button>
     </div>
 
     <div class="tm-sidebar-footer">
-      <button wire:click="syncAll" class="tm-btn" style="font-size:11px;justify-content:center">🔄 Sync alle</button>
+      <button wire:click="syncAll" class="tm-btn" style="font-size:11px;justify-content:center">🔄 {{ __('Sync alle') }}</button>
     </div>
   </div>
 
@@ -113,25 +113,25 @@
   <div class="tm-editor">
     <div class="tm-toolbar">
       <div class="tm-lang-badge">{{ $langNames[$selectedLang] ?? strtoupper($selectedLang) }}</div>
-      <input class="tm-search" wire:model.live.debounce.300ms="search" placeholder="🔍 Key oder Text suchen...">
+      <input class="tm-search" wire:model.live.debounce.300ms="search" placeholder="🔍 {{ __('Key oder Text suchen...') }}">
       <select class="tm-filter" wire:model.live="filter">
-        <option value="all">Alle Keys</option>
-        <option value="missing">Nur TODO</option>
-        <option value="translated">Fertig</option>
+        <option value="all">{{ __('Alle Keys') }}</option>
+        <option value="missing">{{ __('Nur TODO') }}</option>
+        <option value="translated">{{ __('Fertig') }}</option>
       </select>
-      <button wire:click="aiTranslateAll" class="tm-btn ai">✦ AI: alle TODO</button>
+      <button wire:click="aiTranslateAll" class="tm-btn ai">✦ {{ __('AI: alle TODO') }}</button>
       <a href="#" wire:click.prevent="exportJson('{{$selectedLang}}')" class="tm-btn">⬇ JSON</a>
       <a href="#" wire:click.prevent="exportCsv('{{$selectedLang}}')" class="tm-btn">⬇ CSV</a>
-      <label class="tm-btn" style="cursor:pointer">📤 Import JSON<input type="file" wire:model="importJsonFile" accept=".json" class="hidden"></label>
-      @if($importJsonFile)<button wire:click="importJson" class="tm-btn ai">✓ Import</button>@endif
+      <label class="tm-btn" style="cursor:pointer">📤 {{ __('Import JSON') }}<input type="file" wire:model="importJsonFile" accept=".json" class="hidden"></label>
+      @if($importJsonFile)<button wire:click="importJson" class="tm-btn ai">✓ {{ __('Import') }}</button>@endif
     </div>
 
     <div class="tm-table-wrap">
       <table class="tm-table">
         <thead class="tm-thead">
           <tr>
-            <th style="width:170px">Key</th>
-            <th>🇬🇧 English <span style="color:#22c55e;font-size:9px">● editierbar</span></th>
+            <th style="width:170px">{{ __('Key') }}</th>
+            <th>🇬🇧 {{ __('English') }} <span style="color:#22c55e;font-size:9px">● {{ __('editierbar') }}</span></th>
             <th>{{ $langNames[$selectedLang] ?? strtoupper($selectedLang) }}</th>
             <th style="width:44px">AI</th>
           </tr>
@@ -160,26 +160,26 @@
               <textarea class="tm-ta"
                 wire:blur="saveTranslation('{{ $row['key'] }}', $event.target.value)"
                 rows="1"
-                placeholder="Übersetzung..."
+                placeholder="{{ __('Übersetzung...') }}"
                 oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"
               >{{ $trVal }}</textarea>
             </td>
             <td>
-              <button class="tm-ai-btn" wire:click="aiTranslate('{{ $row['key'] }}')" title="AI übersetzen">✦</button>
+              <button class="tm-ai-btn" wire:click="aiTranslate('{{ $row['key'] }}')" title="{{ __('AI übersetzen') }}">✦</button>
             </td>
           </tr>
           @empty
-          <tr><td colspan="4" style="padding:32px;text-align:center;color:rgb(107,114,128)">Keine Keys gefunden.</td></tr>
+          <tr><td colspan="4" style="padding:32px;text-align:center;color:rgb(107,114,128)">{{ __('Keine Keys gefunden.') }}</td></tr>
           @endforelse
         </tbody>
       </table>
     </div>
 
     <div class="tm-statsbar">
-      <span><span class="tm-statdot" style="background:#22c55e"></span>{{ collect($rows)->where('status','translated')->count() }} fertig</span>
-      <span><span class="tm-statdot" style="background:#ef4444"></span>{{ collect($rows)->whereIn('status',['todo','missing'])->count() }} TODO</span>
-      <span>{{ count($rows) }} angezeigt</span>
-      <span style="margin-left:auto">Auto-Save aktiv ✓</span>
+      <span><span class="tm-statdot" style="background:#22c55e"></span>{{ __(':count fertig', ['count' => collect($rows)->where('status','translated')->count()]) }}</span>
+      <span><span class="tm-statdot" style="background:#ef4444"></span>{{ __(':count TODO', ['count' => collect($rows)->whereIn('status',['todo','missing'])->count()]) }}</span>
+      <span>{{ __(':count angezeigt', ['count' => count($rows)]) }}</span>
+      <span style="margin-left:auto">{{ __('Auto-Save aktiv') }} ✓</span>
     </div>
   </div>
 </div>

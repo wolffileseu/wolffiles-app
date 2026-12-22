@@ -25,6 +25,8 @@ use Filament\Tables\Table;
 
 class BadgeResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = Badge::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-trophy';
     protected static string | \UnitEnum | null $navigationGroup = 'Community';
@@ -37,15 +39,15 @@ class BadgeResource extends Resource
         return $schema->components([
             TextInput::make('name')->required(),
             Textarea::make('description'),
-            TextInput::make('icon')->helperText('SVG or icon class'),
+            TextInput::make('icon')->helperText(__('SVG or icon class')),
             ColorPicker::make('color')->default('#FFD700'),
             Select::make('criteria_type')->options([
-                'uploads_count' => 'Upload Count',
-                'downloads_total' => 'Total Downloads on Files',
-                'first_upload' => 'First Upload',
-                'rating_given' => 'Ratings Given',
-                'comments_count' => 'Comments Count',
-                'manual' => 'Manual Assignment',
+                'uploads_count' => __('Upload Count'),
+                'downloads_total' => __('Total Downloads on Files'),
+                'first_upload' => __('First Upload'),
+                'rating_given' => __('Ratings Given'),
+                'comments_count' => __('Comments Count'),
+                'manual' => __('Manual Assignment'),
             ])->required(),
             TextInput::make('criteria_value')->numeric()->default(0),
             Toggle::make('is_active')->default(true),
@@ -61,7 +63,7 @@ class BadgeResource extends Resource
                 ColorColumn::make('color'),
                 TextColumn::make('criteria_type')->badge(),
                 TextColumn::make('criteria_value'),
-                TextColumn::make('users_count')->counts('users')->label('Awarded'),
+                TextColumn::make('users_count')->counts('users')->label(__('Awarded')),
                 IconColumn::make('is_active')->boolean(),
             ])
             ->recordActions([EditAction::make()])

@@ -28,6 +28,8 @@ use Illuminate\Support\HtmlString;
 
 class EvidenceRelationManager extends RelationManager
 {
+    use \App\Filament\Concerns\TranslatesRelationManagerTitle;
+
     protected static string $relationship = 'evidence';
     protected static ?string $title = 'Evidence';
     protected static ?string $recordTitleAttribute = 'caption';
@@ -36,11 +38,11 @@ class EvidenceRelationManager extends RelationManager
     {
         return $schema->components([
             Select::make('type')->required()->default('screenshot')->live()
-                ->options(['screenshot'=>'Screenshot','demo'=>'Demo','video'=>'Video','link'=>'Link']),
+                ->options(['screenshot'=>__('Screenshot'),'demo'=>__('Demo'),'video'=>__('Video'),'link'=>__('Link')]),
 
             // File upload for screenshot/demo (private S3, same pattern as DemoResource)
             FileUpload::make('file_path')
-                ->label('File (screenshot / demo)')
+                ->label(__('File (screenshot / demo)'))
                 ->disk('s3')->directory('ban-evidence')->visibility('private')
                 ->maxSize(20480)
                 ->visible(fn (Get $get) => in_array($get('type'), ['screenshot','demo']))
@@ -49,19 +51,19 @@ class EvidenceRelationManager extends RelationManager
                     : null),
 
             // External URL for link/video
-            TextInput::make('external_url')->label('URL (video / link)')->url()->maxLength(512)
+            TextInput::make('external_url')->label(__('URL (video / link)'))->url()->maxLength(512)
                 ->visible(fn (Get $get) => in_array($get('type'), ['video','link'])),
 
-            TextInput::make('caption')->label('Caption')->maxLength(255)->columnSpanFull(),
+            TextInput::make('caption')->label(__('Caption'))->maxLength(255)->columnSpanFull(),
 
-            Select::make('server_id')->label('Server')->searchable()
+            Select::make('server_id')->label(__('Server'))->searchable()
                 ->options(fn () => TrackerServer::orderBy('hostname_clean')->limit(1000)->get()
                     ->mapWithKeys(fn ($s) => [$s->id => $s->hostname_clean ?: $s->hostname ?: "Server #{$s->id}"])->all()),
 
-            DateTimePicker::make('occurred_at')->label('When recorded'),
+            DateTimePicker::make('occurred_at')->label(__('When recorded')),
 
-            Toggle::make('is_public')->label('Public evidence')
-                ->helperText('Only public evidence is shown on the public badge.'),
+            Toggle::make('is_public')->label(__('Public evidence'))
+                ->helperText(__('Only public evidence is shown on the public badge.')),
 
             Hidden::make('uploaded_by')->default(fn () => auth()->id()),
             Hidden::make('created_at')->default(fn () => now()),
@@ -76,7 +78,7 @@ class EvidenceRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('type')->badge(),
                 ImageColumn::make('file_path')
-                    ->label('Preview')
+                    ->label(__('Preview'))
                     ->disk('s3')->visibility('private')
                     ->visible(fn () => true)
                     ->getStateUsing(function ($record) {
@@ -87,9 +89,9 @@ class EvidenceRelationManager extends RelationManager
                         return null;
                     }),
                 TextColumn::make('caption')->limit(30)->placeholder('—'),
-                IconColumn::make('is_public')->label('Public')->boolean(),
-                TextColumn::make('server.hostname_clean')->label('Server')->limit(20)->placeholder('—'),
-                TextColumn::make('uploadedBy.name')->label('By')->placeholder('—'),
+                IconColumn::make('is_public')->label(__('Public'))->boolean(),
+                TextColumn::make('server.hostname_clean')->label(__('Server'))->limit(20)->placeholder('—'),
+                TextColumn::make('uploadedBy.name')->label(__('By'))->placeholder('—'),
                 TextColumn::make('created_at')->since(),
             ])
             ->headerActions([
@@ -97,7 +99,7 @@ class EvidenceRelationManager extends RelationManager
             ])
             ->recordActions([
                 Action::make('open')
-                    ->label('Open')->icon('heroicon-o-arrow-top-right-on-square')
+                    ->label(__('Open'))->icon('heroicon-o-arrow-top-right-on-square')
                     ->url(fn ($record) => $record->url(60), true)
                     ->visible(fn ($record) => $record->file_path || $record->external_url),
                 EditAction::make(),

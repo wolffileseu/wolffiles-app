@@ -33,7 +33,7 @@
             </a>
             @auth
                 @can('update', $article)
-                    <a href="/admin/wiki-articles/{{ $article->slug }}/edit"
+                    <a href="{{ \App\Support\AdminUrl::to('wiki-articles/' . $article->slug . '/edit') }}"
                        class="wiki-tab {{ $activeTab === 'edit' ? 'is-active' : '' }}">
                         Bearbeiten
                     </a>

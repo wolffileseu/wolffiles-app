@@ -32,7 +32,7 @@
         <li><a href="#" title="Permalink">🔗 Permalink</a></li>
         @auth
             @can('update', $article)
-                <li><a href="/admin/wiki-articles/{{ $article->slug }}/edit">✏️ Bearbeiten (Admin)</a></li>
+                <li><a href="{{ \App\Support\AdminUrl::to('wiki-articles/' . $article->slug . '/edit') }}">✏️ Bearbeiten (Admin)</a></li>
             @endcan
         @endauth
     </ul>

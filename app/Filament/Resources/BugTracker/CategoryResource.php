@@ -24,6 +24,8 @@ use Filament\Tables\Table;
 
 class CategoryResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = Category::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-tag';
     protected static string | \UnitEnum | null $navigationGroup = 'Bug Tracker';
@@ -35,7 +37,7 @@ class CategoryResource extends Resource
     {
         return $schema->components([
             Select::make('project_id')
-                ->label('Project')
+                ->label(__('Project'))
                 ->options(fn () => Project::where('is_active', true)->orderBy('sort_order')->pluck('name', 'id'))
                 ->required()->searchable(),
             TextInput::make('name')->required()->maxLength(120)->live(onBlur: true)
@@ -56,11 +58,11 @@ class CategoryResource extends Resource
                     ->badge()->color(fn ($record) => $record->project?->color ? null : 'gray'),
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('slug')->color('gray')->size('sm'),
-                TextColumn::make('tasks_count')->counts('tasks')->label('Tasks')->badge(),
+                TextColumn::make('tasks_count')->counts('tasks')->label(__('Tasks'))->badge(),
                 TextColumn::make('sort_order')->sortable(),
             ])
             ->filters([
-                SelectFilter::make('project_id')->label('Project')
+                SelectFilter::make('project_id')->label(__('Project'))
                     ->options(fn () => Project::orderBy('sort_order')->pluck('name', 'id')),
             ])
             ->recordActions([

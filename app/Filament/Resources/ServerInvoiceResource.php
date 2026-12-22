@@ -21,6 +21,8 @@ use Filament\Tables\Table;
 
 class ServerInvoiceResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = ServerInvoice::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-document-text';
     protected static string | \UnitEnum | null $navigationGroup = 'Server Hosting';
@@ -35,11 +37,11 @@ class ServerInvoiceResource extends Resource
             Select::make('order_id')->relationship('order', 'server_name')->required(),
             TextInput::make('amount')->numeric()->prefix('€')->required(),
             Select::make('period')
-                ->options(['daily' => 'Tag', 'weekly' => 'Woche', 'monthly' => 'Monat', 'quarterly' => 'Quartal']),
+                ->options(['daily' => __('Tag'), 'weekly' => __('Woche'), 'monthly' => __('Monat'), 'quarterly' => __('Quartal')]),
             DatePicker::make('period_start'),
             DatePicker::make('period_end'),
             Select::make('status')
-                ->options(['pending' => 'Ausstehend', 'paid' => 'Bezahlt', 'failed' => 'Fehlgeschlagen', 'refunded' => 'Erstattet']),
+                ->options(['pending' => __('Ausstehend'), 'paid' => __('Bezahlt'), 'failed' => __('Fehlgeschlagen'), 'refunded' => __('Erstattet')]),
             TextInput::make('payment_method'),
             TextInput::make('payment_transaction_id'),
             DateTimePicker::make('paid_at'),
@@ -51,10 +53,10 @@ class ServerInvoiceResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('invoice_number')
-                    ->label('Nr.')
+                    ->label(__('Nr.'))
                     ->getStateUsing(fn (ServerInvoice $r) => $r->getInvoiceNumber()),
-                TextColumn::make('user.name')->label('Kunde')->searchable(),
-                TextColumn::make('order.server_name')->label('Server')->limit(20),
+                TextColumn::make('user.name')->label(__('Kunde'))->searchable(),
+                TextColumn::make('order.server_name')->label(__('Server'))->limit(20),
                 TextColumn::make('amount')->money('EUR')->sortable(),
                 TextColumn::make('period')
                     ->formatStateUsing(fn ($state) => match($state) {
@@ -65,13 +67,13 @@ class ServerInvoiceResource extends Resource
                     ->color(fn ($state) => match($state) {
                         'paid' => 'success', 'pending' => 'warning', 'failed' => 'danger', 'refunded' => 'info', default => 'gray',
                     }),
-                TextColumn::make('paid_at')->dateTime('d.m.Y H:i')->label('Bezahlt am'),
-                TextColumn::make('created_at')->dateTime('d.m.Y')->label('Erstellt'),
+                TextColumn::make('paid_at')->dateTime('d.m.Y H:i')->label(__('Bezahlt am')),
+                TextColumn::make('created_at')->dateTime('d.m.Y')->label(__('Erstellt')),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
                 SelectFilter::make('status')
-                    ->options(['pending' => 'Ausstehend', 'paid' => 'Bezahlt', 'failed' => 'Fehlgeschlagen']),
+                    ->options(['pending' => __('Ausstehend'), 'paid' => __('Bezahlt'), 'failed' => __('Fehlgeschlagen')]),
             ])
             ->recordActions([
                 EditAction::make(),

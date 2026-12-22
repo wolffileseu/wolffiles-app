@@ -39,6 +39,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class TrackerBanResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = TrackerBan::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-flag';
     protected static string | \UnitEnum | null $navigationGroup = 'Tracker';
@@ -51,9 +53,9 @@ class TrackerBanResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Player')->schema([
+            Section::make(__('Player'))->schema([
                 Select::make('player_id')
-                    ->label('Player')
+                    ->label(__('Player'))
                     ->required()
                     ->searchable()
                     ->getSearchResultsUsing(function (string $search) {
@@ -94,32 +96,32 @@ class TrackerBanResource extends Resource
                     }),
 
                 TextInput::make('guid_snapshot')
-                    ->label('GUID snapshot (anchor)')
-                    ->helperText('Frozen at save time. Auto-filled from the player\'s real GUID.')
+                    ->label(__('GUID snapshot (anchor)'))
+                    ->helperText(__('Frozen at save time. Auto-filled from the player\'s real GUID.'))
                     ->maxLength(64),
             ])->columns(1),
 
-            Section::make('Flag')->schema([
+            Section::make(__('Flag'))->schema([
                 Select::make('type')->required()->default('cheat')
-                    ->options(['cheat'=>'Cheat','ban'=>'Ban','watch'=>'Watch','cleared'=>'Cleared']),
+                    ->options(['cheat'=>__('Cheat'),'ban'=>__('Ban'),'watch'=>__('Watch'),'cleared'=>__('Cleared')]),
                 Select::make('status')->required()->default('active')
-                    ->options(['pending'=>'Pending','active'=>'Active','lifted'=>'Lifted','appealed'=>'Appealed']),
+                    ->options(['pending'=>__('Pending'),'active'=>__('Active'),'lifted'=>__('Lifted'),'appealed'=>__('Appealed')]),
                 Select::make('source')->required()->default('manual')
-                    ->options(['manual'=>'Manual','anticheat'=>'Anticheat','vote'=>'Vote','imported'=>'Imported']),
-                DateTimePicker::make('occurred_at')->label('When did it happen'),
-                Textarea::make('reason')->label('Internal reason (admin only)')->rows(3)->columnSpanFull(),
-                TextInput::make('public_reason')->label('Public reason (shown on badge)')->maxLength(255)->columnSpanFull(),
+                    ->options(['manual'=>__('Manual'),'anticheat'=>__('Anticheat'),'vote'=>__('Vote'),'imported'=>__('Imported')]),
+                DateTimePicker::make('occurred_at')->label(__('When did it happen')),
+                Textarea::make('reason')->label(__('Internal reason (admin only)'))->rows(3)->columnSpanFull(),
+                TextInput::make('public_reason')->label(__('Public reason (shown on badge)'))->maxLength(255)->columnSpanFull(),
                 Select::make('servers')
-                    ->label('Servers where it happened')
+                    ->label(__('Servers where it happened'))
                     ->multiple()->searchable()->preload()
                     ->relationship('servers', 'hostname_clean')
                     ->getOptionLabelFromRecordUsing(fn ($record) => $record->hostname_clean ?: $record->hostname ?: "Server #{$record->id}"),
             ])->columns(2),
 
-            Section::make('Visibility')->schema([
+            Section::make(__('Visibility'))->schema([
                 Toggle::make('is_public')
-                    ->label('Public badge')
-                    ->helperText('Requires at least one PUBLIC evidence item. Add evidence in the Evidence tab first, then enable.')
+                    ->label(__('Public badge'))
+                    ->helperText(__('Requires at least one PUBLIC evidence item. Add evidence in the Evidence tab first, then enable.'))
                     ->rules([
                         fn (Get $get): Closure => function (string $attr, $value, Closure $fail) use ($get) {
                             if ($value) {
@@ -131,7 +133,7 @@ class TrackerBanResource extends Resource
                             }
                         },
                     ]),
-                Toggle::make('is_active')->label('Active (legacy ban flag)')->default(true),
+                Toggle::make('is_active')->label(__('Active (legacy ban flag)'))->default(true),
                 Hidden::make('banned_by')->default(fn () => auth()->id()),
             ])->columns(2),
         ]);
@@ -142,23 +144,23 @@ class TrackerBanResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('player.name_clean')->label('Player')->searchable()->limit(24)
+                TextColumn::make('player.name_clean')->label(__('Player'))->searchable()->limit(24)
                     ->url(fn ($record) => $record->player ? route('tracker.player.show', $record->player) : null, true),
-                TextColumn::make('guid_snapshot')->label('GUID')->limit(16)->copyable()->color('gray')->size('sm')->toggleable(),
+                TextColumn::make('guid_snapshot')->label(__('GUID'))->limit(16)->copyable()->color('gray')->size('sm')->toggleable(),
                 TextColumn::make('type')->badge()->color(fn ($state) => match($state) {
                     'cheat'=>'danger','ban'=>'warning','watch'=>'info','cleared'=>'success',default=>'gray' }),
                 TextColumn::make('status')->badge()->color(fn ($state) => match($state) {
                     'active'=>'danger','pending'=>'warning','appealed'=>'info','lifted'=>'gray',default=>'gray' }),
-                IconColumn::make('is_public')->label('Public')->boolean(),
-                TextColumn::make('evidence_count')->label('Evidence')->counts('evidence')->alignCenter(),
-                TextColumn::make('public_reason')->label('Public reason')->limit(30)->placeholder('—'),
-                TextColumn::make('bannedBy.name')->label('By')->placeholder('—')->toggleable(),
+                IconColumn::make('is_public')->label(__('Public'))->boolean(),
+                TextColumn::make('evidence_count')->label(__('Evidence'))->counts('evidence')->alignCenter(),
+                TextColumn::make('public_reason')->label(__('Public reason'))->limit(30)->placeholder('—'),
+                TextColumn::make('bannedBy.name')->label(__('By'))->placeholder('—')->toggleable(),
                 TextColumn::make('created_at')->since()->sortable(),
             ])
             ->filters([
-                SelectFilter::make('type')->options(['cheat'=>'Cheat','ban'=>'Ban','watch'=>'Watch','cleared'=>'Cleared']),
-                SelectFilter::make('status')->options(['pending'=>'Pending','active'=>'Active','lifted'=>'Lifted','appealed'=>'Appealed']),
-                TernaryFilter::make('is_public')->label('Public'),
+                SelectFilter::make('type')->options(['cheat'=>__('Cheat'),'ban'=>__('Ban'),'watch'=>__('Watch'),'cleared'=>__('Cleared')]),
+                SelectFilter::make('status')->options(['pending'=>__('Pending'),'active'=>__('Active'),'lifted'=>__('Lifted'),'appealed'=>__('Appealed')]),
+                TernaryFilter::make('is_public')->label(__('Public')),
             ])
             ->recordActions([
                 EditAction::make(),

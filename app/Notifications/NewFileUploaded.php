@@ -32,7 +32,7 @@ class NewFileUploaded extends Notification implements ShouldQueue
             ->line("Title: {$this->file->title}")
             ->line("Category: " . ($this->file->category->name ?? 'Unknown'))
             ->line("Size: " . number_format($this->file->file_size / 1024 / 1024, 1) . ' MB')
-            ->action('Review in Admin', url('/admin/files/' . $this->file->slug . '/edit'))
+            ->action('Review in Admin', \App\Support\AdminUrl::to('files/' . $this->file->slug . '/edit'))
             ->line('Please review and approve or reject this file.');
     }
 
@@ -42,7 +42,7 @@ class NewFileUploaded extends Notification implements ShouldQueue
             'file_id' => $this->file->id,
             'file_title' => $this->file->title,
             'uploader_name' => $this->uploader->name,
-            'url' => url('/admin/files/' . $this->file->slug . '/edit'),
+            'url' => \App\Support\AdminUrl::to('files/' . $this->file->slug . '/edit'),
         ];
     }
 }
