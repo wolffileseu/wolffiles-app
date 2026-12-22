@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'title' => 'Wayback Archive',
+    'meta' => 'Preserved copies of Wolfenstein, Enemy Territory and RtCW community websites that no longer exist.',
+    'heading' => 'Wolfenstein websites – preserved forever',
+    'lead' => 'Many mod, clan and community sites from the Wolfenstein, Enemy Territory and RtCW era are gone. Wolffiles keeps complete copies of them here – every page in its latest state, including images and the files they offered.',
+    'search_placeholder' => 'Search page titles and addresses, e.g. noquarter, shrubbot, mapping …',
+    'search' => 'Search',
+    'results' => ':n results for ":q"',
+    'nothing' => 'Nothing found.',
+    'sites' => 'Archived websites',
+    'empty' => 'The first websites are being archived right now.',
+    'pages' => ':n pages & files',
+    'in_progress' => 'being archived',
+    'footer' => 'Copies are based on the Internet Archive (web.archive.org) and our own backups. Are you the owner of one of these sites and want it removed?',
+    'contact' => 'Contact us',
+    'banner' => 'Archive copy of :host as of :date',
+    'start' => 'Start page',
+    'overview' => 'All archives',
+    'removal' => 'Removal request',
+    'missing' => 'This page (:path) is not in our archive.',
+    'try_archive' => 'Try archive.org',
+    'site_pages' => 'Archived pages of :domain',
+    'still_running' => 'This website is still being archived. Please check back later.',
+    'how' => 'Every page is shown in its latest archived state – the whole site combined into one, even if parts were saved at different times. The date of each page is shown in the bar at the top.',
+];

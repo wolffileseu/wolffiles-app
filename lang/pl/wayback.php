@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'title' => 'Archiwum Wayback',
+    'meta' => 'Zachowane kopie stron społeczności Wolfenstein, Enemy Territory i RtCW, które już nie istnieją.',
+    'heading' => 'Strony Wolfenstein – zachowane na zawsze',
+    'lead' => 'Wiele stron modów, klanów i społeczności z ery Wolfenstein, Enemy Territory i RtCW już nie istnieje. Wolffiles przechowuje tu ich pełne kopie – każdą stronę w ostatniej wersji, wraz z obrazami i udostępnianymi plikami.',
+    'search_placeholder' => 'Szukaj w tytułach stron i adresach, np. noquarter, shrubbot, mapping …',
+    'search' => 'Szukaj',
+    'results' => ':n wyników dla „:q”',
+    'nothing' => 'Nic nie znaleziono.',
+    'sites' => 'Zarchiwizowane strony',
+    'empty' => 'Pierwsze strony są właśnie archiwizowane.',
+    'pages' => ':n stron i plików',
+    'in_progress' => 'w trakcie archiwizacji',
+    'footer' => 'Kopie pochodzą z Internet Archive (web.archive.org) i naszych własnych kopii zapasowych. Jesteś właścicielem jednej z tych stron i chcesz ją usunąć?',
+    'contact' => 'Napisz do nas',
+    'banner' => 'Kopia archiwalna :host z dnia :date',
+    'start' => 'Strona główna',
+    'overview' => 'Wszystkie archiwa',
+    'removal' => 'Prośba o usunięcie',
+    'missing' => 'Tej strony (:path) nie ma w naszym archiwum.',
+    'try_archive' => 'Spróbuj w archive.org',
+    'site_pages' => 'Zarchiwizowane strony :domain',
+    'still_running' => 'Ta strona jest wciąż archiwizowana. Wróć później.',
+    'how' => 'Każda strona jest pokazana w ostatniej zarchiwizowanej wersji – cała witryna połączona w całość, nawet jeśli jej części zapisano w różnym czasie. Data każdej strony jest widoczna na pasku u góry.',
+];

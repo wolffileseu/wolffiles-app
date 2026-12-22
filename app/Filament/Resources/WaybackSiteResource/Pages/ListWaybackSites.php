@@ -16,7 +16,7 @@ class ListWaybackSites extends ListRecords
     {
         return [
             Action::make('open')->label(__('Open archive'))->icon('heroicon-o-arrow-top-right-on-square')
-                ->color('gray')->url(WaybackUrl::base() . '/', true),
+                ->color('gray')->url(WaybackUrl::home(), true),
             CreateAction::make(),
         ];
     }
