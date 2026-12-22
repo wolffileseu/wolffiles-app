@@ -122,9 +122,10 @@ class WaybackArchive
             return true;
         }
 
+        // Entdeckte Dateien (kein Digest): "im_" liefert den zeitlich nächsten Stand
         $responses = Http::pool(fn ($pool) => array_map(fn ($t) => $pool->withUserAgent(self::UA)->timeout(600)->connectTimeout(20)
-            ->withOptions(['sink' => $t['tmp'], 'allow_redirects' => ['max' => 5]])
-            ->get('https://web.archive.org/web/' . $t['page']->timestamp . 'id_/' . $t['page']->original), $todo));
+            ->withOptions(['sink' => $t['tmp'], 'allow_redirects' => ['max' => 8]])
+            ->get('https://web.archive.org/web/' . $t['page']->timestamp . ($t['page']->digest ? 'id_' : 'im_') . '/' . $t['page']->original), $todo));
 
         $throttled = false;
         foreach ($todo as $i => $t) {
@@ -139,6 +140,11 @@ class WaybackArchive
 
                     continue;
                 }
+                if (in_array($res->status(), [404, 410], true)) {
+                    $page->forceFill(['status' => 'failed', 'attempts' => $page->attempts + 1, 'error' => 'HTTP ' . $res->status() . ' (nicht archiviert)'])->save();
+
+                    continue;
+                }
                 if (! $res->successful()) {
                     throw new \RuntimeException('HTTP ' . $res->status());
                 }
@@ -147,14 +153,38 @@ class WaybackArchive
                     throw new \RuntimeException('zu groß (' . round($size / 1048576) . ' MB)');
                 }
                 $mime = $page->mime && $page->mime !== 'unk' ? $page->mime : ($res->header('Content-Type') ?: 'application/octet-stream');
+
+                // Downloads: haben wir die Datei schon auf Wolffiles? Dann unseren Link nutzen statt Kopie
+                if ($page->isDownload()) {
+                    $sha = hash_file('sha256', $t['tmp']);
+                    $fileId = DB::table('files')->where('file_hash', $sha)->value('id');
+                    $page->forceFill(['sha256' => $sha, 'file_id' => $fileId])->save();
+                    if ($fileId) {
+                        $page->forceFill(['s3_key' => null, 'size' => $size, 'status' => 'done', 'error' => null,
+                            'mime' => mb_substr(explode(';', $mime)[0], 0, 120)])->save();
+
+                        continue;
+                    }
+                }
+
                 $fh = fopen($t['tmp'], 'rb');
                 $disk->writeStream($t['key'], $fh, ['ContentType' => explode(';', $mime)[0], 'visibility' => 'private']);
                 is_resource($fh) && fclose($fh);
 
+                $isHtml = str_contains($mime, 'html');
+                $head = ($isHtml || str_contains($mime, 'css')) ? (string) file_get_contents($t['tmp'], false, null, 0, 3_000_000) : '';
+                if ($page->isDownload() && ! $page->file_id) {
+                    $this->importToFilebase($page, $t['key'], $size, (string) $page->sha256);
+                }
+
                 $page->forceFill([
                     's3_key' => $t['key'], 'size' => $size, 'status' => 'done', 'error' => null,
-                    'title' => str_contains($mime, 'html') ? self::titleOf((string) file_get_contents($t['tmp'], false, null, 0, 200000)) : null,
+                    'mime' => mb_substr(explode(';', $mime)[0], 0, 120),
+                    'title' => $isHtml ? self::titleOf(substr($head, 0, 200000)) : null,
                 ])->save();
+                if ($head !== '') {
+                    $this->discover($page, $head, $isHtml);
+                }
             } catch (\Throwable $e) {
                 $page->forceFill([
                     'attempts' => $page->attempts + 1,
@@ -167,6 +197,133 @@ class WaybackArchive
         }
 
         return ! $throttled;
+    }
+
+    /**
+     * Fehlt eine Datei (Map, Mod …) auf Wolffiles, kommt sie als wartender Upload in die
+     * Filebase – mit Analyse und Virenscan wie jeder Upload.
+     */
+    public function importToFilebase(WaybackPage $page, string $waybackKey, int $size, string $sha): void
+    {
+        $site = $page->site;
+        $name = rawurldecode(basename(parse_url($page->path, PHP_URL_PATH) ?: 'download'));
+        if (! $site->import_files || $size < 1024 || ! preg_match('/\.(zip|pk3|pk4|rar|7z|exe|tar|gz|tgz|bz2|run)$/i', $name)) {
+            return;
+        }
+        $categoryId = $site->import_category_id ?: 22; // ET › Stuff, Moderatoren sortieren bei der Freigabe
+        $userId = \App\Models\User::role('super_admin')->orderBy('id')->value('id');
+        if (! $userId || ! \App\Models\Category::whereKey($categoryId)->exists()) {
+            return;
+        }
+        try {
+            $key = 'files/' . now()->format('Y/m') . '/' . \Illuminate\Support\Str::uuid() . '/'
+                . (\Illuminate\Support\Str::slug(pathinfo($name, PATHINFO_FILENAME)) ?: 'file') . '.' . strtolower(pathinfo($name, PATHINFO_EXTENSION));
+            Storage::disk('s3')->copy($waybackKey, $key);
+            $cat = \App\Models\Category::find($categoryId);
+            $root = $cat->parent_id ? \App\Models\Category::find($cat->parent_id) : $cat;
+            $file = app(\App\Services\FileUploadService::class)->uploadFromS3($key, $name, $size, $sha, 'application/octet-stream', [
+                'category_id' => $categoryId,
+                'title' => trim(preg_replace('/\s+/', ' ', str_replace(['_', '-'], ' ', pathinfo($name, PATHINFO_FILENAME)))),
+                'description' => 'Archived from ' . $page->host . ' (Wolffiles Wayback, ' . $page->capturedAt()->format('Y-m-d') . '): ' . WaybackUrl::to($page->host, $page->path),
+                'game' => $root?->name,
+            ], $userId);
+            $page->forceFill(['file_id' => $file->id])->save();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Wayback-Import fehlgeschlagen', ['page' => $page->id, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Bilder, Styles und Skripte einer Seite einsammeln – auch von fremden Servern
+     * (Bilder-Hoster usw.), damit die Seite vollständig aussieht.
+     */
+    public function discover(WaybackPage $page, string $body, bool $isHtml): void
+    {
+        $urls = [];
+        if ($isHtml) {
+            preg_match_all('/<(?:img|input|embed|script|source|video|audio)\b[^>]*?\bsrc\s*=\s*["\']?([^"\'\s>]+)/i', $body, $m1);
+            preg_match_all('/\bbackground\s*=\s*["\']?([^"\'\s>]+)/i', $body, $m2);
+            preg_match_all('/<link\b[^>]*?\bhref\s*=\s*["\']?([^"\'\s>]+)[^>]*>/i', $body, $m3, PREG_SET_ORDER);
+            $urls = array_merge($m1[1], $m2[1]);
+            foreach ($m3 as $l) {
+                if (preg_match('/rel\s*=\s*["\']?[^"\'>]*(stylesheet|icon)/i', $l[0])) {
+                    $urls[] = $l[1];
+                }
+            }
+        }
+        preg_match_all('/url\(\s*["\']?([^"\')]+)["\']?\s*\)/i', $body, $m4);
+        $urls = array_merge($urls, $m4[1]);
+
+        $base = $page->original;
+        if ($isHtml && preg_match('/<base\b[^>]*href\s*=\s*["\']?([^"\'\s>]+)/i', $body, $b)) {
+            $base = self::resolve($base, html_entity_decode($b[1])) ?? $base;
+        }
+
+        $rows = [];
+        $now = now();
+        foreach (array_unique($urls) as $u) {
+            $abs = self::resolve($base, html_entity_decode(trim($u), ENT_QUOTES));
+            if (! $abs) {
+                continue;
+            }
+            [$host, $path] = WaybackUrl::split($abs);
+            if ($host === '' || str_contains($host, 'archive.org') || strlen($abs) > 2000) {
+                continue;
+            }
+            $h = WaybackUrl::hash($host, $path);
+            $rows[$h] = [
+                'site_id' => $page->site_id, 'url_hash' => $h, 'host' => $host, 'path' => $path,
+                'original' => $abs, 'timestamp' => $page->timestamp, 'mime' => null, 'digest' => null,
+                'status' => 'pending', 'created_at' => $now, 'updated_at' => $now,
+            ];
+        }
+        if ($rows) {
+            DB::table('wayback_pages')->insertOrIgnore(array_values($rows));
+        }
+    }
+
+    /** Relative Adresse gegen die Seitenadresse auflösen (nur http/https). */
+    public static function resolve(string $base, string $rel): ?string
+    {
+        if ($rel === '' || $rel[0] === '#' || preg_match('/^(data|javascript|mailto|about|blob):/i', $rel)) {
+            return null;
+        }
+        if (preg_match('#^https?://#i', $rel)) {
+            return $rel;
+        }
+        if (str_starts_with($rel, '//')) {
+            return 'http:' . $rel;
+        }
+        if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $rel)) {
+            return null;
+        }
+        if (! preg_match('#^(https?://[^/?\#]+)([^?\#]*)#i', preg_match('#^https?://#i', $base) ? $base : 'http://' . $base, $m)) {
+            return null;
+        }
+        [$origin, $basePath] = [$m[1], $m[2] ?: '/'];
+        if ($rel[0] === '/') {
+            $path = $rel;
+        } elseif ($rel[0] === '?') {
+            return $origin . $basePath . $rel;
+        } else {
+            $path = substr($basePath, 0, strrpos($basePath, '/') + 1) . $rel;
+        }
+        $q = '';
+        if (($p = strpos($path, '?')) !== false) {
+            $q = substr($path, $p);
+            $path = substr($path, 0, $p);
+        }
+        $out = [];
+        foreach (explode('/', $path) as $seg) {
+            if ($seg === '..') {
+                array_pop($out);
+            } elseif ($seg !== '.') {
+                $out[] = $seg;
+            }
+        }
+        $path = implode('/', $out);
+
+        return $origin . (str_starts_with($path, '/') ? '' : '/') . $path . $q;
     }
 
     public static function titleOf(string $html): ?string

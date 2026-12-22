@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'title' => 'Wayback Arşivi',
+    'meta' => 'Artık var olmayan Wolfenstein, Enemy Territory ve RtCW topluluk sitelerinin korunan kopyaları.',
+    'heading' => 'Wolfenstein siteleri – sonsuza dek korunuyor',
+    'lead' => 'Wolfenstein, Enemy Territory ve RtCW döneminden birçok mod, klan ve topluluk sitesi artık yok. Wolffiles burada bunların tam kopyalarını saklıyor – her sayfa son haliyle, resimler ve sunulan dosyalar dahil.',
+    'search_placeholder' => 'Sayfa başlıklarında ve adreslerde ara, ör. noquarter, shrubbot, mapping …',
+    'search' => 'Ara',
+    'results' => '":q" için :n sonuç',
+    'nothing' => 'Hiçbir şey bulunamadı.',
+    'sites' => 'Arşivlenmiş siteler',
+    'empty' => 'İlk siteler şu anda arşivleniyor.',
+    'pages' => ':n sayfa ve dosya',
+    'in_progress' => 'arşivleniyor',
+    'footer' => 'Kopyalar Internet Archive (web.archive.org) ve kendi yedeklerimize dayanır. Bu sitelerden birinin sahibi misiniz ve kaldırılmasını mı istiyorsunuz?',
+    'contact' => 'Bize yazın',
+    'banner' => ':host arşiv kopyası, :date tarihli',
+    'start' => 'Ana sayfa',
+    'overview' => 'Tüm arşivler',
+    'removal' => 'Kaldırma talebi',
+    'missing' => 'Bu sayfa (:path) arşivimizde yok.',
+    'try_archive' => 'archive.org\'u dene',
+    'site_pages' => ':domain arşivlenmiş sayfaları',
+    'still_running' => 'Bu site hâlâ arşivleniyor. Lütfen daha sonra tekrar bakın.',
+    'how' => 'Her sayfa en son arşivlenmiş haliyle gösterilir – parçalar farklı zamanlarda kaydedilmiş olsa bile tüm site tek bir bütün halinde. Her sayfanın tarihi üstteki çubukta görünür.',
+];

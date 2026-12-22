@@ -19,6 +19,12 @@ class WaybackUrl
         return self::domain() ? 'https://' . self::domain() : url('/wayback');
     }
 
+    /** Übersichtsseite im normalen Wolffiles-Layout */
+    public static function home(): string
+    {
+        return rtrim((string) config('app.url'), '/') . '/wayback';
+    }
+
     public static function to(string $host, string $path = ''): string
     {
         return self::base() . '/' . $host . '/' . ltrim($path, '/');

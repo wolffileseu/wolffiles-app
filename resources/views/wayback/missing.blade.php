@@ -7,17 +7,17 @@
 </head>
 <body>
 <header><div class="wrap">
-    <a href="{{ \App\Services\Wayback\WaybackUrl::base() }}/"><strong style="color:#fff;font-size:18px">Wolffiles Wayback</strong></a>
+    <a href="{{ \App\Services\Wayback\WaybackUrl::home() }}"><strong style="color:#fff;font-size:18px">Wolffiles Wayback</strong></a>
     <span class="tag"><a href="https://wolffiles.eu">wolffiles.eu</a></span>
 </div></header>
 <main class="wrap">
     <h1>{{ $site->title ?: $site->domain }}</h1>
     <p class="lead">
-        {{ __('This page (:path) is not in our archive.', ['path' => $host . $path]) }}
-        <a href="https://web.archive.org/web/*/{{ $host . $path }}" target="_blank" rel="noopener">{{ __('Try archive.org') }}</a>
+        {{ __('wayback.missing', ['path' => $host . $path]) }}
+        <a href="https://web.archive.org/web/*/{{ $host . $path }}" target="_blank" rel="noopener">{{ __('wayback.try_archive') }}</a>
     </p>
     @if ($pages->isNotEmpty())
-        <h2>{{ __('Archived pages of :domain', ['domain' => $site->domain]) }}</h2>
+        <h2>{{ __('wayback.site_pages', ['domain' => $site->domain]) }}</h2>
         <ul class="list">
             @foreach ($pages as $p)
                 <li>
@@ -28,7 +28,7 @@
             @endforeach
         </ul>
     @else
-        <p class="muted">{{ __('This website is still being archived. Please check back later.') }}</p>
+        <p class="muted">{{ __('wayback.still_running') }}</p>
     @endif
 </main>
 </body>

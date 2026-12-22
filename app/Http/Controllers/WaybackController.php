@@ -17,7 +17,6 @@ class WaybackController extends Controller
 
     public function index(Request $request)
     {
-        app()->setLocale($request->getPreferredLanguage(['en', 'de', 'fr', 'nl', 'pl', 'tr']) ?? 'en');
         $q = trim((string) $request->query('q', ''));
         $sites = WaybackSite::where('is_public', true)->where('pages_done', '>', 0)->orderBy('domain')->get();
 
@@ -37,10 +36,22 @@ class WaybackController extends Controller
 
     public function show(Request $request, string $host, ?string $path = null)
     {
-        app()->setLocale($request->getPreferredLanguage(['en', 'de', 'fr', 'nl', 'pl', 'tr']) ?? 'en');
+        // Sprache wie auf wolffiles.eu (Cookie gilt für alle Subdomains)
+        $langs = array_keys(config('languages', ['en' => []]));
+        $cookie = $request->cookie('locale');
+        app()->setLocale(in_array($cookie, $langs, true) ? $cookie : ($request->getPreferredLanguage($langs) ?? 'en'));
         $host = WaybackUrl::cleanDomain($host);
         $site = $this->siteFor($host);
-        abort_unless($site, 404);
+        if (! $site) {
+            // Eingebettete Datei von einem fremden Server (z.B. Bilder-Hoster)
+            $raw = '/' . ($path ?? '') . ($path !== null && str_ends_with($request->getPathInfo(), '/') ? '/' : '');
+            $qs = $request->server('QUERY_STRING');
+            $page = WaybackPage::where('url_hash', WaybackUrl::hash($host, $raw . ($qs ? '?' . $qs : '')))
+                ->where('status', 'done')->whereIn('site_id', $this->publicSites()->pluck('id'))->first();
+            abort_unless($page && ! $page->isHtml(), 404);
+
+            return $this->serve($page);
+        }
 
         // Laravel schneidet den Schrägstrich am Ende ab – für Verzeichnis-URLs brauchen wir ihn
         $rawPath = '/' . ($path ?? '') . ($path !== null && str_ends_with($request->getPathInfo(), '/') ? '/' : '');
@@ -66,6 +77,18 @@ class WaybackController extends Controller
             ], 404)->header('Content-Security-Policy', self::CSP);
         }
 
+        return $this->serve($page);
+    }
+
+    private function serve(WaybackPage $page)
+    {
+        // Datei gibt es auf Wolffiles → unseren Link nutzen
+        if ($page->file_id && ($file = \App\Models\File::find($page->file_id)) && $file->status === 'approved') {
+            return redirect()->away(rtrim(config('app.url'), '/') . '/files/' . $file->slug);
+        }
+        if (! $page->s3_key) {
+            abort(404);
+        }
         $mime = $page->mime ?: 'application/octet-stream';
         $rewrite = $page->isHtml() || str_contains($mime, 'css');
         $body = null;
@@ -126,9 +149,12 @@ class WaybackController extends Controller
 
     private function siteFor(string $host): ?WaybackSite
     {
-        $sites = Cache::remember('wayback:sites', 300, fn () => WaybackSite::where('is_public', true)->get(['id', 'domain', 'include_subdomains', 'is_public', 'title']));
+        return $this->publicSites()->first(fn ($s) => $s->domain === $host || ($s->include_subdomains && str_ends_with($host, '.' . $s->domain)));
+    }
 
-        return $sites->first(fn ($s) => $s->domain === $host || ($s->include_subdomains && str_ends_with($host, '.' . $s->domain)));
+    private function publicSites()
+    {
+        return Cache::remember('wayback:sites', 300, fn () => WaybackSite::where('is_public', true)->get(['id', 'domain', 'include_subdomains', 'is_public', 'title']));
     }
 
     private function hosts(): array
