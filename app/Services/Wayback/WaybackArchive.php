@@ -106,6 +106,20 @@ class WaybackArchive
     /** Hängende Downloads werden immer wieder versucht (zuletzt); erst danach als Fehler markiert */
     public const MAX_ATTEMPTS = 10;
 
+    /** archive.org sperrt die IP ab ca. 15 Anfragen/Minute → höchstens eine Anfrage alle 4,5 s */
+    public const MIN_GAP = 4.5;
+
+    /** Wartet, bis die nächste Anfrage an archive.org erlaubt ist (gilt für alle Crawler-Prozesse). */
+    public static function pace(int $requests = 1): void
+    {
+        $next = (float) \Illuminate\Support\Facades\Cache::get('wayback:next-request', 0);
+        $now = microtime(true);
+        if ($next > $now) {
+            usleep((int) (($next - $now) * 1e6));
+        }
+        \Illuminate\Support\Facades\Cache::put('wayback:next-request', max($now, $next) + self::MIN_GAP * $requests, 600);
+    }
+
     public function fetchMany($pages): bool
     {
         $disk = Storage::disk('s3');
@@ -127,6 +141,7 @@ class WaybackArchive
         }
 
         // Entdeckte Dateien (kein Digest): "im_" liefert den zeitlich nächsten Stand
+        self::pace(count($todo));
         $responses = Http::pool(fn ($pool) => array_map(fn ($t) => $pool->withUserAgent(self::UA)->timeout(600)->connectTimeout(20)
             ->withOptions(['sink' => $t['tmp'], 'allow_redirects' => ['max' => 8]])
             ->get('https://web.archive.org/web/' . $t['page']->timestamp . ($t['page']->digest ? 'id_' : 'im_') . '/' . $t['page']->original), $todo));
@@ -162,7 +177,13 @@ class WaybackArchive
                 }
                 if (in_array($res->status(), [404, 410], true)) {
                     // Dieser Stand fehlt bei archive.org → anderen Speicherstand derselben Adresse versuchen
-                    if ($alt = $this->otherCapture($page)) {
+                    $alt = $this->otherCapture($page);
+                    if ($alt === false) {
+                        $throttled = true;
+
+                        continue;
+                    }
+                    if ($alt) {
                         $page->forceFill(['timestamp' => $alt[0], 'digest' => $alt[1], 'attempts' => $page->attempts + 1,
                             'error' => 'HTTP ' . $res->status() . ' → anderer Stand ' . $alt[0]])->save();
                     } else {
@@ -314,15 +335,19 @@ class WaybackArchive
      * Alle Speicherstände einer Adresse bei archive.org, neueste zuerst; liefert den nächsten
      * nach dem gerade fehlgeschlagenen. Null, wenn es keinen weiteren gibt.
      */
-    public function otherCapture(WaybackPage $page): ?array
+    public function otherCapture(WaybackPage $page): array|false|null
     {
         try {
-            $rows = Http::withUserAgent(self::UA)->timeout(60)->retry(2, 5000, throw: false)->get('https://web.archive.org/cdx/search/cdx', [
+            self::pace();
+            $rows = Http::withUserAgent(self::UA)->timeout(60)->get('https://web.archive.org/cdx/search/cdx', [
                 'url' => preg_replace('#^https?://#i', '', $page->original), 'output' => 'json',
                 'fl' => 'timestamp,digest,statuscode', 'collapse' => 'digest', 'limit' => 200,
             ])->json() ?? [];
         } catch (\Throwable) {
-            return null;
+            return false; // archive.org nicht erreichbar → später nochmal
+        }
+        if (! is_array($rows)) {
+            return false;
         }
         $caps = [];
         foreach ($rows as $i => $r) {
