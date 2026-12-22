@@ -7,6 +7,13 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.0.1 – 2026-12-22
+
+### Admin: Rollen-Editor
+- Eindeutige Namen statt dreimal „Kategorie“ bzw. zweimal „Tag“ (Datei-, Ticket-, Bug-, Forum-Kategorie; FastDL-, Tracker-, Bug-Einträge).
+- „Rollen“ steht jetzt im Menü unter „System“ statt in einer eigenen Gruppe „Filament Shield“.
+- Dashboard und die neuen Dashboard-Widgets erscheinen nicht mehr als (wirkungslose) Berechtigungen im Rollen-Editor.
+
 ## 2.0.0 – 2026-12-22
 
 ### Admin-Bereich neu
