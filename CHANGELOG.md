@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.1 – 2026-12-22
+
+### Wayback
+- Fix: Weiterleitungsschleife auf wayback.wolffiles.eu (Apache entfernte den Schrägstrich am Ende, Verzeichnis-Adressen wie `/forum/` funktionieren jetzt).
+
 ## 2.1.0 – 2026-12-22
 
 ### Wolffiles Wayback (wayback.wolffiles.eu)
