@@ -35,7 +35,7 @@ class SeasonalSettings extends Page
 
     public function mount(): void
     {
-        $fill = ['seasons_enabled' => (bool) Setting::get('seasons_enabled', true), 'seasonal_logo' => (bool) Setting::get('seasonal_logo', true)];
+        $fill = ['seasons_enabled' => (bool) Setting::get('seasons_enabled', true), 'seasonal_logo' => (bool) Setting::get('seasonal_logo', true), 'season_member_birthday' => (bool) Setting::get('season_member_birthday', true)];
         foreach (array_keys(Seasons::SEASONS) as $k) {
             $fill['season_' . $k] = (bool) Setting::get('season_' . $k, true);
         }
@@ -63,6 +63,7 @@ class SeasonalSettings extends Page
                 ->description(__('Effects switch on and off automatically by date. Visitors can turn them off with a button; they are hidden for users who prefer reduced motion.'))
                 ->schema([
                     Toggle::make('seasons_enabled')->label(__('Enable seasonal effects'))->live(),
+                    Toggle::make('season_member_birthday')->label(__('Member birthdays: confetti & greeting for the member, 🎂 next to their name')),
                     Toggle::make('seasonal_logo')->label(__('Decorate the logo (Santa hat, bunny ears, witch hat, party hat)')),
                     Placeholder::make('now')->label(__('Active right now'))
                         ->content(fn () => ($a = Seasons::active()) ? __(Seasons::SEASONS[$a['key']][1]) : __('None')),

@@ -50,6 +50,11 @@ class Seasons
                 return self::payload($preview, $now);
             }
         }
+        // Geburtstag des angemeldeten Mitglieds geht vor
+        $user = auth()->user();
+        if ($user && (bool) Setting::get('seasons_enabled', true) && (bool) Setting::get('season_member_birthday', true) && $user->hasBirthdayToday()) {
+            return ['key' => 'member_birthday', 'effect' => 'confetti', 'message' => __('seasonal.birthday_greeting', ['name' => $user->name])];
+        }
         foreach (array_keys(self::SEASONS) as $key) {
             if (! self::enabled($key)) {
                 continue;

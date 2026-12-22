@@ -110,7 +110,7 @@
                             {{ strtoupper(substr($post->user->name, 0, 1)) }}
                         </div>
                         <div class="text-center">
-                            <div class="text-white font-medium text-sm">{{ $post->user->name }}</div>
+                            <div class="text-white font-medium text-sm">{{ $post->user->name }}<x-birthday-cake :user="$post->user" /></div>
                             @if($post->user->hasRole('admin'))
                                 <span class="text-xs text-red-400">{{ __('messages.forum_admin') }}</span>
                             @elseif($post->user->hasRole('moderator'))

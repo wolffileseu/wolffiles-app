@@ -39,7 +39,7 @@
 
             <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-3 flex-wrap">
-                    <h1 class="text-3xl font-bold text-white" style="font-family:'Rajdhani',sans-serif;letter-spacing:1.5px;">{{ $user->name }}</h1>
+                    <h1 class="text-3xl font-bold text-white" style="font-family:'Rajdhani',sans-serif;letter-spacing:1.5px;">{{ $user->name }}<x-birthday-cake :user="$user" /></h1>
                     @foreach($user->getRoleNames() as $role)
                         <span class="text-xs px-2 py-0.5 rounded font-mono border" style="background:rgba(245,158,11,.12);border-color:#d97706;color:#fbbf24;letter-spacing:1px;">{{ strtoupper($role) }}</span>
                     @endforeach
