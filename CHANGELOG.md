@@ -7,6 +7,14 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.0.2 – 2026-12-22
+
+### Fake-Profile: Spam-Prüfung mit stopforumspam.com
+- **Registrierung:** IP, E-Mail (nur als MD5-Hash) und Name werden bei stopforumspam.com geprüft. Ab 50 % Konfidenz (`STOPFORUMSPAM_THRESHOLD`) wird die Registrierung abgelehnt und als `register_blocked` protokolliert. Ist der Dienst nicht erreichbar, wird nichts blockiert.
+- **Bestehende Profile:** `php artisan users:spam-check` prüft alle noch nicht geprüften Profile (Registrierungs-IP aus dem Activity-Log); läuft stündlich für neue Profile.
+- **Admin → Benutzer:** Spalte „Spam“ (Konfidenz in %), Filter „Spam-Verdacht“, „Nie eingeloggt“, „Keine Uploads oder Kommentare“, Aktion „Auf Spam prüfen“, Sammelaktionen „Konten sperren/entsperren“. Dashboard-Kachel „Spam-Verdacht“.
+- **Gesperrte Konten** (`is_active = false`) können sich jetzt auch per E-Mail/Passwort nicht mehr anmelden (bisher nur bei Discord).
+
 ## 2.0.1 – 2026-12-22
 
 ### Admin: Rollen-Editor
