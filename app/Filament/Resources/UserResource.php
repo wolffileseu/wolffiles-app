@@ -35,6 +35,17 @@ class UserResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
+            Section::make(__('Spam check'))
+                ->icon('heroicon-o-shield-exclamation')
+                ->iconColor(fn (?User $record) => ($record?->spam_score ?? 0) >= \App\Services\Spam\StopForumSpam::threshold() ? 'danger' : 'gray')
+                ->description(__('Why this profile is (or is not) considered spam'))
+                ->visibleOn('edit')
+                ->columnSpanFull()
+                ->collapsible()
+                ->collapsed(fn (?User $record) => ($record?->spam_score ?? 0) < \App\Services\Spam\StopForumSpam::threshold())
+                ->schema([
+                    \Filament\Schemas\Components\View::make('filament.users.spam-details'),
+                ]),
             Section::make(__('Account'))
                 ->columns(2)
                 ->schema([

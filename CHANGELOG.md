@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.0.3 – 2026-12-22
+
+### Admin: Benutzer – warum Spam?
+- Neuer Bereich „Spam-Prüfung“ beim Bearbeiten eines Benutzers: Spam-Wert, Gründe (z. B. „IP-Adresse wurde 62× bei stopforumspam.com als Spam gemeldet, zuletzt am …“), Einzelwerte für IP, E-Mail und Benutzername mit Link zu stopforumspam.com, dazu Hinweise wie mehrere Konten von derselben IP, zufällig wirkender Name, nie eingeloggt/keine Inhalte.
+
 ## 2.0.2 – 2026-12-22
 
 ### Fake-Profile: Spam-Prüfung mit stopforumspam.com
