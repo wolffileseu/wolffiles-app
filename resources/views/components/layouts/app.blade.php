@@ -342,6 +342,9 @@
     
     @include('components.cookie-consent')
 
+    {{-- Saisonale Effekte (Schnee, Feuerwerk, Ostern …) --}}
+    @include('components.seasonal')
+
     {{-- Easter Egg --}}
     <script src="{{ asset('js/easter-egg.js') }}?v={{ filemtime(public_path('js/easter-egg.js')) }}" defer></script>
 
