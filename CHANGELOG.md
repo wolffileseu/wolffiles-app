@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.14 – 2026-12-22
+
+### Wayback: Weiterleitungen
+- Hat eine Seite damals nur noch weitergeleitet (z. B. etnam.org „/“ → „/public/“ nach dem Umzug auf das neue Design), zeigt das Archiv jetzt das Ziel statt eines älteren Standes ohne Bilder.
+- Weiterleitungen auf sich selbst oder auf Login-/Formularseiten werden ignoriert, dann bleibt der letzte echte Inhalt.
+
 ## 2.1.13 – 2026-12-22
 
 ### Wayback: Tempo an archive.org angepasst

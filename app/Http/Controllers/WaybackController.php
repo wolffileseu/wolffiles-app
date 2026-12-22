@@ -86,6 +86,15 @@ class WaybackController extends Controller
         if ($page->file_id && ($file = \App\Models\File::find($page->file_id)) && $file->status === 'approved') {
             return redirect()->away(rtrim(config('app.url'), '/') . '/files/' . $file->slug);
         }
+        // Seite hat damals weitergeleitet → zum Ziel im Archiv (sonst zu archive.org)
+        if ($page->redirect_to) {
+            [$host, $path] = WaybackUrl::split($page->redirect_to);
+            if (in_array($host, $this->hosts(), true)) {
+                return redirect()->to(WaybackUrl::to($host, $path), 302)->header('Cache-Control', 'no-cache');
+            }
+
+            return redirect()->away('https://web.archive.org/web/' . $page->timestamp . '/' . $page->redirect_to);
+        }
         if (! $page->s3_key) {
             abort(404);
         }
