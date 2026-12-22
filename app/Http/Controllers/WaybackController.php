@@ -103,7 +103,8 @@ class WaybackController extends Controller
             'Content-Type' => $mime === 'unk' ? 'application/octet-stream' : $mime,
             'Content-Security-Policy' => self::CSP,
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'public, max-age=86400',
+            // Seiten können sich ändern (neu archiviert) – nur Bilder/Dateien lange cachen
+            'Cache-Control' => $page->isHtml() || str_contains($mime, 'css') ? 'no-cache, max-age=0' : 'public, max-age=86400',
             'X-Robots-Tag' => 'noarchive',
         ];
         if (! $page->isHtml() && ! preg_match('#^(image|text)/#', $mime) && ! str_contains($mime, 'javascript')) {
