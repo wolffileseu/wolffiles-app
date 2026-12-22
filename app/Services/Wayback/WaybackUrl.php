@@ -56,11 +56,42 @@ class WaybackUrl
             $path = '/' . $path;
         }
 
-        return [self::cleanDomain($host), $path];
+        return [self::cleanDomain($host), self::stripSession($path)];
+    }
+
+    /**
+     * Unwichtige Adressen (Wiki-Bearbeiten/Versionen, Forum-Formulare, Feeds …),
+     * die nur Zeit kosten und keinen Inhalt haben.
+     */
+    public static function isJunk(string $path): bool
+    {
+        $p = strtolower(rawurldecode($path));
+
+        return (bool) preg_match(
+            '#(action=(edit|history|raw|info|creativecommons|credits|purge|watch|unwatch|delete|protect|submit)'
+            . '|[?&](diff|oldid|curid|printable|redirect|feed|hidebots|hideminor|hideliu|hideanons|hidemyself|limit|days|from|returnto|useskin)='
+            . '|title=special:(recentchanges|userlogin|search|whatlinkshere|recentchangeslinked|contributions|log|export|random|preferences|watchlist|undelete|booksources|emailuser)'
+            . '|/(posting|profile|memberlist|search|login|ucp|groupcp|viewonline|privmsg|report|mcp|faq|register)\.php'
+            . '|[?&]mode=(register|sendpassword|editprofile|viewprofile|reply|quote|newtopic|post)'
+            . '|[?&]view=(next|previous|print)|[?&]p=\d+&sid=|[?&]highlight=|[?&]printertopic=|/feed/?$|/trackback/?$|/wp-login\.php|/xmlrpc\.php)#',
+            $p
+        );
+    }
+
+    /** Session-IDs aus Adressen entfernen (phpBB sid=, PHPSESSID …) – sonst tausendfach dieselbe Seite. */
+    public static function stripSession(string $path): string
+    {
+        if (! str_contains($path, '?')) {
+            return $path;
+        }
+        [$base, $q] = explode('?', $path, 2);
+        $parts = array_filter(explode('&', $q), fn ($kv) => ! preg_match('/^(sid|phpsessid|s|sessionid|osCsid|jsessionid)=/i', $kv));
+
+        return $base . ($parts ? '?' . implode('&', $parts) : '');
     }
 
     public static function hash(string $host, string $path): string
     {
-        return sha1(strtolower($host . $path));
+        return sha1(strtolower($host . self::stripSession($path)));
     }
 }
