@@ -7,6 +7,14 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.5 – 2026-12-22
+
+### Wayback schneller
+- Unwichtige Adressen werden nicht mehr geladen: Wiki-Bearbeiten/Versionen/Änderungs-Feeds, Forum-Formulare (Antworten, Login, Profile, Suche, Mitgliederliste …).
+- Session-IDs (sid=, PHPSESSID …) werden aus Adressen entfernt – dieselbe Forenseite wird nur noch einmal geladen.
+- Neue und fast fertige Websites werden zuerst abgearbeitet, große laufen im Hintergrund weiter.
+- `wayback:crawl --prune` nimmt unwichtige Adressen aus der Warteschlange.
+
 ## 2.1.4 – 2026-12-22
 
 ### Wayback

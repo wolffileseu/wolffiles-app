@@ -19,12 +19,24 @@ class WaybackCrawl extends Command
         {--budget=50 : Sekunden Laufzeit}
         {--delay=1500 : Pause zwischen Abrufen in ms}
         {--parallel=3 : Gleichzeitige Downloads}
-        {--discover : Bilder/Styles aus bereits geladenen Seiten nachträglich einsammeln}';
+        {--discover : Bilder/Styles aus bereits geladenen Seiten nachträglich einsammeln}
+        {--prune : Unwichtige Adressen (Wiki-Bearbeiten, Forum-Formulare …) aus der Warteschlange nehmen}';
 
     protected $description = 'Websites aus der Wayback Machine ins Wolffiles-Archiv übernehmen';
 
     public function handle(WaybackArchive $archive): int
     {
+        if ($this->option('prune')) {
+            $n = 0;
+            WaybackPage::where('status', 'pending')->select(['id', 'path'])->chunkById(1000, function ($pages) use (&$n) {
+                $ids = $pages->filter(fn ($p) => \App\Services\Wayback\WaybackUrl::isJunk($p->path))->pluck('id');
+                $n += $ids->count();
+                WaybackPage::whereIn('id', $ids)->update(['status' => 'skipped']);
+            });
+            $this->info("{$n} Adressen übersprungen");
+
+            return self::SUCCESS;
+        }
         if ($this->option('discover')) {
             $n = 0;
             WaybackPage::with('site')->where('status', 'done')->whereNotNull('s3_key')
@@ -52,8 +64,11 @@ class WaybackCrawl extends Command
         $sites = WaybackSite::query()
             ->when($this->argument('domain'), fn ($q, $d) => $q->where('domain', $d))
             ->whereIn('status', ['queued', 'crawling'])
-            ->orderBy('updated_at')
-            ->get();
+            ->withCount(['pages as pending_count' => fn ($q) => $q->where('status', 'pending')])
+            ->get()
+            // Neue und fast fertige Websites zuerst, große laufen danach weiter
+            ->sortBy(fn ($s) => $s->status === 'queued' ? -1 : $s->pending_count)
+            ->values();
 
         foreach ($sites as $site) {
             if ($site->status === 'queued') {

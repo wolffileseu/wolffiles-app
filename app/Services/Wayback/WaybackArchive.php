@@ -59,6 +59,9 @@ class WaybackArchive
                 }
                 [$urlkey, $ts, $original, $mime, , $digest, $length] = $row + array_fill(0, 7, null);
                 [$host, $path] = WaybackUrl::split($original);
+                if (WaybackUrl::isJunk($path)) {
+                    continue;
+                }
                 $h = WaybackUrl::hash($host, $path);
                 if (! isset($latest[$h]) || $latest[$h]['timestamp'] < $ts) {
                     $latest[$h] = compact('host', 'path', 'original', 'mime', 'digest') + ['timestamp' => $ts, 'length' => $length];
@@ -273,6 +276,9 @@ class WaybackArchive
                 continue;
             }
             [$host, $path] = WaybackUrl::split($abs);
+            if (WaybackUrl::isJunk($path)) {
+                continue;
+            }
             if ($host === '' || str_contains($host, 'archive.org') || strlen($abs) > 2000) {
                 continue;
             }
