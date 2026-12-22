@@ -15,7 +15,7 @@ trait TranslatesResourceLabels
 {
     protected static function baseModelLabel(): string
     {
-        return static::$modelLabel ?? static::getLabel() ?? \Filament\Support\get_model_label(static::getModel());
+        return AdminNavigation::modelLabelFor(static::class) ?? static::$modelLabel ?? static::getLabel() ?? \Filament\Support\get_model_label(static::getModel());
     }
 
     public static function getModelLabel(): string
@@ -25,7 +25,7 @@ trait TranslatesResourceLabels
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\AdminTrans::t(static::$pluralModelLabel ?? static::getPluralLabel() ?? Str::plural(static::baseModelLabel()));
+        return \App\Support\AdminTrans::t((AdminNavigation::modelLabelFor(static::class) ? null : (static::$pluralModelLabel ?? static::getPluralLabel())) ?? Str::plural(static::baseModelLabel()));
     }
 
     public static function getTitleCaseModelLabel(): string
