@@ -50,6 +50,15 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        // Gesperrte Konten (is_active = false) dürfen sich nicht anmelden
+        if (Auth::user() && Auth::user()->is_active === false) {
+            Auth::guard('web')->logout();
+
+            throw ValidationException::withMessages([
+                'email' => __('This account has been disabled.'),
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

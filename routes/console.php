@@ -130,3 +130,6 @@ Schedule::call(function () {
         if ($f->isFile() && $f->getMTime() < time() - 2 * 86400) @unlink($f->getPathname());
     }
 })->dailyAt('04:30')->name('tex-cache-cleanup')->withoutOverlapping();
+
+// Spam-Prüfung neuer Profile (stopforumspam.com), stündlich nur ungeprüfte
+Schedule::command('users:spam-check --limit=300')->hourly()->runInBackground()->withoutOverlapping(60);

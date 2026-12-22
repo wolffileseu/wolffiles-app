@@ -84,4 +84,10 @@ return [
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
     ],
+    // Spam-Prüfung bei Registrierung und für bestehende Profile (stopforumspam.com)
+    'stopforumspam' => [
+        'enabled' => env('STOPFORUMSPAM_ENABLED', true),
+        // Konfidenz 0–100, ab der eine Registrierung abgelehnt bzw. ein Profil markiert wird
+        'threshold' => env('STOPFORUMSPAM_THRESHOLD', 50),
+    ],
 ];
