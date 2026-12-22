@@ -135,4 +135,4 @@ Schedule::call(function () {
 Schedule::command('users:spam-check --limit=300')->hourly()->runInBackground()->withoutOverlapping(60);
 
 // Wolffiles Wayback: Websites nach und nach archivieren
-Schedule::command('wayback:crawl --budget=50')->everyMinute()->runInBackground()->withoutOverlapping(30);
+Schedule::command('wayback:crawl --budget=55')->everyMinute()->runInBackground()->withoutOverlapping(30);

@@ -7,6 +7,13 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.13 – 2026-12-22
+
+### Wayback: Tempo an archive.org angepasst
+- archive.org sperrt die IP bei mehr als ca. 15 Anfragen pro Minute. Der Crawler hält jetzt mindestens 4,5 Sekunden Abstand zwischen allen Anfragen (auch Speicherstand-Suchen).
+- Bei einer Sperre wird die Pause schrittweise länger (5, 10, 20, max. 30 Minuten) statt immer wieder anzuklopfen.
+- Ist archive.org nicht erreichbar, wird eine fehlende Datei nicht mehr fälschlich als „nicht vorhanden“ markiert.
+
 ## 2.1.12 – 2026-12-22
 
 ### Wayback: nichts wird mehr ausgelassen
