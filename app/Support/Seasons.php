@@ -20,6 +20,21 @@ class Seasons
         'christmas' => ['snow', 'Christmas & winter (Dec 1 – Jan 6): snow'],
     ];
 
+    /** Verfügbare Effekte und Logo-Dekos (auch für eigene Anlässe). */
+    public const EFFECTS = [
+        'snow' => 'Snow', 'fireworks' => 'Fireworks', 'confetti' => 'Confetti', 'eggs' => 'Easter eggs',
+        'halloween' => 'Bats & pumpkins', 'hearts' => 'Hearts', 'leaves' => 'Autumn leaves', 'stars' => 'Twinkling stars',
+        'balloons' => 'Balloons', 'none' => 'No effect (greeting/logo only)',
+    ];
+
+    public const LOGOS = [
+        'santa' => 'Santa hat', 'bunny' => 'Bunny ears & egg', 'witch' => 'Witch hat', 'party' => 'Party hat',
+        'crown' => 'Crown', 'heart' => 'Heart', 'helmet' => 'Army helmet',
+    ];
+
+    /** Standard-Logo-Deko je Effekt */
+    private const LOGO_FOR = ['snow' => 'santa', 'eggs' => 'bunny', 'halloween' => 'witch', 'fireworks' => 'party', 'confetti' => 'party'];
+
     public static function window(string $key, int $year): array
     {
         return match ($key) {
@@ -49,11 +64,30 @@ class Seasons
             if (isset(self::SEASONS[$preview])) {
                 return self::payload($preview, $now);
             }
+            if (preg_match('/^custom-(\d+)$/', $preview, $m) && ($ev = \App\Models\SeasonalEvent::find($m[1]))) {
+                return self::customPayload($ev);
+            }
+        }
+        if (! (bool) Setting::get('seasons_enabled', true)) {
+            return null;
         }
         // Geburtstag des angemeldeten Mitglieds geht vor
         $user = auth()->user();
-        if ($user && (bool) Setting::get('seasons_enabled', true) && (bool) Setting::get('season_member_birthday', true) && $user->hasBirthdayToday()) {
-            return ['key' => 'member_birthday', 'effect' => 'confetti', 'message' => __('seasonal.birthday_greeting', ['name' => $user->name])];
+        if ($user && (bool) Setting::get('season_member_birthday', true) && $user->hasBirthdayToday()) {
+            return ['key' => 'member_birthday', 'effect' => 'confetti', 'message' => __('seasonal.birthday_greeting', ['name' => $user->name]), 'logo' => 'party', 'intensity' => 2, 'link' => null];
+        }
+        // Eigene Anlässe (Admin) haben Vorrang vor den eingebauten
+        $events = \Illuminate\Support\Facades\Cache::remember('seasonal_events', 300, fn () => \App\Models\SeasonalEvent::where('is_active', true)->orderByDesc('priority')->orderBy('id')->get());
+        foreach ($events as $ev) {
+            if ($ev->audience === 'members' && ! $user) {
+                continue;
+            }
+            if ($ev->audience === 'guests' && $user) {
+                continue;
+            }
+            if ($ev->isActiveOn($now)) {
+                return self::customPayload($ev);
+            }
         }
         foreach (array_keys(self::SEASONS) as $key) {
             if (! self::enabled($key)) {
@@ -83,6 +117,20 @@ class Seasons
             default => null,
         };
 
-        return ['key' => $key, 'effect' => self::SEASONS[$key][0], 'message' => $message];
+        $effect = self::SEASONS[$key][0];
+
+        return ['key' => $key, 'effect' => $effect, 'message' => $message, 'logo' => self::LOGO_FOR[$effect] ?? null, 'intensity' => 2, 'link' => null];
+    }
+
+    private static function customPayload(\App\Models\SeasonalEvent $ev): array
+    {
+        return [
+            'key' => 'custom-' . $ev->id . '-' . $ev->updated_at?->timestamp,
+            'effect' => $ev->effect,
+            'message' => $ev->message(),
+            'logo' => $ev->logo,
+            'intensity' => (int) $ev->intensity,
+            'link' => $ev->link_url,
+        ];
     }
 }
