@@ -20,7 +20,7 @@ class WaybackCrawl extends Command
         {--delay=1500 : Pause zwischen Abrufen in ms}
         {--parallel=3 : Gleichzeitige Downloads}
         {--discover : Bilder/Styles aus bereits geladenen Seiten nachträglich einsammeln}
-        {--prune : Unwichtige Adressen (Wiki-Bearbeiten, Forum-Formulare …) aus der Warteschlange nehmen}';
+        {--prune : Adressen bereinigen und Übersprungenes/Fehlgeschlagenes wieder einreihen}';
 
     protected $description = 'Websites aus der Wayback Machine ins Wolffiles-Archiv übernehmen';
 
@@ -70,13 +70,16 @@ class WaybackCrawl extends Command
                 });
             $this->info("{$unwrapped} archive.org-Links ausgepackt");
 
+            // Nichts auslassen: Übersprungenes und Fehlgeschlagenes wieder einreihen (Unwichtiges zuletzt)
             $n = 0;
-            WaybackPage::where('status', 'pending')->select(['id', 'path'])->chunkById(1000, function ($pages) use (&$n) {
-                $ids = $pages->filter(fn ($p) => \App\Services\Wayback\WaybackUrl::isJunk($p->path))->pluck('id');
-                $n += $ids->count();
-                WaybackPage::whereIn('id', $ids)->update(['status' => 'skipped']);
+            WaybackPage::whereIn('status', ['pending', 'skipped'])->select(['id', 'path'])->chunkById(1000, function ($pages) use (&$n) {
+                $low = $pages->filter(fn ($p) => \App\Services\Wayback\WaybackUrl::isJunk($p->path))->pluck('id');
+                WaybackPage::whereIn('id', $low)->update(['status' => 'pending', 'low_priority' => true]);
+                $n += $low->count();
             });
-            $this->info("{$n} Adressen übersprungen");
+            $f = WaybackPage::where('status', 'failed')->update(['status' => 'pending', 'attempts' => 0]);
+            WaybackSite::where('status', 'done')->whereHas('pages', fn ($q) => $q->where('status', 'pending'))->update(['status' => 'crawling']);
+            $this->info("{$n} unwichtige Adressen (kommen zuletzt), {$f} fehlgeschlagene wieder eingereiht");
 
             return self::SUCCESS;
         }
@@ -129,6 +132,8 @@ class WaybackCrawl extends Command
             // HTML zuerst, damit die Seite schnell benutzbar ist
             while (microtime(true) < $until) {
                 $pages = WaybackPage::with('site')->where('site_id', $site->id)->where('status', 'pending')
+                    // Wichtiges zuerst, Wiederholungen und Unwichtiges zum Schluss – aber alles kommt dran
+                    ->orderBy('low_priority')->orderBy('attempts')
                     ->orderByRaw("mime like '%html%' desc")->orderByRaw('length(path)')->orderBy('id')
                     ->limit(max(1, (int) $this->option('parallel')))->get();
                 if ($pages->isEmpty()) {

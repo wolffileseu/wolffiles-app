@@ -59,9 +59,6 @@ class WaybackArchive
                 }
                 [$urlkey, $ts, $original, $mime, , $digest, $length] = $row + array_fill(0, 7, null);
                 [$host, $path] = WaybackUrl::split($original);
-                if (WaybackUrl::isJunk($path)) {
-                    continue;
-                }
                 $h = WaybackUrl::hash($host, $path);
                 if (! isset($latest[$h]) || $latest[$h]['timestamp'] < $ts) {
                     $latest[$h] = compact('host', 'path', 'original', 'mime', 'digest') + ['timestamp' => $ts, 'length' => $length];
@@ -77,7 +74,8 @@ class WaybackArchive
                 $rows[] = [
                     'site_id' => $site->id, 'url_hash' => $h, 'host' => $r['host'], 'path' => mb_substr($r['path'], 0, 4000),
                     'original' => mb_substr($r['original'], 0, 4000), 'timestamp' => $r['timestamp'], 'mime' => mb_substr((string) $r['mime'], 0, 120),
-                    'digest' => $r['digest'], 'status' => 'pending', 'created_at' => $now, 'updated_at' => $now,
+                    'digest' => $r['digest'], 'status' => 'pending', 'low_priority' => WaybackUrl::isJunk($r['path']),
+                    'created_at' => $now, 'updated_at' => $now,
                 ];
             }
             // Neuer Stand → erneut holen; gleicher Stand bleibt erhalten
@@ -85,7 +83,7 @@ class WaybackArchive
                 // status zuerst: vergleicht noch den alten Zeitstempel
                 'status' => DB::raw("IF(`timestamp` = VALUES(`timestamp`) AND `status` <> 'failed', `status`, 'pending')"),
                 'attempts' => DB::raw("IF(`timestamp` = VALUES(`timestamp`), `attempts`, 0)"),
-                'timestamp', 'original', 'mime', 'digest', 'updated_at',
+                'timestamp', 'original', 'mime', 'digest', 'low_priority', 'updated_at',
             ]);
         }
 
@@ -105,6 +103,9 @@ class WaybackArchive
      *
      * @param  \Illuminate\Support\Collection<int, WaybackPage>  $pages
      */
+    /** Hängende Downloads werden immer wieder versucht (zuletzt); erst danach als Fehler markiert */
+    public const MAX_ATTEMPTS = 10;
+
     public function fetchMany($pages): bool
     {
         $disk = Storage::disk('s3');
@@ -147,7 +148,7 @@ class WaybackArchive
                     if ($res instanceof \Illuminate\Http\Client\ConnectionException && preg_match('/cURL error (28|35|56)/', $res->getMessage(), $cm)) {
                         // Einzelne kaputte Datei darf nicht alles blockieren
                         $tries = $page->attempts + 1;
-                        $page->forceFill(['attempts' => $tries, 'error' => 'cURL ' . $cm[1], 'status' => $tries >= 3 ? 'failed' : 'pending'])->save();
+                        $page->forceFill(['attempts' => $tries, 'error' => 'cURL ' . $cm[1], 'status' => $tries >= self::MAX_ATTEMPTS ? 'failed' : 'pending'])->save();
                         $stalled++;
 
                         continue;
@@ -160,7 +161,13 @@ class WaybackArchive
                     continue;
                 }
                 if (in_array($res->status(), [404, 410], true)) {
-                    $page->forceFill(['status' => 'failed', 'attempts' => $page->attempts + 1, 'error' => 'HTTP ' . $res->status() . ' (nicht archiviert)'])->save();
+                    // Dieser Stand fehlt bei archive.org → anderen Speicherstand derselben Adresse versuchen
+                    if ($alt = $this->otherCapture($page)) {
+                        $page->forceFill(['timestamp' => $alt[0], 'digest' => $alt[1], 'attempts' => $page->attempts + 1,
+                            'error' => 'HTTP ' . $res->status() . ' → anderer Stand ' . $alt[0]])->save();
+                    } else {
+                        $page->forceFill(['status' => 'failed', 'attempts' => $page->attempts + 1, 'error' => 'HTTP ' . $res->status() . ' (bei archive.org in keinem Stand vorhanden)'])->save();
+                    }
 
                     continue;
                 }
@@ -207,7 +214,7 @@ class WaybackArchive
             } catch (\Throwable $e) {
                 $page->forceFill([
                     'attempts' => $page->attempts + 1,
-                    'status' => $page->attempts + 1 >= 3 ? 'failed' : 'pending',
+                    'status' => $page->attempts + 1 >= self::MAX_ATTEMPTS ? 'failed' : 'pending',
                     'error' => mb_substr($e->getMessage(), 0, 300),
                 ])->save();
             } finally {
@@ -287,9 +294,7 @@ class WaybackArchive
                 continue;
             }
             [$host, $path] = WaybackUrl::split($abs);
-            if (WaybackUrl::isJunk($path)) {
-                continue;
-            }
+            $low = WaybackUrl::isJunk($path);
             if ($host === '' || str_contains($host, 'archive.org') || strlen($abs) > 2000) {
                 continue;
             }
@@ -297,12 +302,49 @@ class WaybackArchive
             $rows[$h] = [
                 'site_id' => $page->site_id, 'url_hash' => $h, 'host' => $host, 'path' => $path,
                 'original' => $abs, 'timestamp' => $page->timestamp, 'mime' => null, 'digest' => null,
-                'status' => 'pending', 'created_at' => $now, 'updated_at' => $now,
+                'status' => 'pending', 'low_priority' => $low, 'created_at' => $now, 'updated_at' => $now,
             ];
         }
         if ($rows) {
             DB::table('wayback_pages')->insertOrIgnore(array_values($rows));
         }
+    }
+
+    /**
+     * Alle Speicherstände einer Adresse bei archive.org, neueste zuerst; liefert den nächsten
+     * nach dem gerade fehlgeschlagenen. Null, wenn es keinen weiteren gibt.
+     */
+    public function otherCapture(WaybackPage $page): ?array
+    {
+        try {
+            $rows = Http::withUserAgent(self::UA)->timeout(60)->retry(2, 5000, throw: false)->get('https://web.archive.org/cdx/search/cdx', [
+                'url' => preg_replace('#^https?://#i', '', $page->original), 'output' => 'json',
+                'fl' => 'timestamp,digest,statuscode', 'collapse' => 'digest', 'limit' => 200,
+            ])->json() ?? [];
+        } catch (\Throwable) {
+            return null;
+        }
+        $caps = [];
+        foreach ($rows as $i => $r) {
+            if ($i === 0 || count($r) < 3 || ! in_array($r[2], ['200', '-'], true)) {
+                continue;
+            }
+            $caps[$r[0]] = $r[1];
+        }
+        // Nur Stände im gewünschten Zeitraum (Domain kann später jemand anderem gehören), neueste zuerst
+        $site = $page->site;
+        $from = $site?->snapshot_from?->format('Ymd') . '000000';
+        $to = $site?->snapshot_to ? $site->snapshot_to->format('Ymd') . '235959' : null;
+        $ts = array_values(array_filter(array_map('strval', array_keys($caps)),
+            fn ($t) => (! $site?->snapshot_from || $t >= $from) && (! $to || $t <= $to)));
+        rsort($ts, SORT_STRING);
+        $pos = array_search((string) $page->timestamp, $ts, true);
+        $next = $pos === false ? ($ts[0] ?? null) : ($ts[$pos + 1] ?? null);
+        if ($next === null || $next === $page->timestamp) {
+            return null;
+        }
+
+        return [$next, $caps[$next] ?? null ?: null];
     }
 
     /** Relative Adresse gegen die Seitenadresse auflösen (nur http/https). */
