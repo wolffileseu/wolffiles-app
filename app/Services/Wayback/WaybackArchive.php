@@ -25,7 +25,8 @@ class WaybackArchive
             'matchType' => $site->include_subdomains ? 'domain' : 'host',
             'output' => 'json',
             'fl' => 'urlkey,timestamp,original,mimetype,statuscode,digest,length',
-            'filter' => 'statuscode:200',
+            // Auch Weiterleitungen: hat eine Seite später nur noch weitergeleitet, zeigen wir das Ziel
+            'filter' => 'statuscode:[23]..',
             'collapse' => 'digest',
             'limit' => 25000,
             'showResumeKey' => 'true',
@@ -37,7 +38,7 @@ class WaybackArchive
             $params['to'] = $site->snapshot_to->format('Ymd') . '235959';
         }
 
-        $latest = [];
+        $caps = [];
         $resume = null;
         do {
             $q = $params + ($resume ? ['resumeKey' => $resume] : []);
@@ -57,15 +58,29 @@ class WaybackArchive
                 if ($row === []) {
                     continue;
                 }
-                [$urlkey, $ts, $original, $mime, , $digest, $length] = $row + array_fill(0, 7, null);
+                [$urlkey, $ts, $original, $mime, $code, $digest, $length] = $row + array_fill(0, 7, null);
                 [$host, $path] = WaybackUrl::split($original);
                 $h = WaybackUrl::hash($host, $path);
-                if (! isset($latest[$h]) || $latest[$h]['timestamp'] < $ts) {
-                    $latest[$h] = compact('host', 'path', 'original', 'mime', 'digest') + ['timestamp' => $ts, 'length' => $length];
+                $redirect = str_starts_with((string) $code, '3');
+                $bucket = $redirect ? 'r' : 'ok';
+                if (! isset($caps[$h][$bucket]) || $caps[$h][$bucket]['timestamp'] < $ts) {
+                    $caps[$h][$bucket] = compact('host', 'path', 'original', 'mime', 'digest') + ['timestamp' => $ts, 'length' => $length];
                 }
             }
-            $log && $log('CDX: ' . count($latest) . ' Adressen');
+            $log && $log('CDX: ' . count($caps) . ' Adressen');
         } while ($resume);
+
+        // Je Adresse den neuesten Stand; ist das eine Weiterleitung, bleibt der letzte normale Stand als Rückfall
+        $latest = [];
+        foreach ($caps as $h => $c) {
+            $ok = $c['ok'] ?? null;
+            $r = $c['r'] ?? null;
+            if ($r && (! $ok || $r['timestamp'] > $ok['timestamp'])) {
+                $latest[$h] = ['mime' => 'redirect', 'fallback_timestamp' => $ok['timestamp'] ?? null, 'fallback_digest' => $ok['digest'] ?? null] + $r;
+            } else {
+                $latest[$h] = $ok + ['fallback_timestamp' => null, 'fallback_digest' => null];
+            }
+        }
 
         $now = now();
         foreach (array_chunk($latest, 500, true) as $chunk) {
@@ -74,7 +89,8 @@ class WaybackArchive
                 $rows[] = [
                     'site_id' => $site->id, 'url_hash' => $h, 'host' => $r['host'], 'path' => mb_substr($r['path'], 0, 4000),
                     'original' => mb_substr($r['original'], 0, 4000), 'timestamp' => $r['timestamp'], 'mime' => mb_substr((string) $r['mime'], 0, 120),
-                    'digest' => $r['digest'], 'status' => 'pending', 'low_priority' => WaybackUrl::isJunk($r['path']),
+                    'digest' => $r['digest'], 'fallback_timestamp' => $r['fallback_timestamp'], 'fallback_digest' => $r['fallback_digest'],
+                    'status' => 'pending', 'low_priority' => WaybackUrl::isJunk($r['path']),
                     'created_at' => $now, 'updated_at' => $now,
                 ];
             }
@@ -83,7 +99,7 @@ class WaybackArchive
                 // status zuerst: vergleicht noch den alten Zeitstempel
                 'status' => DB::raw("IF(`timestamp` = VALUES(`timestamp`) AND `status` <> 'failed', `status`, 'pending')"),
                 'attempts' => DB::raw("IF(`timestamp` = VALUES(`timestamp`), `attempts`, 0)"),
-                'timestamp', 'original', 'mime', 'digest', 'low_priority', 'updated_at',
+                'timestamp', 'original', 'mime', 'digest', 'fallback_timestamp', 'fallback_digest', 'low_priority', 'updated_at',
             ]);
         }
 
@@ -143,7 +159,7 @@ class WaybackArchive
         // Entdeckte Dateien (kein Digest): "im_" liefert den zeitlich nächsten Stand
         self::pace(count($todo));
         $responses = Http::pool(fn ($pool) => array_map(fn ($t) => $pool->withUserAgent(self::UA)->timeout(600)->connectTimeout(20)
-            ->withOptions(['sink' => $t['tmp'], 'allow_redirects' => ['max' => 8]])
+            ->withOptions(['sink' => $t['tmp'], 'allow_redirects' => $t['page']->mime === 'redirect' ? false : ['max' => 8]])
             ->get('https://web.archive.org/web/' . $t['page']->timestamp . ($t['page']->digest ? 'id_' : 'im_') . '/' . $t['page']->original), $todo));
 
         $throttled = false;
@@ -169,6 +185,11 @@ class WaybackArchive
                         continue;
                     }
                     throw $res;
+                }
+                if ($page->mime === 'redirect' && ! in_array($res->status(), [429, 503], true)) {
+                    $this->storeRedirect($page, $res);
+
+                    continue;
                 }
                 if (in_array($res->status(), [429, 503], true)) {
                     $throttled = true;
@@ -245,6 +266,39 @@ class WaybackArchive
 
         // Nur pausieren, wenn gar nichts mehr durchkommt
         return ! ($throttled || ($stalled > 0 && $stalled === count($todo)));
+    }
+
+    /** Weiterleitung merken (Ziel als Adresse); zeigt sie ins Leere/auf sich selbst → letzten normalen Stand holen. */
+    private function storeRedirect(WaybackPage $page, $res): void
+    {
+        $loc = $res->header('Location');
+        $target = null;
+        if ($loc && $res->status() >= 300 && $res->status() < 400) {
+            $target = self::unwrap(self::resolve($page->original, $loc) ?? $loc);
+            // archive.org leitet manchmal nur auf einen anderen Zeitstempel derselben Adresse
+            [$th, $tp] = WaybackUrl::split($target);
+            // Weiterleitung auf Login/Formular o. Ä. → lieber den letzten echten Inhalt zeigen
+            if (WaybackUrl::hash($th, $tp) === $page->url_hash || ! preg_match('#^https?://#i', $target) || WaybackUrl::isJunk($tp)) {
+                $target = null;
+            }
+        }
+        if ($target) {
+            $page->forceFill(['status' => 'done', 'redirect_to' => mb_substr($target, 0, 4000), 'error' => null, 'size' => 0])->save();
+            // Ziel mit archivieren (falls noch unbekannt)
+            DB::table('wayback_pages')->insertOrIgnore([
+                'site_id' => $page->site_id, 'url_hash' => WaybackUrl::hash($th, $tp), 'host' => $th, 'path' => mb_substr($tp, 0, 4000),
+                'original' => mb_substr($target, 0, 4000), 'timestamp' => $page->timestamp, 'mime' => null, 'digest' => null,
+                'status' => 'pending', 'low_priority' => false, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            return;
+        }
+        if ($page->fallback_timestamp) {
+            $page->forceFill(['timestamp' => $page->fallback_timestamp, 'digest' => $page->fallback_digest, 'mime' => null,
+                'fallback_timestamp' => null, 'fallback_digest' => null, 'status' => 'pending'])->save();
+        } else {
+            $page->forceFill(['status' => 'failed', 'attempts' => $page->attempts + 1, 'error' => 'Weiterleitung ohne Ziel'])->save();
+        }
     }
 
     /**
