@@ -7,6 +7,15 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.10 – 2026-12-22
+
+### Eigene Anlässe
+- Neu unter Einstellungen › Eigene Anlässe (auch als Knopf auf der Seite „Saisonale Effekte“): beliebige Anlässe selbst anlegen.
+- Zeitraum von–bis, jährlich wiederkehrend (auch über Neujahr) oder einmalig.
+- Effekte: Schnee, Feuerwerk, Konfetti, Ostereier, Fledermäuse & Kürbisse sowie neu Herzen, Herbstlaub, funkelnde Sterne, Luftballons oder kein Effekt.
+- Stärke leicht/normal/stark, Logo-Deko (neu: Krone, Herz, Stahlhelm), Gruß in allen 6 Sprachen, optional mit Link.
+- Zielgruppe (alle, nur Mitglieder, nur Gäste), Priorität, Vorschau-Knopf und Duplizieren.
+
 ## 2.1.9 – 2026-12-22
 
 ### Mitglieder-Geburtstage
