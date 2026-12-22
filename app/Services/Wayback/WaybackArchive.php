@@ -133,6 +133,12 @@ class WaybackArchive
             $res = $responses[$i] ?? null;
             try {
                 if ($res instanceof \Throwable) {
+                    // archive.org lehnt Verbindungen ab, wenn wir zu schnell sind → Pause, kein Fehlversuch
+                    if ($res instanceof \Illuminate\Http\Client\ConnectionException && preg_match('/cURL error (7|28|35|56)/', $res->getMessage())) {
+                        $throttled = true;
+
+                        continue;
+                    }
                     throw $res;
                 }
                 if (in_array($res->status(), [429, 503], true)) {
