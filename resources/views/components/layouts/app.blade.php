@@ -43,8 +43,9 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16">
                 <div class="flex items-center space-x-4 lg:space-x-6 min-w-0">
-                    <a href="{{ route('home') }}" class="flex-shrink min-w-0">
-                        <img src="{{ asset('images/wolffiles_logo.png') }}" alt="Wolffiles.eu" class="h-7 sm:h-10 w-auto max-w-full" width="200" height="40">
+                    <a href="{{ route('home') }}" class="flex-shrink min-w-0 relative inline-block">
+                        <img src="{{ asset('images/wolffiles_logo.png') }}" alt="Wolffiles.eu" class="relative h-7 sm:h-10 w-auto max-w-full" width="200" height="40">
+                        @include('components.seasonal-logo')
                     </a>
                     <div class="hidden md:flex space-x-1">
                         @if($headerMenu)
