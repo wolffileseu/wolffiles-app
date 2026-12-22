@@ -52,6 +52,11 @@ class WaybackSiteResource extends Resource
                         ->helperText(__('Important for dead domains: choose a date before the domain expired, otherwise you archive parking pages.')),
                     Toggle::make('include_subdomains')->label(__('Include subdomains (forum., www. …)'))->default(true),
                     Toggle::make('is_public')->label(__('Publicly visible'))->default(true),
+                    Toggle::make('import_files')->label(__('Add missing downloads to the file base'))->default(true)
+                        ->helperText(__('Maps, mods etc. that Wolffiles does not have yet become pending uploads (with virus scan). Downloads we already have link to our file page.')),
+                    \Filament\Forms\Components\Select::make('import_category_id')->label(__('Category for imported files'))
+                        ->options(fn () => \App\Models\Category::with('parent')->get()->mapWithKeys(fn ($c) => [$c->id => ($c->parent ? $c->parent->name . ' › ' : '') . $c->name])->sort()->all())
+                        ->searchable()->placeholder('ET › Stuff'),
                 ]),
             Section::make(__('Status'))
                 ->visibleOn('edit')

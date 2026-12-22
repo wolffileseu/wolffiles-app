@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class WaybackSite extends Model
 {
     protected $fillable = [
-        'domain', 'title', 'description', 'source', 'snapshot_from', 'snapshot_to', 'include_subdomains',
+        'domain', 'title', 'description', 'source', 'snapshot_from', 'snapshot_to', 'include_subdomains', 'import_category_id', 'import_files',
         'status', 'is_public', 'pages_total', 'pages_done', 'pages_failed', 'bytes',
         'first_capture', 'last_capture', 'last_error', 'crawled_at',
     ];
@@ -19,6 +19,7 @@ class WaybackSite extends Model
             'snapshot_from' => 'date',
             'snapshot_to' => 'date',
             'include_subdomains' => 'boolean',
+            'import_files' => 'boolean',
             'is_public' => 'boolean',
             'crawled_at' => 'datetime',
         ];

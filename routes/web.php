@@ -13,11 +13,13 @@ require __DIR__.'/wolfdos.php';
         \App\Http\Middleware\TrackUserActivity::class,
         \App\Http\Middleware\SetLocale::class,
     ];
+    // Übersicht im normalen Layout auf wolffiles.eu/wayback (Sprache, Menü, Login wie überall)
+    Route::get('/wayback', [$wb, 'index'])->name('wayback.home');
     $routes = function () use ($wb) {
-        Route::get('/', [$wb, 'index'])->name('index');
         Route::get('/{host}/{path?}', [$wb, 'show'])->where('host', '[A-Za-z0-9.-]+\\.[A-Za-z]{2,}')->where('path', '.*')->name('show');
     };
     if ($domain = \App\Services\Wayback\WaybackUrl::domain()) {
+        Route::domain($domain)->get('/', fn () => redirect()->away(\App\Services\Wayback\WaybackUrl::home(), 301))->withoutMiddleware($noSession)->name('wayback.domain-root');
         Route::domain($domain)->name('wayback.')->withoutMiddleware($noSession)->group($routes);
     } else {
         Route::prefix('wayback')->name('wayback.')->withoutMiddleware($noSession)->group($routes);

@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'title' => 'Wayback-Archiv',
+    'meta' => 'Gesicherte Kopien von Wolfenstein-, Enemy-Territory- und RtCW-Community-Websites, die es nicht mehr gibt.',
+    'heading' => 'Wolfenstein-Websites – für immer gesichert',
+    'lead' => 'Viele Mod-, Clan- und Community-Seiten aus der Wolfenstein-, Enemy-Territory- und RtCW-Zeit gibt es nicht mehr. Wolffiles bewahrt hier vollständige Kopien auf – jede Seite im letzten Stand, samt Bildern und den angebotenen Dateien.',
+    'search_placeholder' => 'Seitentitel und Adressen durchsuchen, z. B. noquarter, shrubbot, mapping …',
+    'search' => 'Suchen',
+    'results' => ':n Treffer für „:q“',
+    'nothing' => 'Nichts gefunden.',
+    'sites' => 'Archivierte Websites',
+    'empty' => 'Die ersten Websites werden gerade archiviert.',
+    'pages' => ':n Seiten & Dateien',
+    'in_progress' => 'wird archiviert',
+    'footer' => 'Die Kopien stammen aus dem Internet Archive (web.archive.org) und eigenen Sicherungen. Du betreibst eine dieser Seiten und möchtest, dass sie entfernt wird?',
+    'contact' => 'Schreib uns',
+    'banner' => 'Archivkopie von :host, Stand :date',
+    'start' => 'Startseite',
+    'overview' => 'Alle Archive',
+    'removal' => 'Entfernen lassen',
+    'missing' => 'Diese Seite (:path) ist nicht in unserem Archiv.',
+    'try_archive' => 'Bei archive.org versuchen',
+    'site_pages' => 'Archivierte Seiten von :domain',
+    'still_running' => 'Diese Website wird gerade archiviert. Schau später noch einmal vorbei.',
+    'how' => 'Jede Seite wird im letzten archivierten Stand gezeigt – die ganze Website zusammengefügt, auch wenn Teile zu verschiedenen Zeiten gespeichert wurden. Das Datum jeder Seite steht im Balken oben.',
+];

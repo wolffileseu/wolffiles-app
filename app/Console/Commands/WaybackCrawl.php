@@ -18,12 +18,30 @@ class WaybackCrawl extends Command
         {domain? : Nur diese Domain}
         {--budget=50 : Sekunden Laufzeit}
         {--delay=1000 : Pause zwischen Abrufen in ms}
-        {--parallel=4 : Gleichzeitige Downloads}';
+        {--parallel=4 : Gleichzeitige Downloads}
+        {--discover : Bilder/Styles aus bereits geladenen Seiten nachträglich einsammeln}';
 
     protected $description = 'Websites aus der Wayback Machine ins Wolffiles-Archiv übernehmen';
 
     public function handle(WaybackArchive $archive): int
     {
+        if ($this->option('discover')) {
+            $n = 0;
+            WaybackPage::with('site')->where('status', 'done')->whereNotNull('s3_key')
+                ->when($this->argument('domain'), fn ($q, $d) => $q->whereHas('site', fn ($s) => $s->where('domain', $d)))
+                ->where(fn ($q) => $q->where('mime', 'like', '%html%')->orWhere('mime', 'like', '%css%'))
+                ->chunkById(200, function ($pages) use ($archive, &$n) {
+                    foreach ($pages as $p) {
+                        $body = (string) \Illuminate\Support\Facades\Storage::disk('s3')->get($p->s3_key);
+                        $archive->discover($p, $body, $p->isHtml());
+                        $n++;
+                    }
+                });
+            $this->info("{$n} Seiten durchsucht");
+
+            return self::SUCCESS;
+        }
+
         $until = microtime(true) + (int) $this->option('budget');
         if (Cache::get('wayback:throttled-until', 0) > time()) {
             $this->line('archive.org drosselt gerade – später weiter.');

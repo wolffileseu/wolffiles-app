@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'title' => 'Archive Wayback',
+    'meta' => 'Copies préservées de sites communautaires Wolfenstein, Enemy Territory et RtCW qui n\'existent plus.',
+    'heading' => 'Sites Wolfenstein – préservés pour toujours',
+    'lead' => 'De nombreux sites de mods, de clans et de communautés de l\'époque Wolfenstein, Enemy Territory et RtCW ont disparu. Wolffiles en conserve ici des copies complètes – chaque page dans son dernier état, images et fichiers proposés compris.',
+    'search_placeholder' => 'Rechercher dans les titres et adresses, p. ex. noquarter, shrubbot, mapping …',
+    'search' => 'Rechercher',
+    'results' => ':n résultats pour « :q »',
+    'nothing' => 'Aucun résultat.',
+    'sites' => 'Sites archivés',
+    'empty' => 'Les premiers sites sont en cours d\'archivage.',
+    'pages' => ':n pages et fichiers',
+    'in_progress' => 'en cours d\'archivage',
+    'footer' => 'Les copies proviennent de l\'Internet Archive (web.archive.org) et de nos propres sauvegardes. Vous êtes propriétaire de l\'un de ces sites et souhaitez qu\'il soit retiré ?',
+    'contact' => 'Contactez-nous',
+    'banner' => 'Copie d\'archive de :host du :date',
+    'start' => 'Page d\'accueil',
+    'overview' => 'Toutes les archives',
+    'removal' => 'Demande de suppression',
+    'missing' => 'Cette page (:path) ne figure pas dans notre archive.',
+    'try_archive' => 'Essayer sur archive.org',
+    'site_pages' => 'Pages archivées de :domain',
+    'still_running' => 'Ce site est en cours d\'archivage. Revenez plus tard.',
+    'how' => 'Chaque page est affichée dans son dernier état archivé – tout le site réuni, même si certaines parties ont été sauvegardées à des moments différents. La date de chaque page figure dans la barre en haut.',
+];

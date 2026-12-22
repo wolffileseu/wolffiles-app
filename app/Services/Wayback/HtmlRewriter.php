@@ -106,11 +106,11 @@ class HtmlRewriter
         $link = 'all:initial;color:#fbbf24;font:inherit;text-decoration:underline;cursor:pointer;margin-left:12px';
 
         return '<div id="wolffiles-wayback-bar" style="' . $style . '">'
-            . '<a href="' . $e(WaybackUrl::base()) . '/" style="' . $link . ';margin-left:0;font-weight:bold;text-decoration:none">Wolffiles Wayback</a>'
-            . '<span style="all:initial;color:#e5e7eb;font:inherit;margin-left:12px">' . $a(__('Archive copy of :host as of :date', ['host' => $page->host, 'date' => $date])) . '</span>'
-            . '<a href="' . $e(WaybackUrl::to($page->site->domain)) . '" style="' . $link . '">' . $a(__('Start page')) . '</a>'
+            . '<a href="' . $e(WaybackUrl::home()) . '" style="' . $link . ';margin-left:0;font-weight:bold;text-decoration:none">Wolffiles Wayback</a>'
+            . '<span style="all:initial;color:#e5e7eb;font:inherit;margin-left:12px">' . $a(__('wayback.banner', ['host' => $page->host, 'date' => $date])) . '</span>'
+            . '<a href="' . $e(WaybackUrl::to($page->site->domain)) . '" style="' . $link . '">' . $a(__('wayback.start')) . '</a>'
             . '<a href="' . $e($orig) . '" target="_blank" rel="noopener" style="' . $link . '">archive.org</a>'
-            . '<a href="https://wolffiles.eu/contact" target="_blank" rel="noopener" style="' . $link . '">' . $a(__('Removal request')) . '</a>'
+            . '<a href="https://wolffiles.eu/contact" target="_blank" rel="noopener" style="' . $link . '">' . $a(__('wayback.removal')) . '</a>'
             . '</div>';
     }
 }

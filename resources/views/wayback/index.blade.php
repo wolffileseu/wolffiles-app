@@ -1,65 +1,58 @@
-<!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}">
-<head>
-    @include('wayback._head')
-    <title>Wolffiles Wayback – {{ __('Archive of old Wolfenstein websites') }}</title>
-    <meta name="description" content="{{ __('Preserved copies of Wolfenstein, Enemy Territory and RtCW community websites that no longer exist.') }}">
-</head>
-<body>
-<header><div class="wrap">
-    <a href="https://wolffiles.eu"><img src="https://wolffiles.eu/images/wolffiles_logo.png" alt="Wolffiles.eu" onerror="this.replaceWith('Wolffiles.eu')"></a>
-    <strong style="color:#fff;font-size:18px">Wayback</strong>
-    <span class="tag"><a href="https://wolffiles.eu">← wolffiles.eu</a></span>
-</div></header>
-
-<main class="wrap">
-    <h1>{{ __('Wolfenstein websites – preserved forever') }}</h1>
-    <p class="lead">{{ __('Many mod, clan and community sites from the Wolfenstein, Enemy Territory and RtCW era are gone. Wolffiles keeps copies of them here – including the files they offered.') }}</p>
-
-    <form class="search" method="get" action="{{ \App\Services\Wayback\WaybackUrl::base() }}/">
-        <input type="search" name="q" value="{{ $q }}" placeholder="{{ __('Search page titles and addresses, e.g. noquarter, shrubbot, mapping …') }}" autofocus>
-        <button type="submit">{{ __('Search') }}</button>
-    </form>
-
-    @if ($q !== '')
-        <h2>{{ __(':n results for ":q"', ['n' => $results->count(), 'q' => $q]) }}</h2>
-        @if ($results->isEmpty())
-            <p class="muted">{{ __('Nothing found.') }}</p>
-        @else
-            <ul class="list">
-                @foreach ($results as $r)
-                    <li>
-                        <a href="{{ \App\Services\Wayback\WaybackUrl::to($r->host, $r->path) }}">{{ $r->title ?: basename(parse_url($r->path, PHP_URL_PATH) ?: '/') ?: $r->host }}</a>
-                        <span class="muted">{{ $r->capturedAt()->format('Y') }}</span>
-                        <span class="p">{{ $r->host }}{{ $r->path }}</span>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-    @endif
-
-    <h2>{{ __('Archived websites') }} <span class="muted">({{ $sites->count() }})</span></h2>
-    @if ($sites->isEmpty())
-        <p class="muted">{{ __('The first websites are being archived right now.') }}</p>
-    @else
-        <div class="grid">
-            @foreach ($sites as $s)
-                <a class="card" href="{{ $s->url() }}">
-                    <div class="d">{{ $s->domain }}</div>
-                    <div class="t">{{ $s->title }}</div>
-                    <div class="m">
-                        @if ($s->years())<span>{{ $s->years() }}</span>@endif
-                        <span>{{ __(':n pages & files', ['n' => number_format($s->pages_done, 0, ',', '.')]) }}</span>
-                    </div>
-                </a>
-            @endforeach
+<x-layouts.app :title="__('wayback.title')">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="flex items-center gap-3 mb-2">
+            <svg class="w-8 h-8 text-amber-500" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/></svg>
+            <h1 class="text-3xl font-bold text-white">{{ __('wayback.heading') }}</h1>
         </div>
-    @endif
+        <p class="text-gray-400 max-w-3xl mb-2">{{ __('wayback.lead') }}</p>
+        <p class="text-gray-500 text-sm max-w-3xl mb-6">{{ __('wayback.how') }}</p>
 
-    <footer>
-        {{ __('Copies are based on the Internet Archive (web.archive.org) and our own backups. Are you the owner of one of these sites and want it removed?') }}
-        <a href="https://wolffiles.eu/contact">{{ __('Contact us') }}</a>.
-    </footer>
-</main>
-</body>
-</html>
+        <form method="get" action="{{ \App\Services\Wayback\WaybackUrl::home() }}" class="flex gap-2 mb-8">
+            <input type="search" name="q" value="{{ $q }}" placeholder="{{ __('wayback.search_placeholder') }}"
+                   class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:border-amber-500 focus:ring-amber-500">
+            <button type="submit" class="bg-amber-600 hover:bg-amber-500 text-gray-900 font-semibold px-5 rounded-lg">{{ __('wayback.search') }}</button>
+        </form>
+
+        @if ($q !== '')
+            <h2 class="text-lg font-semibold text-white mb-3">{{ __('wayback.results', ['n' => $results->count(), 'q' => $q]) }}</h2>
+            @if ($results->isEmpty())
+                <p class="text-gray-500 mb-8">{{ __('wayback.nothing') }}</p>
+            @else
+                <ul class="bg-gray-800 border border-gray-700 rounded-lg divide-y divide-gray-700 mb-10">
+                    @foreach ($results as $r)
+                        <li class="px-4 py-2.5 flex items-baseline gap-3">
+                            <a href="{{ \App\Services\Wayback\WaybackUrl::to($r->host, $r->path) }}" class="text-amber-400 hover:text-amber-300 truncate">{{ $r->title ?: (basename(parse_url($r->path, PHP_URL_PATH) ?: '/') ?: $r->host) }}</a>
+                            <span class="text-gray-500 text-sm">{{ $r->capturedAt()->format('Y') }}</span>
+                            <span class="ml-auto text-gray-500 text-xs truncate max-w-[45%]">{{ $r->host }}{{ $r->path }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        @endif
+
+        <h2 class="text-lg font-semibold text-white mb-3">{{ __('wayback.sites') }} <span class="text-gray-500">({{ $sites->count() }})</span></h2>
+        @if ($sites->isEmpty())
+            <p class="text-gray-500">{{ __('wayback.empty') }}</p>
+        @else
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach ($sites as $s)
+                    <a href="{{ $s->url() }}" class="block bg-gray-800 border border-gray-700 hover:border-amber-500 rounded-lg p-5 transition">
+                        <div class="text-white font-semibold text-lg">{{ $s->domain }}</div>
+                        <div class="text-gray-400 text-sm mt-0.5 min-h-[1.25rem]">{{ $s->title }}</div>
+                        <div class="text-gray-500 text-xs mt-3 flex flex-wrap gap-3">
+                            @if ($s->years())<span>{{ $s->years() }}</span>@endif
+                            <span>{{ __('wayback.pages', ['n' => number_format($s->pages_done, 0, ',', '.')]) }}</span>
+                            @if ($s->status === 'crawling' || $s->status === 'queued')
+                                <span class="text-amber-500">● {{ __('wayback.in_progress') }}</span>
+                            @endif
+                        </div>
+                    </a>
+                @endforeach
+            </div>
+        @endif
+
+        <p class="text-gray-500 text-sm mt-10 border-t border-gray-800 pt-5">
+            {{ __('wayback.footer') }} <a href="{{ route('contact') }}" class="text-amber-400 hover:text-amber-300">{{ __('wayback.contact') }}</a>.
+        </p>
+    </div>
+</x-layouts.app>

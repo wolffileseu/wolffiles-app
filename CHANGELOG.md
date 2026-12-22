@@ -7,6 +7,14 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.2 – 2026-12-22
+
+### Wayback
+- Bilder, Styles und Skripte jeder archivierten Seite werden mitgenommen – auch von fremden Servern (Bilder-Hoster usw.).
+- Downloads werden mit der Filebase abgeglichen (SHA256): Haben wir die Datei schon, führt der Link auf unsere Dateiseite. Fehlende Maps/Mods (pk3, zip, rar …) kommen als wartende Uploads in die Filebase (mit Analyse und Virenscan); Kategorie pro Website einstellbar.
+- Übersicht jetzt unter wolffiles.eu/wayback im normalen Website-Layout mit Sprachwahl (DE/EN/FR/NL/PL/TR); wayback.wolffiles.eu leitet dorthin weiter. Hinweis-Balken in der Sprache der Website.
+- `wayback:crawl --discover` sammelt Bilder/Styles bereits geladener Seiten nach.
+
 ## 2.1.1 – 2026-12-22
 
 ### Wayback
