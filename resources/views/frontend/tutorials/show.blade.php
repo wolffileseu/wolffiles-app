@@ -241,7 +241,7 @@
                         </div>
                         <div>
                             <div class="text-sm">
-                                <strong class="text-gray-300">{{ $comment->user?->name }}</strong>
+                                <strong class="text-gray-300">{{ $comment->user?->name }}</strong><x-birthday-cake :user="$comment->user" />
                                 <x-dm-button :user="$comment->user" />
                                 <span class="text-gray-500 text-xs ml-2">{{ $comment->created_at->diffForHumans() }}</span>
                             </div>

@@ -41,6 +41,7 @@ class User extends Authenticatable implements FilamentUser
         'discord_username', 'telegram_username', 'clan', 'favorite_games', 'bio', 'website', 'locale',
         'is_active', 'last_login_at', 'notification_preferences', 'profile_data', 'data_export_ready',
         'total_uploads', 'is_trusted_uploader', 'spam_score', 'spam_checked_at', 'spam_details',
+        'birthday_day', 'birthday_month',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -193,6 +194,20 @@ class User extends Authenticatable implements FilamentUser
     public function clanManagerRoles(): HasMany { return $this->hasMany(ClanManager::class); }
     public function managedClans(): BelongsToMany { return $this->belongsToMany(Clan::class, 'clan_managers')->withPivot('role')->withTimestamps(); }
     public function clanApplications(): HasMany { return $this->hasMany(ClanApplication::class, 'applicant_user_id'); }
+
+    /** Hat heute Geburtstag (nur Tag/Monat gespeichert). 29.2. wird in Nicht-Schaltjahren am 28.2. gefeiert. */
+    public function hasBirthdayToday(): bool
+    {
+        if (! $this->birthday_day || ! $this->birthday_month) {
+            return false;
+        }
+        $now = now();
+        if ($this->birthday_month == 2 && $this->birthday_day == 29 && ! $now->isLeapYear()) {
+            return $now->month === 2 && $now->day === 28;
+        }
+
+        return $now->month === (int) $this->birthday_month && $now->day === (int) $this->birthday_day;
+    }
 
     public function getAvatarUrlAttribute(): string
     {
