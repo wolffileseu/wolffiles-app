@@ -7,6 +7,13 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.7 – 2026-12-22
+
+### Saisonale Effekte
+- Schalten sich automatisch nach Datum ein und aus: Schnee (1.12.–6.1.), Feuerwerk zu Silvester/Neujahr, Ostereier (Karfreitag–Ostermontag, jedes Jahr neu berechnet), Fledermäuse & Kürbisse zu Halloween, Konfetti zum Geburtstag von Enemy Territory (29.5.) und RtCW (20.11.).
+- Kurzer Gruß an den Festtagen (6 Sprachen), Knopf „Effekte aus“ für Besucher, aus bei „Bewegung reduzieren“, pausiert im Hintergrund-Tab.
+- Admin › Einstellungen › Saisonale Effekte: alles oder einzelne Anlässe abschalten, Vorschau-Links.
+
 ## 2.1.6 – 2026-12-22
 
 ### Wayback
