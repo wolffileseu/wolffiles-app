@@ -319,7 +319,7 @@ class WikitextParser
                 $editLink = '';
                 $slug = $self->articleSlugInternal();
                 if ($slug) {
-                    $editUrl = '/admin/wiki-articles/' . rawurlencode($slug) . '/edit#section-' . $sectionCounter;
+                    $editUrl = \App\Support\AdminUrl::to('wiki-articles/' . rawurlencode($slug) . '/edit') . '#section-' . $sectionCounter;
                     $editLink = '<span class="wiki-editsection">[<a href="' . htmlspecialchars($editUrl, ENT_QUOTES, 'UTF-8') . '" '
                         . 'data-section="' . $sectionCounter . '" '
                         . 'class="wiki-editsection-link">bearbeiten</a>]</span>';

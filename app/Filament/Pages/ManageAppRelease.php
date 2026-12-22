@@ -10,6 +10,8 @@ use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 
 class ManageAppRelease extends Page
 {
+    use \App\Filament\Concerns\TranslatesPageLabels;
+
     use HasPageShield;
 
     protected static string | \BackedEnum | null $navigationIcon  = 'heroicon-o-arrow-down-tray';
@@ -46,7 +48,7 @@ class ManageAppRelease extends Page
         Artisan::call('config:clear');
 
         Notification::make()
-            ->title('Release gespeichert!')
+            ->title(__('Release gespeichert!'))
             ->success()
             ->send();
     }

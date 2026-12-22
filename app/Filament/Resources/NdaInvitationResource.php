@@ -23,6 +23,8 @@ use Spatie\Permission\Models\Role;
 
 class NdaInvitationResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = NdaInvitation::class;
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-paper-airplane';
@@ -41,10 +43,10 @@ class NdaInvitationResource extends Resource
     {
         return $schema->components([
             Select::make('locale')
-                ->label('Sprache des Vertrags')
+                ->label(__('Sprache des Vertrags'))
                 ->options([
-                    'de' => 'Deutsch',
-                    'en' => 'English',
+                    'de' => __('Deutsch'),
+                    'en' => __('English'),
                 ])
                 ->default('de')
                 ->required()
@@ -55,7 +57,7 @@ class NdaInvitationResource extends Resource
                 }),
 
             Select::make('nda_template_id')
-                ->label('Vorlage')
+                ->label(__('Vorlage'))
                 ->options(fn () => NdaTemplate::query()
                     ->orderBy('locale')
                     ->orderByDesc('version')
@@ -65,49 +67,49 @@ class NdaInvitationResource extends Resource
                     ]))
                 ->required()
                 ->searchable()
-                ->helperText('Leer lassen ist nicht moeglich - die Version wird im Vertrag festgehalten.'),
+                ->helperText(__('Leer lassen ist nicht moeglich - die Version wird im Vertrag festgehalten.')),
 
             TextInput::make('recipient_label')
-                ->label('Empfaenger (interne Notiz)')
+                ->label(__('Empfaenger (interne Notiz)'))
                 ->maxLength(255)
-                ->helperText('Nur fuer deine Uebersicht, z.B. Nickname oder Clan.'),
+                ->helperText(__('Nur fuer deine Uebersicht, z.B. Nickname oder Clan.')),
 
             TextInput::make('recipient_email')
-                ->label('E-Mail des Empfaengers')
+                ->label(__('E-Mail des Empfaengers'))
                 ->email()
                 ->maxLength(255),
 
             TextInput::make('role_name')
-                ->label('Rollenbezeichnung im Vertrag')
+                ->label(__('Rollenbezeichnung im Vertrag'))
                 ->required()
                 ->maxLength(255)
-                ->placeholder('Moderator (Discord und Gameserver)')
-                ->helperText('Erscheint woertlich in Paragraph 1 des Vertrags.'),
+                ->placeholder(__('Moderator (Discord und Gameserver)'))
+                ->helperText(__('Erscheint woertlich in Paragraph 1 des Vertrags.')),
 
             Select::make('role_names')
-                ->label('Rollen (Spatie)')
+                ->label(__('Rollen (Spatie)'))
                 ->multiple()
                 ->options(fn () => Role::orderBy('name')->pluck('name', 'name'))
                 ->searchable()
-                ->helperText('Werden erst NACH der Unterschrift vergeben.'),
+                ->helperText(__('Werden erst NACH der Unterschrift vergeben.')),
 
             Select::make('permissions')
-                ->label('Einzelberechtigungen')
+                ->label(__('Einzelberechtigungen'))
                 ->multiple()
                 ->options(fn () => Permission::orderBy('name')->pluck('name', 'name'))
                 ->searchable()
                 ->optionsLimit(50)
-                ->helperText('Optional zusaetzlich zu den Rollen. Werden im Vertrag aufgelistet.'),
+                ->helperText(__('Optional zusaetzlich zu den Rollen. Werden im Vertrag aufgelistet.')),
 
             TextInput::make('penalty_amount')
-                ->label('Vertragsstrafe (EUR)')
+                ->label(__('Vertragsstrafe (EUR)'))
                 ->numeric()
                 ->default(500)
                 ->minValue(0)
                 ->required(),
 
             TextInput::make('log_retention_months')
-                ->label('Aufbewahrung der Protokolle (Monate)')
+                ->label(__('Aufbewahrung der Protokolle (Monate)'))
                 ->numeric()
                 ->default(12)
                 ->minValue(1)
@@ -115,20 +117,20 @@ class NdaInvitationResource extends Resource
                 ->required(),
 
             Select::make('authoritative_language')
-                ->label('Massgebliche Sprachfassung')
+                ->label(__('Massgebliche Sprachfassung'))
                 ->options([
-                    'deutsche' => 'Deutsch',
-                    'English' => 'English',
+                    'deutsche' => __('Deutsch'),
+                    'English' => __('English'),
                 ])
                 ->default('deutsche')
                 ->required(),
 
             DateTimePicker::make('expires_at')
-                ->label('Link laeuft ab am')
-                ->helperText('Leer lassen: Link bleibt gueltig, bis das Formular abgeschickt wird.'),
+                ->label(__('Link laeuft ab am'))
+                ->helperText(__('Leer lassen: Link bleibt gueltig, bis das Formular abgeschickt wird.')),
 
             Textarea::make('note')
-                ->label('Interne Notiz')
+                ->label(__('Interne Notiz'))
                 ->rows(3)
                 ->columnSpanFull(),
         ]);
@@ -143,21 +145,21 @@ class NdaInvitationResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('recipient_label')
-                    ->label('Empfaenger')
+                    ->label(__('Empfaenger'))
                     ->searchable()
                     ->placeholder('-'),
 
                 TextColumn::make('role_name')
-                    ->label('Rolle')
+                    ->label(__('Rolle'))
                     ->searchable()
                     ->wrap(),
 
                 TextColumn::make('locale')
-                    ->label('Sprache')
+                    ->label(__('Sprache'))
                     ->badge(),
 
                 TextColumn::make('status')
-                    ->label('Status')
+                    ->label(__('Status'))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         NdaInvitation::STATUS_SIGNED => 'success',
@@ -175,28 +177,28 @@ class NdaInvitationResource extends Resource
                     }),
 
                 TextColumn::make('expires_at')
-                    ->label('Laeuft ab')
+                    ->label(__('Laeuft ab'))
                     ->dateTime('d.m.Y H:i')
-                    ->placeholder('unbegrenzt'),
+                    ->placeholder(__('unbegrenzt')),
 
                 TextColumn::make('used_at')
-                    ->label('Unterschrieben')
+                    ->label(__('Unterschrieben'))
                     ->dateTime('d.m.Y H:i')
                     ->placeholder('-'),
 
                 TextColumn::make('created_at')
-                    ->label('Erstellt')
+                    ->label(__('Erstellt'))
                     ->dateTime('d.m.Y H:i')
                     ->sortable(),
             ])
             ->defaultSort('id', 'desc')
             ->recordActions([
                 Action::make('regenerate')
-                    ->label('Neuer Link')
+                    ->label(__('Neuer Link'))
                     ->icon('heroicon-o-arrow-path')
                     ->color('warning')
                     ->requiresConfirmation()
-                    ->modalDescription('Der bisherige Link wird sofort ungueltig. Ein neuer Link wird erzeugt und einmalig angezeigt.')
+                    ->modalDescription(__('Der bisherige Link wird sofort ungueltig. Ein neuer Link wird erzeugt und einmalig angezeigt.'))
                     ->visible(fn (NdaInvitation $record): bool => $record->used_at === null)
                     ->action(function (NdaInvitation $record): void {
                         $token = NdaInvitation::generateToken();
@@ -210,7 +212,7 @@ class NdaInvitationResource extends Resource
                     }),
 
                 Action::make('revoke')
-                    ->label('Widerrufen')
+                    ->label(__('Widerrufen'))
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
                     ->requiresConfirmation()
@@ -219,7 +221,7 @@ class NdaInvitationResource extends Resource
                         $record->update(['revoked_at' => now()]);
 
                         Notification::make()
-                            ->title('Einladung widerrufen')
+                            ->title(__('Einladung widerrufen'))
                             ->success()
                             ->send();
                     }),
@@ -232,7 +234,7 @@ class NdaInvitationResource extends Resource
         $url = url('/nda/' . $token);
 
         Notification::make()
-            ->title('Einladungslink erzeugt')
+            ->title(__('Einladungslink erzeugt'))
             ->body(new HtmlString(
                 '<p style="margin-bottom:.5rem">Dieser Link wird <strong>nur jetzt</strong> angezeigt. '
                 . 'Danach ist er nicht mehr abrufbar - dann musst du einen neuen erzeugen.</p>'

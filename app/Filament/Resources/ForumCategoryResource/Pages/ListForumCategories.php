@@ -14,7 +14,7 @@ class ListForumCategories extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()->label('Neue Kategorie'),
+            CreateAction::make()->label(__('Neue Kategorie')),
         ];
     }
 }

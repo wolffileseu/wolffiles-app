@@ -21,6 +21,8 @@ use Filament\Notifications\Notification;
  */
 class CreditsSettings extends Page
 {
+    use \App\Filament\Concerns\TranslatesPageLabels;
+
     use HasPageShield;
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-heart';
@@ -53,60 +55,60 @@ class CreditsSettings extends Page
     {
         return $schema
             ->components([
-                Section::make('Credits Seite')
+                Section::make(__('Credits Seite'))
                     ->schema([
                         Toggle::make('is_active')
-                            ->label('Credits Seite aktiv')
+                            ->label(__('Credits Seite aktiv'))
                             ->default(true),
                         Textarea::make('header_text')
-                            ->label('Einleitungstext')
+                            ->label(__('Einleitungstext'))
                             ->rows(3),
                         Textarea::make('footer_text')
-                            ->label('Abschlusstext')
+                            ->label(__('Abschlusstext'))
                             ->rows(2),
                     ]),
 
-                Section::make('Credits Einträge')
-                    ->description('Personen, Teams und Projekte die du danken möchtest.')
+                Section::make(__('Credits Einträge'))
+                    ->description(__('Personen, Teams und Projekte die du danken möchtest.'))
                     ->schema([
                         Repeater::make('entries')
                             ->label('')
                             ->schema([
                                 TextInput::make('name')
-                                    ->label('Name')
+                                    ->label(__('Name'))
                                     ->required()
                                     ->maxLength(100)
                                     ->columnSpan(1),
                                 TextInput::make('role')
-                                    ->label('Rolle / Beitrag')
+                                    ->label(__('Rolle / Beitrag'))
                                     ->maxLength(150)
-                                    ->placeholder('z.B. Server Admin, Map Creator, Sponsor...')
+                                    ->placeholder(__('z.B. Server Admin, Map Creator, Sponsor...'))
                                     ->columnSpan(1),
                                 Select::make('category')
-                                    ->label('Kategorie')
+                                    ->label(__('Kategorie'))
                                     ->options([
-                                        'team' => '👥 Team',
-                                        'contributor' => '🛠️ Contributor',
-                                        'donor' => '💰 Sponsor / Donor',
-                                        'community' => '🌍 Community',
-                                        'project' => '📦 Projekt / Tool',
-                                        'special' => '⭐ Besonderer Dank',
+                                        'team' => __('👥 Team'),
+                                        'contributor' => __('🛠️ Contributor'),
+                                        'donor' => __('💰 Sponsor / Donor'),
+                                        'community' => __('🌍 Community'),
+                                        'project' => __('📦 Projekt / Tool'),
+                                        'special' => __('⭐ Besonderer Dank'),
                                     ])
                                     ->default('contributor')
                                     ->columnSpan(1),
                                 TextInput::make('url')
-                                    ->label('Link (optional)')
+                                    ->label(__('Link (optional)'))
                                     ->url()
                                     ->maxLength(255)
-                                    ->placeholder('https://...')
+                                    ->placeholder(__('https://...'))
                                     ->columnSpan(1),
                                 TextInput::make('avatar_url')
-                                    ->label('Avatar URL (optional)')
+                                    ->label(__('Avatar URL (optional)'))
                                     ->maxLength(255)
-                                    ->placeholder('https://...avatar.png')
+                                    ->placeholder(__('https://...avatar.png'))
                                     ->columnSpan(1),
                                 Textarea::make('description')
-                                    ->label('Beschreibung (optional)')
+                                    ->label(__('Beschreibung (optional)'))
                                     ->rows(2)
                                     ->maxLength(500)
                                     ->columnSpan(2),
@@ -114,7 +116,7 @@ class CreditsSettings extends Page
                             ->columns(2)
                             ->collapsible()
                             ->itemLabel(fn (array $state): ?string => ($state['name'] ?? '') . ($state['role'] ? ' — ' . $state['role'] : ''))
-                            ->addActionLabel('Person / Projekt hinzufügen')
+                            ->addActionLabel(__('Person / Projekt hinzufügen'))
                             ->reorderable()
                             ->defaultItems(0),
                     ]),
@@ -132,7 +134,7 @@ class CreditsSettings extends Page
         Setting::set('credits_page_active', $data['is_active'] ?? true, 'boolean', 'credits');
 
         Notification::make()
-            ->title('Credits gespeichert!')
+            ->title(__('Credits gespeichert!'))
             ->success()
             ->send();
     }
@@ -141,7 +143,7 @@ class CreditsSettings extends Page
     {
         return [
             Action::make('preview')
-                ->label('Vorschau')
+                ->label(__('Vorschau'))
                 ->icon('heroicon-o-eye')
                 ->url(route('credits'))
                 ->openUrlInNewTab(),

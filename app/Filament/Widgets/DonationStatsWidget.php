@@ -9,7 +9,24 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class DonationStatsWidget extends BaseWidget
 {
-    protected static ?int $sort = 3;
+    protected static ?int $sort = 11;
+
+    protected int | string | array $columnSpan = ['default' => 'full', 'xl' => 1];
+
+    protected function getColumns(): int | array
+    {
+        return 1;
+    }
+
+    protected function getHeading(): ?string
+    {
+        return __('Donations');
+    }
+
+    protected function getDescription(): ?string
+    {
+        return __('Goal and income');
+    }
 
     protected function getStats(): array
     {
@@ -20,16 +37,16 @@ class DonationStatsWidget extends BaseWidget
         $thisMonth = Donation::completed()->thisMonth()->sum('amount');
 
         return [
-            Stat::make('Yearly Goal', '€' . number_format($yearlyTotal, 2) . ' / €' . number_format($yearlyGoal, 2))
+            Stat::make(__('Yearly Goal'), '€' . number_format($yearlyTotal, 2) . ' / €' . number_format($yearlyGoal, 2))
                 ->description($yearlyPercent . '% reached')
                 ->icon('heroicon-o-heart')
                 ->color($yearlyPercent >= 80 ? 'success' : ($yearlyPercent >= 40 ? 'warning' : 'danger')),
-            Stat::make('This Month', '€' . number_format($thisMonth, 2))
-                ->description(Donation::completed()->thisMonth()->count() . ' donations')
+            Stat::make(__('This Month'), '€' . number_format($thisMonth, 2))
+                ->description(Donation::completed()->thisMonth()->count() . ' ' . __('donations'))
                 ->icon('heroicon-o-banknotes')
                 ->color('primary'),
-            Stat::make('All Time', '€' . number_format(Donation::completed()->sum('amount'), 2))
-                ->description(Donation::completed()->count() . ' total donations')
+            Stat::make(__('All Time'), '€' . number_format(Donation::completed()->sum('amount'), 2))
+                ->description(Donation::completed()->count() . ' ' . __('total donations'))
                 ->icon('heroicon-o-gift')
                 ->color('info'),
         ];

@@ -23,6 +23,8 @@ use Filament\Tables\Table;
 
 class FastDlGameResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = FastDlGame::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rocket-launch';
     protected static string | \UnitEnum | null $navigationGroup = 'Fast Download';
@@ -33,19 +35,19 @@ class FastDlGameResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Game')->schema([
+            Section::make(__('Game'))->schema([
                 TextInput::make('name')->required()->maxLength(255),
                 TextInput::make('slug')->required()->unique(ignoreRecord: true)
-                    ->helperText('URL path: dl.wolffiles.eu/{slug}/'),
+                    ->helperText(__('URL path: dl.wolffiles.eu/{slug}/')),
                 TextInput::make('base_directory')->required()->default('etmain')
-                    ->helperText('Main directory name (etmain, main, etc.)'),
+                    ->helperText(__('Main directory name (etmain, main, etc.)')),
                 Select::make('game_filter')
-                    ->label('Wolffiles Game Filter')
-                    ->options(['ET' => 'ET', 'RtCW' => 'RtCW', 'ET Quake Wars' => 'ET Quake Wars', 'ETFortress' => 'ETFortress', 'ET-Domination' => 'ET-Domination'])
+                    ->label(__('Wolffiles Game Filter'))
+                    ->options(['ET' => __('ET'), 'RtCW' => __('RtCW'), 'ET Quake Wars' => __('ET Quake Wars'), 'ETFortress' => __('ETFortress'), 'ET-Domination' => __('ET-Domination')])
                     ->nullable()
-                    ->helperText('Which game string to auto-sync from Wolffiles DB'),
+                    ->helperText(__('Which game string to auto-sync from Wolffiles DB')),
                 Toggle::make('auto_sync')->default(false)
-                    ->helperText('Auto-sync maps from Wolffiles database'),
+                    ->helperText(__('Auto-sync maps from Wolffiles database')),
                 Toggle::make('is_active')->default(true),
                 Textarea::make('description')->rows(2),
             ])->columns(2),
@@ -59,7 +61,7 @@ class FastDlGameResource extends Resource
                 TextColumn::make('name')->sortable()->searchable(),
                 TextColumn::make('slug')->badge()->color('info'),
                 TextColumn::make('base_directory'),
-                TextColumn::make('directories_count')->counts('directories')->label('Dirs'),
+                TextColumn::make('directories_count')->counts('directories')->label(__('Dirs')),
                 IconColumn::make('auto_sync')->boolean(),
                 IconColumn::make('is_active')->boolean(),
             ])

@@ -29,6 +29,8 @@ use Illuminate\Support\Facades\Storage;
 
 class PlayerReportResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = TrackerPlayerReport::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-flag';
     protected static string | \UnitEnum | null $navigationGroup = 'Tracker';
@@ -51,17 +53,17 @@ class PlayerReportResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Report')->schema([
-                TextEntry::make('reporter.name')->label('Reported by'),
-                TextEntry::make('player.name_clean')->label('Reported player')
+            Section::make(__('Report'))->schema([
+                TextEntry::make('reporter.name')->label(__('Reported by')),
+                TextEntry::make('player.name_clean')->label(__('Reported player'))
                     ->url(fn ($record) => $record->player ? route('tracker.player.show', $record->player) : null, true),
-                TextEntry::make('reported_guid')->label('GUID (provided)')->placeholder('—')->copyable(),
-                TextEntry::make('contact')->label('Contact')->placeholder('—'),
-                TextEntry::make('description')->label('Description')->columnSpanFull(),
+                TextEntry::make('reported_guid')->label(__('GUID (provided)'))->placeholder('—')->copyable(),
+                TextEntry::make('contact')->label(__('Contact'))->placeholder('—'),
+                TextEntry::make('description')->label(__('Description'))->columnSpanFull(),
                 TextEntry::make('status')->badge(),
             ])->columns(2),
 
-            Section::make('Evidence (reporter screenshots)')->schema([
+            Section::make(__('Evidence (reporter screenshots)'))->schema([
                 ViewEntry::make('evidence')
                     ->view('filament.infolists.report-evidence'),
             ]),
@@ -73,37 +75,37 @@ class PlayerReportResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('reporter.name')->label('By')->searchable(),
-                TextColumn::make('player.name_clean')->label('Player')->searchable()->limit(20)
+                TextColumn::make('reporter.name')->label(__('By'))->searchable(),
+                TextColumn::make('player.name_clean')->label(__('Player'))->searchable()->limit(20)
                     ->url(fn ($record) => $record->player ? route('tracker.player.show', $record->player) : null, true),
-                TextColumn::make('reported_guid')->label('GUID')->limit(12)->placeholder('—')->toggleable(),
+                TextColumn::make('reported_guid')->label(__('GUID'))->limit(12)->placeholder('—')->toggleable(),
                 TextColumn::make('status')->badge()->color(fn ($state) => match($state) {
                     'pending'=>'warning','approved'=>'success','rejected'=>'gray',default=>'gray' }),
-                TextColumn::make('evidence_count')->label('Shots')->counts('evidence')->alignCenter(),
-                TextColumn::make('contact')->label('Contact')->limit(20)->placeholder('—')->toggleable(),
+                TextColumn::make('evidence_count')->label(__('Shots'))->counts('evidence')->alignCenter(),
+                TextColumn::make('contact')->label(__('Contact'))->limit(20)->placeholder('—')->toggleable(),
                 TextColumn::make('created_at')->since()->sortable(),
             ])
             ->filters([
                 SelectFilter::make('status')->options([
-                    'pending'=>'Pending','approved'=>'Approved','rejected'=>'Rejected'])->default('pending'),
+                    'pending'=>__('Pending'),'approved'=>__('Approved'),'rejected'=>__('Rejected')])->default('pending'),
             ])
             ->recordActions([
                 ViewAction::make(),
 
                 Action::make('approve')
-                    ->label('Approve → Flag')
+                    ->label(__('Approve → Flag'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->requiresConfirmation()
-                    ->modalHeading('Approve report and create cheat flag')
+                    ->modalHeading(__('Approve report and create cheat flag'))
                     ->modalDescription(fn (TrackerPlayerReport $record) =>
                         'This creates a cheat flag for ' . ($record->player->name_clean ?? 'this player') .
                         ' and imports the reporter\'s screenshots as (private) evidence.')
                     ->schema([
                         TextInput::make('public_reason')
-                            ->label('Public reason (shown on badge if you make it public later)')
+                            ->label(__('Public reason (shown on badge if you make it public later)'))
                             ->maxLength(255),
-                        Textarea::make('review_note')->label('Internal note (optional)')->rows(2)->maxLength(500),
+                        Textarea::make('review_note')->label(__('Internal note (optional)'))->rows(2)->maxLength(500),
                     ])
                     ->action(function (TrackerPlayerReport $record, array $data): void {
                         DB::transaction(function () use ($record, $data) {
@@ -144,20 +146,20 @@ class PlayerReportResource extends Resource
                             ]);
                         });
 
-                        Notification::make()->title('Report approved — cheat flag created')
-                            ->body('Screenshots imported as private evidence. Review and set public when ready.')
+                        Notification::make()->title(__('Report approved — cheat flag created'))
+                            ->body(__('Screenshots imported as private evidence. Review and set public when ready.'))
                             ->success()->send();
                     })
                     ->visible(fn (TrackerPlayerReport $record) => $record->status === 'pending'),
 
                 Action::make('reject')
-                    ->label('Reject')
+                    ->label(__('Reject'))
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->modalHeading('Reject report')
+                    ->modalHeading(__('Reject report'))
                     ->schema([
-                        Textarea::make('review_note')->label('Reason (required)')->required()->rows(2)->maxLength(500),
+                        Textarea::make('review_note')->label(__('Reason (required)'))->required()->rows(2)->maxLength(500),
                     ])
                     ->action(function (TrackerPlayerReport $record, array $data): void {
                         $record->update([
@@ -166,7 +168,7 @@ class PlayerReportResource extends Resource
                             'reviewed_at' => now(),
                             'review_note' => $data['review_note'],
                         ]);
-                        Notification::make()->title('Report rejected')->warning()->send();
+                        Notification::make()->title(__('Report rejected'))->warning()->send();
                     })
                     ->visible(fn (TrackerPlayerReport $record) => $record->status === 'pending'),
             ]);

@@ -49,6 +49,8 @@ use Filament\Notifications\Notification;
 
 class WikiArticleResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = WikiArticle::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-book-open';
     protected static string | \UnitEnum | null $navigationGroup = 'Wiki & Tutorials';
@@ -72,11 +74,11 @@ class WikiArticleResource extends Resource
             Tabs::make('Wiki Article')->tabs([
 
                 // ===== TAB 1: HAUPTDATEN =====
-                Tab::make('Hauptdaten')
+                Tab::make(__('Hauptdaten'))
                     ->icon('heroicon-o-identification')
                     ->schema([
                         TextInput::make('title')
-                            ->label('Titel (Master, Deutsch)')
+                            ->label(__('Titel (Master, Deutsch)'))
                             ->required()
                             ->maxLength(255)
                             ->live(onBlur: true)
@@ -91,32 +93,32 @@ class WikiArticleResource extends Resource
                             TextInput::make('slug')
                                 ->maxLength(255)
                                 ->required()
-                                ->hint('URL-Pfad: /wiki/{slug}'),
+                                ->hint(__('URL-Pfad: /wiki/{slug}')),
 
                             Select::make('namespace')
                                 ->options([
-                                    'main'     => 'Main (Standardartikel)',
-                                    'help'     => 'Help: (Hilfe-Seiten)',
-                                    'template' => 'Template: (Vorlagen)',
+                                    'main'     => __('Main (Standardartikel)'),
+                                    'help'     => __('Help: (Hilfe-Seiten)'),
+                                    'template' => __('Template: (Vorlagen)'),
                                 ])
                                 ->default('main')
                                 ->required(),
 
                             Select::make('wiki_category_id')
-                                ->label('Hauptkategorie (legacy)')
+                                ->label(__('Hauptkategorie (legacy)'))
                                 ->options(WikiCategory::where('is_active', true)->pluck('name', 'id'))
                                 ->searchable()
-                                ->hint('Optional. Auto-Sync aus [[Category:X]] im Wikitext.'),
+                                ->hint(__('Optional. Auto-Sync aus [[Category:X]] im Wikitext.')),
                         ]),
 
                         Textarea::make('excerpt')
                             ->rows(2)
-                            ->hint('Kurzbeschreibung. Wird automatisch generiert falls leer.')
+                            ->hint(__('Kurzbeschreibung. Wird automatisch generiert falls leer.'))
                             ->columnSpanFull(),
                     ]),
 
                 // ===== TAB 2: WIKITEXT + PREVIEW =====
-                Tab::make('Wikitext')
+                Tab::make(__('Wikitext'))
                     ->icon('heroicon-o-pencil-square')
                     ->schema([
                         Placeholder::make('wikitext_help')
@@ -139,22 +141,22 @@ class WikiArticleResource extends Resource
                         // ----- Bild-Einfuegen-Action -----
                         Actions::make([
                             Action::make('insertImage')
-                                ->label('Bild einfügen')
+                                ->label(__('Bild einfügen'))
                                 ->icon('heroicon-o-photo')
                                 ->color('primary')
-                                ->modalHeading('🖼 Bild ins Wikitext einfügen')
-                                ->modalDescription('Wähle ein Bild aus dem Pool oder lade ein neues hoch.')
+                                ->modalHeading(__('🖼 Bild ins Wikitext einfügen'))
+                                ->modalDescription(__('Wähle ein Bild aus dem Pool oder lade ein neues hoch.'))
                                 ->modalWidth('2xl')
-                                ->modalSubmitActionLabel('Einfügen')
+                                ->modalSubmitActionLabel(__('Einfügen'))
                                 ->schema([
                                     Tabs::make('imageSource')->tabs([
 
-                                        Tab::make('Aus Pool')
+                                        Tab::make(__('Aus Pool'))
                                             ->icon('heroicon-o-photo')
                                             ->schema([
                                                 Select::make('pool_media_id')
-                                                    ->label('Vorhandenes Bild')
-                                                    ->placeholder('Bild aus Pool wählen oder suchen…')
+                                                    ->label(__('Vorhandenes Bild'))
+                                                    ->placeholder(__('Bild aus Pool wählen oder suchen…'))
                                                     ->searchable()
                                                     ->options(fn () => WikiMedia::query()
                                                         ->where('type', 'image')
@@ -199,46 +201,46 @@ class WikiArticleResource extends Resource
                                                     }),
                                             ]),
 
-                                        Tab::make('Neu hochladen')
+                                        Tab::make(__('Neu hochladen'))
                                             ->icon('heroicon-o-arrow-up-tray')
                                             ->schema([
                                                 FileUpload::make('upload_file')
-                                                    ->label('Bild-Datei')
+                                                    ->label(__('Bild-Datei'))
                                                     ->image()
                                                     ->maxSize(8 * 1024) // 8 MB in KB
                                                     ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
                                                     ->directory('tmp-wiki-uploads')
                                                     ->disk('public')
-                                                    ->helperText('PNG / JPG / GIF / WEBP, max 8 MB. Wird beim Einfügen automatisch in den Wiki-Pool übernommen.'),
+                                                    ->helperText(__('PNG / JPG / GIF / WEBP, max 8 MB. Wird beim Einfügen automatisch in den Wiki-Pool übernommen.')),
                                             ]),
 
                                     ]),
 
-                                    Section::make('Anzeige-Optionen')
+                                    Section::make(__('Anzeige-Optionen'))
                                         ->collapsible()
                                         ->schema([
                                             TextInput::make('caption')
-                                                ->label('Bildunterschrift')
-                                                ->placeholder('z.B. „ETF Hauptmenü mit allen Slots"')
+                                                ->label(__('Bildunterschrift'))
+                                                ->placeholder(__('z.B. „ETF Hauptmenü mit allen Slots"'))
                                                 ->columnSpanFull(),
                                             Select::make('size')
-                                                ->label('Größe')
+                                                ->label(__('Größe'))
                                                 ->options([
-                                                    'thumb-200'  => 'Thumb · 200px',
-                                                    'thumb-400'  => 'Thumb · 400px (Standard)',
-                                                    'thumb-600'  => 'Thumb · 600px',
-                                                    'thumb-only' => 'Thumb · Standardgröße',
-                                                    'full'       => 'Volle Breite',
+                                                    'thumb-200'  => __('Thumb · 200px'),
+                                                    'thumb-400'  => __('Thumb · 400px (Standard)'),
+                                                    'thumb-600'  => __('Thumb · 600px'),
+                                                    'thumb-only' => __('Thumb · Standardgröße'),
+                                                    'full'       => __('Volle Breite'),
                                                 ])
                                                 ->default('thumb-400')
                                                 ->required(),
                                             Select::make('align')
-                                                ->label('Ausrichtung')
+                                                ->label(__('Ausrichtung'))
                                                 ->options([
-                                                    'none'   => 'Standard',
-                                                    'left'   => 'Links',
-                                                    'right'  => 'Rechts',
-                                                    'center' => 'Zentriert',
+                                                    'none'   => __('Standard'),
+                                                    'left'   => __('Links'),
+                                                    'right'  => __('Rechts'),
+                                                    'center' => __('Zentriert'),
                                                 ])
                                                 ->default('none'),
                                         ])->columns(2),
@@ -264,7 +266,7 @@ class WikiArticleResource extends Resource
                                                         ->store($file, auth()->id());
                                                 } catch (Throwable $e) {
                                                     Notification::make()
-                                                        ->title('Upload fehlgeschlagen')
+                                                        ->title(__('Upload fehlgeschlagen'))
                                                         ->body($e->getMessage())
                                                         ->danger()->send();
                                                     return;
@@ -278,8 +280,8 @@ class WikiArticleResource extends Resource
 
                                     if (! $media) {
                                         Notification::make()
-                                            ->title('Kein Bild gewählt')
-                                            ->body('Wähle ein Bild aus dem Pool oder lade eines neu hoch.')
+                                            ->title(__('Kein Bild gewählt'))
+                                            ->body(__('Wähle ein Bild aus dem Pool oder lade eines neu hoch.'))
                                             ->warning()->send();
                                         return;
                                     }
@@ -308,7 +310,7 @@ class WikiArticleResource extends Resource
                                     $livewire->dispatch('wikitext-insert', snippet: $snippet);
 
                                     Notification::make()
-                                        ->title('Bild eingefügt')
+                                        ->title(__('Bild eingefügt'))
                                         ->body($snippet)
                                         ->success()->send();
                                 }),
@@ -316,7 +318,7 @@ class WikiArticleResource extends Resource
 
                         Grid::make(2)->schema([
                             ViewField::make('wikitext')
-                                ->label('Wikitext-Quelle')
+                                ->label(__('Wikitext-Quelle'))
                                 ->view('forms.components.wikitext-editor')
                                 ->live(debounce: 800)
                                 ->afterStateUpdated(function (Set $set, ?string $state) {
@@ -324,7 +326,7 @@ class WikiArticleResource extends Resource
                                 }),
 
                             Placeholder::make('_preview')
-                                ->label('Live-Vorschau')
+                                ->label(__('Live-Vorschau'))
                                 ->content(function (Get $get) {
                                     $wt = (string) $get('wikitext');
                                     if (trim($wt) === '') {
@@ -341,15 +343,15 @@ class WikiArticleResource extends Resource
                         ]),
 
                         TextInput::make('change_summary')
-                            ->label('Änderungs-Zusammenfassung')
+                            ->label(__('Änderungs-Zusammenfassung'))
                             ->maxLength(255)
-                            ->hint('Wird in Revisionshistorie angezeigt')
+                            ->hint(__('Wird in Revisionshistorie angezeigt'))
                             ->columnSpanFull()
                             ->dehydrated(false), // wird nicht in DB gespeichert, nur via request()->input() im Observer gelesen
                     ]),
 
                 // ===== TAB 3: TRANSLATIONS =====
-                Tab::make('Übersetzungen')
+                Tab::make(__('Übersetzungen'))
                     ->icon('heroicon-o-language')
                     ->schema([
                         Placeholder::make('translations_help')
@@ -366,11 +368,11 @@ class WikiArticleResource extends Resource
                             ->schema([
                                 Select::make('locale')
                                     ->options([
-                                        'en' => 'English',
-                                        'fr' => 'Français',
-                                        'nl' => 'Nederlands',
-                                        'pl' => 'Polski',
-                                        'tr' => 'Türkçe',
+                                        'en' => __('English'),
+                                        'fr' => __('Français'),
+                                        'nl' => __('Nederlands'),
+                                        'pl' => __('Polski'),
+                                        'tr' => __('Türkçe'),
                                     ])
                                     ->required()
                                     ->distinct(),
@@ -385,12 +387,12 @@ class WikiArticleResource extends Resource
                                 ($state['locale'] ?? '?') . ' — ' . ($state['title'] ?? 'Neu')
                             )
                             ->defaultItems(0)
-                            ->addActionLabel('+ Sprache hinzufügen')
+                            ->addActionLabel(__('+ Sprache hinzufügen'))
                             ->columnSpanFull(),
                     ]),
 
                 // ===== TAB 4: MEDIA =====
-                Tab::make('Anhänge')
+                Tab::make(__('Anhänge'))
                     ->icon('heroicon-o-paper-clip')
                     ->schema([
                         FileUpload::make('attachments')
@@ -400,35 +402,35 @@ class WikiArticleResource extends Resource
                             ->maxFiles(10)
                             ->maxSize(51200)
                             ->acceptedFileTypes(['application/pdf', 'application/zip', 'application/x-rar-compressed', 'video/mp4', 'video/webm'])
-                            ->label('Anhänge (PDF, ZIP, Videos)')
+                            ->label(__('Anhänge (PDF, ZIP, Videos)'))
                             ->columnSpanFull(),
                     ]),
 
                 // ===== TAB 5: SETTINGS =====
-                Tab::make('Einstellungen')
+                Tab::make(__('Einstellungen'))
                     ->icon('heroicon-o-cog-6-tooth')
                     ->schema([
                         Select::make('status')
                             ->options([
-                                'draft'     => '📝 Entwurf',
-                                'pending'   => '⏳ Wartet auf Review',
-                                'published' => '✅ Veröffentlicht',
-                                'archived'  => '📦 Archiviert',
+                                'draft'     => __('📝 Entwurf'),
+                                'pending'   => __('⏳ Wartet auf Review'),
+                                'published' => __('✅ Veröffentlicht'),
+                                'archived'  => __('📦 Archiviert'),
                             ])
                             ->default('draft')
                             ->required(),
                         TagsInput::make('tags')
                             ->separator(',')
-                            ->hint('z.B. ET, Mapping, ETPub'),
+                            ->hint(__('z.B. ET, Mapping, ETPub')),
                         Grid::make(2)->schema([
-                            Toggle::make('is_featured')->label('Featured'),
-                            Toggle::make('is_locked')->label('Locked (keine Edits)'),
+                            Toggle::make('is_featured')->label(__('Featured')),
+                            Toggle::make('is_locked')->label(__('Locked (keine Edits)')),
                         ]),
                         DateTimePicker::make('published_at')->default(now()),
                     ]),
 
                 // ===== TAB 6: REVISIONS =====
-                Tab::make('Versionshistorie')
+                Tab::make(__('Versionshistorie'))
                     ->icon('heroicon-o-clock')
                     ->schema([
                         Placeholder::make('revision_info')
@@ -478,8 +480,8 @@ class WikiArticleResource extends Resource
             ->columns([
                 TextColumn::make('title')->searchable()->sortable()->limit(50),
                 TextColumn::make('namespace')->badge()->sortable(),
-                TextColumn::make('category.name')->badge()->sortable()->label('Cat'),
-                TextColumn::make('user.name')->label('Autor')->sortable(),
+                TextColumn::make('category.name')->badge()->sortable()->label(__('Cat')),
+                TextColumn::make('user.name')->label(__('Autor'))->sortable(),
                 TextColumn::make('status')->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'published' => 'success',
@@ -488,8 +490,8 @@ class WikiArticleResource extends Resource
                         'archived'  => 'danger',
                         default     => 'gray',
                     }),
-                TextColumn::make('view_count')->sortable()->label('Views'),
-                TextColumn::make('revision_count')->label('Rev')->sortable(),
+                TextColumn::make('view_count')->sortable()->label(__('Views')),
+                TextColumn::make('revision_count')->label(__('Rev'))->sortable(),
                 IconColumn::make('is_featured')->boolean(),
                 IconColumn::make('is_redirect')->boolean()->label('↪'),
                 TextColumn::make('updated_at')->dateTime('d.m.Y')->sortable(),
@@ -497,11 +499,11 @@ class WikiArticleResource extends Resource
             ->defaultSort('updated_at', 'desc')
             ->filters([
                 SelectFilter::make('status')
-                    ->options(['draft' => 'Draft', 'pending' => 'Pending', 'published' => 'Published', 'archived' => 'Archived']),
+                    ->options(['draft' => __('Draft'), 'pending' => __('Pending'), 'published' => __('Published'), 'archived' => __('Archived')]),
                 SelectFilter::make('namespace')
-                    ->options(['main' => 'Main', 'help' => 'Help', 'template' => 'Template']),
+                    ->options(['main' => __('Main'), 'help' => __('Help'), 'template' => __('Template')]),
                 SelectFilter::make('wiki_category_id')
-                    ->label('Category')
+                    ->label(__('Category'))
                     ->options(WikiCategory::pluck('name', 'id')),
             ])
             ->recordActions([
@@ -512,7 +514,7 @@ class WikiArticleResource extends Resource
                     ->visible(fn (WikiArticle $record) => $record->status === 'pending')
                     ->action(function (WikiArticle $record) {
                         $record->update(['status' => 'published', 'published_at' => now(), 'approved_by' => auth()->id()]);
-                        Notification::make()->title('Article published!')->success()->send();
+                        Notification::make()->title(__('Article published!'))->success()->send();
                     }),
                 Action::make('view')
                     ->icon('heroicon-o-eye')

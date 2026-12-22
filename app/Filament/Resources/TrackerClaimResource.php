@@ -29,6 +29,8 @@ use Filament\Notifications\Notification;
 
 class TrackerClaimResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = TrackerClaim::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-shield-check';
     protected static string | \UnitEnum | null $navigationGroup = 'Tracker';
@@ -52,18 +54,18 @@ class TrackerClaimResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Claim Details')
+            Section::make(__('Claim Details'))
                 ->schema([
                     Select::make('status')
                         ->options([
-                            'pending' => 'Pending',
-                            'approved' => 'Approved',
-                            'rejected' => 'Rejected',
+                            'pending' => __('Pending'),
+                            'approved' => __('Approved'),
+                            'rejected' => __('Rejected'),
                         ])
                         ->required()
                         ->native(false),
                     Textarea::make('review_note')
-                        ->label('Moderator Note')
+                        ->label(__('Moderator Note'))
                         ->rows(3)
                         ->maxLength(500),
                 ])->columns(1),
@@ -79,7 +81,7 @@ class TrackerClaimResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('claimable_type')
-                    ->label('Type')
+                    ->label(__('Type'))
                     ->badge()
                     ->formatStateUsing(fn (string $state) => ucfirst($state))
                     ->color(fn (string $state): string => match ($state) {
@@ -90,7 +92,7 @@ class TrackerClaimResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('entity_name')
-                    ->label('Entity')
+                    ->label(__('Entity'))
                     ->getStateUsing(function (TrackerClaim $record): string {
                         if ($record->claimable_type === 'player') {
                             $player = TrackerPlayer::find($record->claimable_id);
@@ -115,17 +117,17 @@ class TrackerClaimResource extends Resource
                     }),
 
                 TextColumn::make('user.name')
-                    ->label('Claimed By')
+                    ->label(__('Claimed By'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('proof_type')
-                    ->label('Proof')
+                    ->label(__('Proof'))
                     ->formatStateUsing(fn (?string $state) => $state ? ucfirst(str_replace('_', ' ', $state)) : '-')
                     ->toggleable(),
 
                 TextColumn::make('message')
-                    ->label('Message')
+                    ->label(__('Message'))
                     ->limit(50)
                     ->tooltip(fn (TrackerClaim $record) => $record->message)
                     ->toggleable(),
@@ -141,22 +143,22 @@ class TrackerClaimResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('reviewer.name')
-                    ->label('Reviewed By')
+                    ->label(__('Reviewed By'))
                     ->default('-')
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('review_note')
-                    ->label('Note')
+                    ->label(__('Note'))
                     ->limit(30)
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('created_at')
-                    ->label('Submitted')
+                    ->label(__('Submitted'))
                     ->dateTime('d M Y H:i')
                     ->sortable(),
 
                 TextColumn::make('reviewed_at')
-                    ->label('Reviewed')
+                    ->label(__('Reviewed'))
                     ->dateTime('d M Y H:i')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -165,38 +167,38 @@ class TrackerClaimResource extends Resource
             ->filters([
                 SelectFilter::make('status')
                     ->options([
-                        'pending' => 'Pending',
-                        'approved' => 'Approved',
-                        'rejected' => 'Rejected',
+                        'pending' => __('Pending'),
+                        'approved' => __('Approved'),
+                        'rejected' => __('Rejected'),
                     ])
                     ->default('pending'),
 
                 SelectFilter::make('claimable_type')
-                    ->label('Type')
+                    ->label(__('Type'))
                     ->options([
-                        'player' => 'Player',
-                        'clan' => 'Clan',
+                        'player' => __('Player'),
+                        'clan' => __('Clan'),
                     ]),
             ])
             ->recordActions([
                 // Approve action
                 Action::make('approve')
-                    ->label('Approve')
+                    ->label(__('Approve'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->requiresConfirmation()
-                    ->modalHeading('Approve Claim')
+                    ->modalHeading(__('Approve Claim'))
                     ->modalDescription(fn (TrackerClaim $record) => 'Approve this ' . $record->claimable_type . ' claim by ' . ($record->user->name ?? 'Unknown') . '?')
                     ->schema([
                         Textarea::make('review_note')
-                            ->label('Note (optional)')
+                            ->label(__('Note (optional)'))
                             ->rows(2)
                             ->maxLength(500),
                     ])
                     ->action(function (TrackerClaim $record, array $data): void {
                         $record->approve(auth()->id(), $data['review_note'] ?? null);
                         Notification::make()
-                            ->title('Claim approved')
+                            ->title(__('Claim approved'))
                             ->success()
                             ->send();
                     })
@@ -204,14 +206,14 @@ class TrackerClaimResource extends Resource
 
                 // Reject action
                 Action::make('reject')
-                    ->label('Reject')
+                    ->label(__('Reject'))
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->modalHeading('Reject Claim')
+                    ->modalHeading(__('Reject Claim'))
                     ->schema([
                         Textarea::make('review_note')
-                            ->label('Reason (required)')
+                            ->label(__('Reason (required)'))
                             ->required()
                             ->rows(2)
                             ->maxLength(500),
@@ -219,7 +221,7 @@ class TrackerClaimResource extends Resource
                     ->action(function (TrackerClaim $record, array $data): void {
                         $record->reject(auth()->id(), $data['review_note']);
                         Notification::make()
-                            ->title('Claim rejected')
+                            ->title(__('Claim rejected'))
                             ->warning()
                             ->send();
                     })
@@ -227,7 +229,7 @@ class TrackerClaimResource extends Resource
 
                 // View entity link
                 Action::make('view_entity')
-                    ->label('View')
+                    ->label(__('View'))
                     ->icon('heroicon-o-eye')
                     ->color('gray')
                     ->url(function (TrackerClaim $record): ?string {
@@ -247,7 +249,7 @@ class TrackerClaimResource extends Resource
                 BulkActionGroup::make([
                     // Bulk approve
                     BulkAction::make('bulk_approve')
-                        ->label('Approve Selected')
+                        ->label(__('Approve Selected'))
                         ->icon('heroicon-o-check-circle')
                         ->color('success')
                         ->requiresConfirmation()
@@ -265,13 +267,13 @@ class TrackerClaimResource extends Resource
 
                     // Bulk reject
                     BulkAction::make('bulk_reject')
-                        ->label('Reject Selected')
+                        ->label(__('Reject Selected'))
                         ->icon('heroicon-o-x-circle')
                         ->color('danger')
                         ->requiresConfirmation()
                         ->form([
                             Textarea::make('review_note')
-                                ->label('Reason')
+                                ->label(__('Reason'))
                                 ->required()
                                 ->rows(2),
                         ])
@@ -295,10 +297,10 @@ class TrackerClaimResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Claim')
+            Section::make(__('Claim'))
                 ->schema([
                     TextEntry::make('id')->label('#'),
-                    TextEntry::make('claimable_type')->label('Type')
+                    TextEntry::make('claimable_type')->label(__('Type'))
                         ->badge()
                         ->formatStateUsing(fn (string $state) => ucfirst($state))
                         ->color(fn (string $state) => $state === 'player' ? 'info' : 'purple'),
@@ -310,33 +312,33 @@ class TrackerClaimResource extends Resource
                     TextEntry::make('created_at')->dateTime('d M Y H:i'),
                 ])->columns(4),
 
-            Section::make('Claimant')
+            Section::make(__('Claimant'))
                 ->schema([
-                    TextEntry::make('user.name')->label('User'),
-                    TextEntry::make('user.email')->label('Email'),
-                    TextEntry::make('proof_type')->label('Proof Type')
+                    TextEntry::make('user.name')->label(__('User')),
+                    TextEntry::make('user.email')->label(__('Email')),
+                    TextEntry::make('proof_type')->label(__('Proof Type'))
                         ->formatStateUsing(fn (?string $state) => $state ? ucfirst(str_replace('_', ' ', $state)) : '-'),
                 ])->columns(3),
 
-            Section::make('Message')
+            Section::make(__('Message'))
                 ->schema([
                     TextEntry::make('message')->columnSpanFull(),
                 ]),
 
-            Section::make('Clan Details')
+            Section::make(__('Clan Details'))
                 ->schema([
-                    TextEntry::make('clan_email')->label('Email')->default('-'),
-                    TextEntry::make('clan_website')->label('Website')->default('-'),
-                    TextEntry::make('clan_discord')->label('Discord')->default('-'),
-                    TextEntry::make('clan_description')->label('Description')->default('-')->columnSpanFull(),
+                    TextEntry::make('clan_email')->label(__('Email'))->default('-'),
+                    TextEntry::make('clan_website')->label(__('Website'))->default('-'),
+                    TextEntry::make('clan_discord')->label(__('Discord'))->default('-'),
+                    TextEntry::make('clan_description')->label(__('Description'))->default('-')->columnSpanFull(),
                 ])->columns(3)
                 ->visible(fn (TrackerClaim $record) => $record->claimable_type === 'clan'),
 
-            Section::make('Review')
+            Section::make(__('Review'))
                 ->schema([
-                    TextEntry::make('reviewer.name')->label('Reviewed By')->default('-'),
+                    TextEntry::make('reviewer.name')->label(__('Reviewed By'))->default('-'),
                     TextEntry::make('reviewed_at')->dateTime('d M Y H:i')->placeholder('-'),
-                    TextEntry::make('review_note')->label('Note')->default('-')->columnSpanFull(),
+                    TextEntry::make('review_note')->label(__('Note'))->default('-')->columnSpanFull(),
                 ])->columns(2),
         ]);
     }

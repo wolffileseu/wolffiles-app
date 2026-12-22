@@ -30,6 +30,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class TestserverSessionResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = TestserverSession::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-clock';
     protected static string | \UnitEnum | null $navigationGroup = 'Server Hosting';
@@ -46,7 +48,7 @@ class TestserverSessionResource extends Resource
     {
         // Edit-Form (alles read-only, nur zum Anschauen)
         return $schema->components([
-            Section::make('Session Info')
+            Section::make(__('Session Info'))
                 ->columns(3)
                 ->schema([
                     TextInput::make('id')->disabled(),
@@ -58,7 +60,7 @@ class TestserverSessionResource extends Resource
                     TextInput::make('mod_name')->disabled(),
                 ]),
 
-            Section::make('Map & Connect')
+            Section::make(__('Map & Connect'))
                 ->columns(2)
                 ->schema([
                     TextInput::make('map_slug')->disabled(),
@@ -67,7 +69,7 @@ class TestserverSessionResource extends Resource
                     TextInput::make('connect_password')->disabled(),
                 ]),
 
-            Section::make('User & Tracking')
+            Section::make(__('User & Tracking'))
                 ->columns(2)
                 ->schema([
                     TextInput::make('ip_address')->disabled(),
@@ -75,14 +77,14 @@ class TestserverSessionResource extends Resource
                     Select::make('user_id')
                         ->relationship('user', 'name')
                         ->disabled()
-                        ->placeholder('Anonym'),
+                        ->placeholder(__('Anonym')),
                     Textarea::make('user_agent')
                         ->disabled()
                         ->columnSpanFull()
                         ->rows(2),
                 ]),
 
-            Section::make('Timing')
+            Section::make(__('Timing'))
                 ->columns(2)
                 ->schema([
                     DateTimePicker::make('reserved_at')->disabled(),
@@ -91,7 +93,7 @@ class TestserverSessionResource extends Resource
                     DateTimePicker::make('ended_at')->disabled(),
                 ]),
 
-            Section::make('Stats')
+            Section::make(__('Stats'))
                 ->columns(3)
                 ->schema([
                     TextInput::make('peak_players')->disabled()->numeric(),
@@ -113,7 +115,7 @@ class TestserverSessionResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('testserver.name')
-                    ->label('Server')
+                    ->label(__('Server'))
                     ->sortable()
                     ->badge()
                     ->color('gray'),
@@ -139,41 +141,41 @@ class TestserverSessionResource extends Resource
                     }),
 
                 TextColumn::make('map_slug')
-                    ->label('Map')
+                    ->label(__('Map'))
                     ->searchable()
                     ->limit(20),
 
                 TextColumn::make('mod_name')
-                    ->label('Mod')
+                    ->label(__('Mod'))
                     ->badge()
                     ->color('info'),
 
                 TextColumn::make('ip_address')
-                    ->label('IP')
+                    ->label(__('IP'))
                     ->searchable()
                     ->fontFamily('mono')
                     ->size('sm')
                     ->copyable(),
 
                 TextColumn::make('country_code')
-                    ->label('Land')
+                    ->label(__('Land'))
                     ->placeholder('?')
                     ->badge(),
 
                 TextColumn::make('user.name')
-                    ->label('User')
-                    ->placeholder('Anonym')
+                    ->label(__('User'))
+                    ->placeholder(__('Anonym'))
                     ->toggleable(),
 
                 TextColumn::make('started_at')
-                    ->label('Gestartet')
+                    ->label(__('Gestartet'))
                     ->dateTime('H:i')
                     ->sortable()
                     ->since()
                     ->placeholder('—'),
 
                 TextColumn::make('expires_at')
-                    ->label('Verbleibt')
+                    ->label(__('Verbleibt'))
                     ->state(function (TestserverSession $record): string {
                         if (!in_array($record->status, ['pending','launching','active'])) {
                             return '—';
@@ -189,13 +191,13 @@ class TestserverSessionResource extends Resource
                     ),
 
                 TextColumn::make('peak_players')
-                    ->label('Peak')
+                    ->label(__('Peak'))
                     ->numeric()
                     ->alignEnd()
                     ->toggleable(),
 
                 TextColumn::make('created_at')
-                    ->label('Erstellt')
+                    ->label(__('Erstellt'))
                     ->dateTime('d.m. H:i')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -205,25 +207,25 @@ class TestserverSessionResource extends Resource
                 SelectFilter::make('status')
                     ->multiple()
                     ->options([
-                        'pending'   => '⏳ Pending',
-                        'launching' => '🔄 Launching',
-                        'active'    => '✅ Active',
-                        'expiring'  => '⏸ Expiring',
-                        'expired'   => '✓ Expired',
-                        'cancelled' => '❌ Cancelled',
-                        'failed'    => '⚠ Failed',
+                        'pending'   => __('⏳ Pending'),
+                        'launching' => __('🔄 Launching'),
+                        'active'    => __('✅ Active'),
+                        'expiring'  => __('⏸ Expiring'),
+                        'expired'   => __('✓ Expired'),
+                        'cancelled' => __('❌ Cancelled'),
+                        'failed'    => __('⚠ Failed'),
                     ]),
 
                 Filter::make('aktive_sessions')
-                    ->label('Nur aktive Sessions')
+                    ->label(__('Nur aktive Sessions'))
                     ->query(fn (Builder $q) => $q->whereIn('status', ['pending','launching','active'])),
 
                 Filter::make('heute')
-                    ->label('Heute')
+                    ->label(__('Heute'))
                     ->query(fn (Builder $q) => $q->whereDate('created_at', today())),
 
                 Filter::make('diese_woche')
-                    ->label('Diese Woche')
+                    ->label(__('Diese Woche'))
                     ->query(fn (Builder $q) => $q->where('created_at', '>=', now()->startOfWeek())),
 
                 SelectFilter::make('testserver')
@@ -238,17 +240,17 @@ class TestserverSessionResource extends Resource
             ])
             ->recordActions([
                 Action::make('forceStop')
-                    ->label('Stop')
+                    ->label(__('Stop'))
                     ->icon('heroicon-o-stop-circle')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->modalHeading('Session beenden?')
+                    ->modalHeading(__('Session beenden?'))
                     ->visible(fn (TestserverSession $r) =>
                         in_array($r->status, ['pending','launching','active']))
                     ->action(function (TestserverSession $record) {
                         ExpireTestSessionJob::dispatch($record->id, 'forced');
                         Notification::make()
-                            ->title('Session wird beendet')
+                            ->title(__('Session wird beendet'))
                             ->body("Session #{$record->id} wird via Worker gestoppt")
                             ->success()
                             ->send();
@@ -259,7 +261,7 @@ class TestserverSessionResource extends Resource
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('forceStopBulk')
-                        ->label('Alle ausgewählten stoppen')
+                        ->label(__('Alle ausgewählten stoppen'))
                         ->icon('heroicon-o-stop-circle')
                         ->color('danger')
                         ->requiresConfirmation()

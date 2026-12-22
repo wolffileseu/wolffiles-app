@@ -25,6 +25,8 @@ use Filament\Tables\Table;
 
 class FastDlDirectoryResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = FastDlDirectory::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-folder';
     protected static string | \UnitEnum | null $navigationGroup = 'Fast Download';
@@ -35,16 +37,16 @@ class FastDlDirectoryResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Directory')->schema([
+            Section::make(__('Directory'))->schema([
                 Select::make('game_id')
-                    ->label('Game')
+                    ->label(__('Game'))
                     ->options(FastDlGame::where('is_active', true)->pluck('name', 'id'))
                     ->required(),
                 TextInput::make('name')->required()->maxLength(255),
                 TextInput::make('slug')->required()
-                    ->helperText('Folder name in URL: dl.wolffiles.eu/game/{slug}/'),
+                    ->helperText(__('Folder name in URL: dl.wolffiles.eu/game/{slug}/')),
                 Toggle::make('is_base')->default(false)
-                    ->helperText('Base directory (etmain) — auto-synced, included in all clan spaces'),
+                    ->helperText(__('Base directory (etmain) — auto-synced, included in all clan spaces')),
                 Toggle::make('is_active')->default(true),
                 Textarea::make('description')->rows(2),
             ])->columns(2),
@@ -58,14 +60,14 @@ class FastDlDirectoryResource extends Resource
                 TextColumn::make('game.name')->sortable(),
                 TextColumn::make('name')->sortable()->searchable(),
                 TextColumn::make('slug')->badge()->color('info'),
-                TextColumn::make('files_count')->counts('files')->label('Files'),
-                IconColumn::make('is_base')->boolean()->label('Base'),
+                TextColumn::make('files_count')->counts('files')->label(__('Files')),
+                IconColumn::make('is_base')->boolean()->label(__('Base')),
                 IconColumn::make('is_active')->boolean(),
             ])
             ->filters([
                 SelectFilter::make('game_id')
                     ->options(FastDlGame::pluck('name', 'id'))
-                    ->label('Game'),
+                    ->label(__('Game')),
             ])
             ->recordActions([
                 EditAction::make(),

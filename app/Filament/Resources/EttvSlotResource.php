@@ -22,6 +22,8 @@ use Filament\Notifications\Notification;
 
 class EttvSlotResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = EttvSlot::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-tv';
     protected static string | \UnitEnum | null $navigationGroup = 'ETTV';
@@ -31,26 +33,26 @@ class EttvSlotResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Slot Info')->schema([
+            Section::make(__('Slot Info'))->schema([
                 TextInput::make('slot_number')->required()->numeric(),
                 TextInput::make('port')->required()->numeric(),
                 TextInput::make('pterodactyl_uuid')->required()->maxLength(36),
             ])->columns(3),
-            Section::make('Status')->schema([
+            Section::make(__('Status'))->schema([
                 Select::make('status')->options([
-                    'idle' => 'Idle', 'starting' => 'Starting', 'playing' => 'Playing',
-                    'relay' => 'Live Relay', 'reserved' => 'Reserved', 'error' => 'Error',
+                    'idle' => __('Idle'), 'starting' => __('Starting'), 'playing' => __('Playing'),
+                    'relay' => __('Live Relay'), 'reserved' => __('Reserved'), 'error' => __('Error'),
                 ]),
                 Select::make('mode')->options([
-                    'demo' => 'Demo', 'relay' => 'Relay', 'showcase' => 'Showcase',
+                    'demo' => __('Demo'), 'relay' => __('Relay'), 'showcase' => __('Showcase'),
                 ])->nullable(),
                 TextInput::make('reservation_reason')->maxLength(255),
             ])->columns(3),
-            Section::make('Match / Demo')->schema([
+            Section::make(__('Match / Demo'))->schema([
                 TextInput::make('demo_name'),
                 TextInput::make('map_name'),
-                TextInput::make('match_server_ip')->label('Relay IP'),
-                TextInput::make('match_server_port')->label('Relay Port')->numeric(),
+                TextInput::make('match_server_ip')->label(__('Relay IP')),
+                TextInput::make('match_server_port')->label(__('Relay Port'))->numeric(),
             ])->columns(2),
         ]);
     }
@@ -59,7 +61,7 @@ class EttvSlotResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('slot_number')->label('Slot')->sortable()->badge(),
+                TextColumn::make('slot_number')->label(__('Slot'))->sortable()->badge(),
                 TextColumn::make('port')->sortable(),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn ($state, $record) => $record->getStatusBadge() . ' ' . ucfirst($state))
@@ -70,38 +72,38 @@ class EttvSlotResource extends Resource
                 TextColumn::make('mode')->badge()->color(fn (?string $state): string => match ($state) {
                     'demo' => 'info', 'relay' => 'success', 'showcase' => 'warning', default => 'gray',
                 }),
-                TextColumn::make('demo_name')->label('Content')->formatStateUsing(function ($state, $record) {
+                TextColumn::make('demo_name')->label(__('Content'))->formatStateUsing(function ($state, $record) {
                     if ($record->mode === 'relay' && $record->match_server_ip) {
                         return $record->match_server_ip . ':' . $record->match_server_port;
                     }
                     return $state ?: '-';
                 }),
-                TextColumn::make('map_name')->label('Map'),
-                TextColumn::make('spectator_count')->label('Specs')->alignCenter(),
-                TextColumn::make('started_at')->label('Runtime')->since()->placeholder('-'),
-                TextColumn::make('user.name')->label('Started By')->placeholder('-'),
+                TextColumn::make('map_name')->label(__('Map')),
+                TextColumn::make('spectator_count')->label(__('Specs'))->alignCenter(),
+                TextColumn::make('started_at')->label(__('Runtime'))->since()->placeholder('-'),
+                TextColumn::make('user.name')->label(__('Started By'))->placeholder('-'),
             ])
             ->defaultSort('slot_number')
             ->recordActions([
                 // ── START RELAY ──
                 Action::make('start_relay')
-                    ->label('Start Relay')
+                    ->label(__('Start Relay'))
                     ->icon('heroicon-o-signal')
                     ->color('success')
                     ->visible(fn (EttvSlot $record) => $record->isAvailable() || $record->status === 'reserved')
                     ->schema([
                         TextInput::make('server_ip')
-                            ->label('Match Server IP')
+                            ->label(__('Match Server IP'))
                             ->required()
                             ->placeholder('192.168.1.100'),
                         TextInput::make('server_port')
-                            ->label('Match Server Port')
+                            ->label(__('Match Server Port'))
                             ->required()
                             ->numeric()
                             ->default(27960),
                         TextInput::make('relay_password')
-                            ->label('ETTV/Slave Password')
-                            ->placeholder('optional'),
+                            ->label(__('ETTV/Slave Password'))
+                            ->placeholder(__('optional')),
                     ])
                     ->action(function (EttvSlot $record, array $data) {
                         $ptero = app(PterodactylService::class);
@@ -126,29 +128,29 @@ class EttvSlotResource extends Resource
                         if ($success) {
                             $record->update(['status' => 'relay']);
                             Notification::make()
-                                ->title("Relay gestartet!")
+                                ->title(__("Relay gestartet!"))
                                 ->body("Slot {$record->slot_number} verbindet sich mit {$data['server_ip']}:{$data['server_port']}")
                                 ->success()->send();
                         } else {
                             $record->update(['status' => 'error']);
                             Notification::make()
-                                ->title('Relay Start fehlgeschlagen!')
+                                ->title(__('Relay Start fehlgeschlagen!'))
                                 ->danger()->send();
                         }
                     }),
 
                 // ── START DEMO ──
                 Action::make('start_demo')
-                    ->label('Start Demo')
+                    ->label(__('Start Demo'))
                     ->icon('heroicon-o-play')
                     ->color('info')
                     ->visible(fn (EttvSlot $record) => $record->isAvailable() || $record->status === 'reserved')
                     ->schema([
                         TextInput::make('demo_name')
-                            ->label('Demo Filename (ohne .tv_84)')
+                            ->label(__('Demo Filename (ohne .tv_84)'))
                             ->required()
                             ->default('demo0000')
-                            ->placeholder('demo0000'),
+                            ->placeholder(__('demo0000')),
                     ])
                     ->action(function (EttvSlot $record, array $data) {
                         $ptero = app(PterodactylService::class);
@@ -167,20 +169,20 @@ class EttvSlotResource extends Resource
                         if ($success) {
                             $record->update(['status' => 'playing']);
                             Notification::make()
-                                ->title("Demo gestartet!")
+                                ->title(__("Demo gestartet!"))
                                 ->body("Slot {$record->slot_number} spielt {$data['demo_name']}")
                                 ->success()->send();
                         } else {
                             $record->update(['status' => 'error']);
                             Notification::make()
-                                ->title('Demo Start fehlgeschlagen!')
+                                ->title(__('Demo Start fehlgeschlagen!'))
                                 ->danger()->send();
                         }
                     }),
 
                 // ── STOP ──
                 Action::make('stop')
-                    ->label('Stop')
+                    ->label(__('Stop'))
                     ->icon('heroicon-o-stop')
                     ->color('danger')
                     ->requiresConfirmation()
@@ -188,19 +190,19 @@ class EttvSlotResource extends Resource
                     ->action(function (EttvSlot $record) {
                         app(PterodactylService::class)->killServer($record);
                         $record->release();
-                        Notification::make()->title('Server gestoppt')->success()->send();
+                        Notification::make()->title(__('Server gestoppt'))->success()->send();
                     }),
 
                 // ── RELEASE ──
                 Action::make('release')
-                    ->label('Release')
+                    ->label(__('Release'))
                     ->icon('heroicon-o-arrow-path')
                     ->color('warning')
                     ->requiresConfirmation()
                     ->visible(fn (EttvSlot $record) => $record->status === 'reserved')
                     ->action(function (EttvSlot $record) {
                         $record->release();
-                        Notification::make()->title('Slot freigegeben')->success()->send();
+                        Notification::make()->title(__('Slot freigegeben'))->success()->send();
                     }),
 
                 EditAction::make(),

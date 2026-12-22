@@ -24,6 +24,8 @@ use Filament\Tables\Table;
 
 class TutorialCategoryResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = TutorialCategory::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-folder';
     protected static string | \UnitEnum | null $navigationGroup = 'Wiki & Tutorials';
@@ -53,7 +55,7 @@ class TutorialCategoryResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('slug'),
-                TextColumn::make('tutorials_count')->counts('tutorials')->label('Tutorials'),
+                TextColumn::make('tutorials_count')->counts('tutorials')->label(__('Tutorials')),
                 TextColumn::make('sort_order')->sortable(),
                 IconColumn::make('is_active')->boolean(),
             ])

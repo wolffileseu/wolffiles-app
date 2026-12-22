@@ -22,6 +22,8 @@ use Filament\Tables\Table;
 
 class TagResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = Tag::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-hashtag';
     protected static string | \UnitEnum | null $navigationGroup = 'Bug Tracker';

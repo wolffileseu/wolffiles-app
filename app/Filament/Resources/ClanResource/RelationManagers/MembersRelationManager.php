@@ -20,6 +20,8 @@ use App\Models\Tracker\TrackerClanMember;
 
 class MembersRelationManager extends RelationManager
 {
+    use \App\Filament\Concerns\TranslatesRelationManagerTitle;
+
     protected static string $relationship = 'members';
     protected static ?string $title = 'Members';
 
@@ -52,16 +54,16 @@ class MembersRelationManager extends RelationManager
             ->modifyQueryUsing(fn ($query) => $query
                 ->where('clan_id', $this->ownerRecord->trackerClan?->id ?? 0))
             ->columns([
-                TextColumn::make('player.name_clean')->label('Player')->searchable()->sortable(),
-                TextColumn::make('role_label')->label('Role')->placeholder('—'),
-                TextColumn::make('squad.name')->label('Squad')->placeholder('—'),
+                TextColumn::make('player.name_clean')->label(__('Player'))->searchable()->sortable(),
+                TextColumn::make('role_label')->label(__('Role'))->placeholder('—'),
+                TextColumn::make('squad.name')->label(__('Squad'))->placeholder('—'),
                 IconColumn::make('is_active')->boolean(),
                 TextColumn::make('joined_at')->since()->sortable(),
                 TextColumn::make('sort_order')->sortable(),
             ])
             ->defaultSort('sort_order', 'asc')
             ->filters([
-                TernaryFilter::make('is_active')->placeholder('All')->trueLabel('Active')->falseLabel('Inactive'),
+                TernaryFilter::make('is_active')->placeholder(__('All'))->trueLabel(__('Active'))->falseLabel(__('Inactive')),
             ])
             ->headerActions([
                 CreateAction::make()->mutateDataUsing(function (array $data) {

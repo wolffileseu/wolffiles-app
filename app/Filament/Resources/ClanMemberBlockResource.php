@@ -23,6 +23,8 @@ use Filament\Tables\Table;
 
 class ClanMemberBlockResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = ClanMemberBlock::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-no-symbol';
     protected static string | \UnitEnum | null $navigationGroup = 'Clans';
@@ -37,22 +39,22 @@ class ClanMemberBlockResource extends Resource
                 ->relationship('clan', 'name')
                 ->searchable()->preload()->required(),
             Select::make('block_type')
-                ->options(['player_id' => 'Player ID', 'name' => 'Name'])
+                ->options(['player_id' => __('Player ID'), 'name' => __('Name')])
                 ->required()
                 ->live(),
             Select::make('target_player_id')
-                ->label('Target player')
+                ->label(__('Target player'))
                 ->relationship('targetPlayer', 'name_clean')
                 ->searchable() // kein preload(): tracker_players ist riesig
                 ->nullable()
                 ->visible(fn ($get) => $get('block_type') === 'player_id'),
             TextInput::make('target_name')
-                ->label('Target name')
+                ->label(__('Target name'))
                 ->maxLength(255)
                 ->nullable()
                 ->visible(fn ($get) => $get('block_type') === 'name'),
             Select::make('blocked_by_user_id')
-                ->label('Blocked by')
+                ->label(__('Blocked by'))
                 ->relationship('blockedBy', 'name')
                 ->searchable()
                 ->preload()
@@ -66,11 +68,11 @@ class ClanMemberBlockResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('clan.name')->label('Clan')->searchable()->sortable(),
+                TextColumn::make('clan.name')->label(__('Clan'))->searchable()->sortable(),
                 TextColumn::make('block_type')->badge()
                     ->color(fn ($state) => $state === 'player_id' ? 'warning' : 'info'),
                 TextColumn::make('target')
-                    ->label('Target')
+                    ->label(__('Target'))
                     ->getStateUsing(fn ($record) => $record->block_type === 'player_id'
                         ? ($record->targetPlayer?->name_clean . ' #' . $record->target_player_id)
                         : $record->target_name)
@@ -79,13 +81,13 @@ class ClanMemberBlockResource extends Resource
                               ->orWhereHas('targetPlayer', fn ($q) => $q->where('name_clean', 'like', "%{$search}%"));
                     }),
                 TextColumn::make('reason')->limit(40)->tooltip(fn ($record) => $record->reason),
-                TextColumn::make('blockedBy.name')->label('By')->sortable(),
+                TextColumn::make('blockedBy.name')->label(__('By'))->sortable(),
                 TextColumn::make('created_at')->since()->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
-                SelectFilter::make('clan_id')->relationship('clan', 'name')->label('Clan'),
-                SelectFilter::make('block_type')->options(['player_id' => 'Player ID', 'name' => 'Name']),
+                SelectFilter::make('clan_id')->relationship('clan', 'name')->label(__('Clan')),
+                SelectFilter::make('block_type')->options(['player_id' => __('Player ID'), 'name' => __('Name')]),
             ])
             ->recordActions([
                 EditAction::make(),

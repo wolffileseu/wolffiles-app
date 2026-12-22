@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\DB;
 
 class FastDlMonitor extends Page
 {
+    use \App\Filament\Concerns\TranslatesPageLabels;
+
     use HasPageShield;
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-chart-bar';

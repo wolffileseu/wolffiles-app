@@ -116,7 +116,7 @@ class TelegramNotificationService
             . "👤 By: " . ($file->user->name ?? 'Unknown') . "\n"
             . "📁 Category: " . ($file->category->name ?? 'N/A') . "\n"
             . "💾 Size: " . ($file->file_size_formatted ?? 'N/A') . "\n\n"
-            . "🔗 <a href=\"" . url("/admin/files/{$file->id}/edit") . "\">Review in Admin</a>"
+            . "🔗 <a href=\"" . \App\Support\AdminUrl::to("files/{$file->id}/edit") . "\">Review in Admin</a>"
         );
     }
 
@@ -146,7 +146,7 @@ class TelegramNotificationService
             . "👤 " . ($comment->user->name ?? $comment->guest_name ?? 'Guest') . "\n"
             . "📄 On: {$title} ({$type})\n"
             . "💭 " . mb_substr(strip_tags($comment->content), 0, 200) . "\n\n"
-            . "🔗 <a href=\"" . url("/admin/comments") . "\">View in Admin</a>"
+            . "🔗 <a href=\"" . \App\Support\AdminUrl::to("comments") . "\">View in Admin</a>"
         );
     }
 
@@ -171,7 +171,7 @@ class TelegramNotificationService
             "👋 <b>New User Registered</b>\n\n"
             . "👤 {$user->name}\n"
             . "📧 {$user->email}\n\n"
-            . "🔗 <a href=\"" . url("/admin/users/{$user->id}/edit") . "\">View in Admin</a>"
+            . "🔗 <a href=\"" . \App\Support\AdminUrl::to("users/{$user->id}/edit") . "\">View in Admin</a>"
         );
     }
 
@@ -198,7 +198,7 @@ class TelegramNotificationService
             . "🎮 " . ($order->server_type ?? 'ET Server') . "\n"
             . "🔢 Slots: " . ($order->slots ?? 'N/A') . "\n"
             . "💶 " . ($order->price ?? 'N/A') . "€/month\n\n"
-            . "🔗 <a href=\"" . url("/admin/server-orders") . "\">View in Admin</a>"
+            . "🔗 <a href=\"" . \App\Support\AdminUrl::to("server-orders") . "\">View in Admin</a>"
         );
     }
 
@@ -234,7 +234,7 @@ class TelegramNotificationService
             "🚩 <b>New Report</b>\n\n"
             . "👤 By: " . ($report->user->name ?? 'Guest') . "\n"
             . "📄 " . ($report->reason ?? 'No reason given') . "\n\n"
-            . "🔗 <a href=\"" . url("/admin/reports") . "\">View in Admin</a>"
+            . "🔗 <a href=\"" . \App\Support\AdminUrl::to("reports") . "\">View in Admin</a>"
         );
     }
 
@@ -271,7 +271,7 @@ class TelegramNotificationService
             . "🎯 <b>" . htmlspecialchars($targetName) . "</b>\n"
             . "👤 By: " . htmlspecialchars($claim->user->name ?? 'Unknown') . "\n"
             . "📅 " . optional($claim->created_at)->format('Y-m-d H:i') . "\n\n"
-            . "🔗 <a href=\"" . url("/admin/tracker-claims/{$claim->id}/edit") . "\">Review in Admin</a>"
+            . "🔗 <a href=\"" . \App\Support\AdminUrl::to("tracker-claims/{$claim->id}/edit") . "\">Review in Admin</a>"
         );
     }
 

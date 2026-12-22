@@ -21,6 +21,8 @@ use Filament\Tables\Table;
 
 class PmEvidenceSnapshotResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = PmEvidenceSnapshot::class;
 
     protected static string | \BackedEnum | null $navigationIcon = "heroicon-o-camera";
@@ -45,18 +47,18 @@ class PmEvidenceSnapshotResource extends Resource
         return $table
             ->columns([
                 TextColumn::make("id")
-                    ->label("ID")
+                    ->label(__("ID"))
                     ->sortable()
                     ->size("sm"),
 
                 TextColumn::make("created_at")
-                    ->label("Created")
+                    ->label(__("Created"))
                     ->dateTime("Y-m-d H:i:s")
                     ->sortable()
                     ->size("sm"),
 
                 TextColumn::make("conversation_id")
-                    ->label("Conv")
+                    ->label(__("Conv"))
                     ->numeric()
                     ->sortable()
                     ->size("sm")
@@ -66,31 +68,31 @@ class PmEvidenceSnapshotResource extends Resource
                     ->color("warning"),
 
                 TextColumn::make("creator.name")
-                    ->label("Created by")
+                    ->label(__("Created by"))
                     ->searchable()
                     ->size("sm"),
 
                 TextColumn::make("reason")
-                    ->label("Reason")
+                    ->label(__("Reason"))
                     ->limit(60)
                     ->wrap()
                     ->size("sm"),
 
                 TextColumn::make("related_report_id")
-                    ->label("Report")
+                    ->label(__("Report"))
                     ->numeric()
                     ->size("sm")
                     ->placeholder("-"),
 
                 TextColumn::make("snapshot_hash")
-                    ->label("SHA256")
+                    ->label(__("SHA256"))
                     ->size("sm")
                     ->copyable()
                     ->limit(16)
                     ->tooltip(fn ($record) => $record->snapshot_hash),
 
                 TextColumn::make("integrity")
-                    ->label("Integrity")
+                    ->label(__("Integrity"))
                     ->badge()
                     ->getStateUsing(fn ($record) => $record->verifyIntegrity() ? "VERIFIED" : "TAMPERED")
                     ->color(fn (string $state) => $state === "VERIFIED" ? "success" : "danger")
@@ -101,22 +103,22 @@ class PmEvidenceSnapshotResource extends Resource
                     ->schema([
                         TextInput::make("conversation_id")
                             ->numeric()
-                            ->label("Conversation ID"),
+                            ->label(__("Conversation ID")),
                     ])
                     ->query(fn ($query, array $data) => $query
                         ->when($data["conversation_id"] ?? null,
                             fn ($q, $id) => $q->where("conversation_id", $id))),
 
                 SelectFilter::make("created_by")
-                    ->label("Created by")
+                    ->label(__("Created by"))
                     ->relationship("creator", "name"),
             ])
             ->recordActions([
                 ViewAction::make()
-                    ->label("View"),
+                    ->label(__("View")),
 
                 Action::make("download_json")
-                    ->label("Download JSON")
+                    ->label(__("Download JSON"))
                     ->icon("heroicon-o-arrow-down-tray")
                     ->color("info")
                     ->action(function ($record) {
@@ -134,32 +136,32 @@ class PmEvidenceSnapshotResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make("Snapshot metadata")
+            Section::make(__("Snapshot metadata"))
                 ->schema([
-                    TextEntry::make("id")->label("ID"),
+                    TextEntry::make("id")->label(__("ID")),
                     TextEntry::make("created_at")->dateTime(),
-                    TextEntry::make("creator.name")->label("Created by"),
+                    TextEntry::make("creator.name")->label(__("Created by")),
                     TextEntry::make("conversation_id")
-                        ->label("Conversation")
+                        ->label(__("Conversation"))
                         ->url(fn ($record) => $record->conversation_id
                             ? route("filament.admin.resources.pm-conversations.view", $record->conversation_id)
                             : null)
                         ->color("warning"),
-                    TextEntry::make("related_report_id")->label("Related report")->placeholder("-"),
+                    TextEntry::make("related_report_id")->label(__("Related report"))->placeholder("-"),
                     TextEntry::make("reason")->columnSpanFull(),
                     TextEntry::make("snapshot_hash")
-                        ->label("SHA256 hash")
+                        ->label(__("SHA256 hash"))
                         ->copyable()
                         ->columnSpanFull(),
                     TextEntry::make("integrity_status")
-                        ->label("Integrity")
+                        ->label(__("Integrity"))
                         ->badge()
                         ->getStateUsing(fn ($record) => $record->verifyIntegrity() ? "VERIFIED" : "TAMPERED")
                         ->color(fn (string $state) => $state === "VERIFIED" ? "success" : "danger"),
                 ])
                 ->columns(3),
 
-            Section::make("Snapshot data (JSON)")
+            Section::make(__("Snapshot data (JSON)"))
                 ->schema([
                     TextEntry::make("snapshot_data")
                         ->label("")

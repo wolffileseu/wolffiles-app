@@ -19,19 +19,21 @@ use Filament\Tables\Table;
 
 class CommentsRelationManager extends RelationManager
 {
+    use \App\Filament\Concerns\TranslatesRelationManagerTitle;
+
     protected static string $relationship = 'comments';
     protected static ?string $recordTitleAttribute = 'id';
 
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('user_id')->label('Author')
+            Select::make('user_id')->label(__('Author'))
                 ->options(fn () => User::orderBy('name')->pluck('name', 'id'))
                 ->searchable()->default(fn () => auth()->id()),
             Textarea::make('body')->required()->rows(6)->columnSpanFull()
-                ->helperText('Markdown supported'),
-            Toggle::make('is_internal')->label('Internal note')
-                ->helperText('Only visible to admins'),
+                ->helperText(__('Markdown supported')),
+            Toggle::make('is_internal')->label(__('Internal note'))
+                ->helperText(__('Only visible to admins')),
         ]);
     }
 
@@ -43,7 +45,7 @@ class CommentsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('user.name')->placeholder(fn ($record) => $record->author_name ?? 'Anonymous'),
                 TextColumn::make('body')->limit(80)->wrap(),
-                IconColumn::make('is_internal')->boolean()->label('Internal'),
+                IconColumn::make('is_internal')->boolean()->label(__('Internal')),
                 TextColumn::make('created_at')->since(),
             ])
             ->headerActions([

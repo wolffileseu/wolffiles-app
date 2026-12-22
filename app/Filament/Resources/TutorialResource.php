@@ -38,6 +38,8 @@ use Filament\Notifications\Notification;
 
 class TutorialResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = Tutorial::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-academic-cap';
     protected static string | \UnitEnum | null $navigationGroup = 'Wiki & Tutorials';
@@ -55,7 +57,7 @@ class TutorialResource extends Resource
     {
         return $schema->components([
             Tabs::make('Tutorial')->tabs([
-                Tab::make('Content')->schema([
+                Tab::make(__('Content'))->schema([
                     TextInput::make('title')
                         ->required()
                         ->maxLength(255)
@@ -63,32 +65,32 @@ class TutorialResource extends Resource
                     TextInput::make('slug')
                         ->maxLength(255)
                         ->unique(ignoreRecord: true)
-                        ->hint('Leave empty to auto-generate'),
+                        ->hint(__('Leave empty to auto-generate')),
                     Grid::make(3)->schema([
                         Select::make('tutorial_category_id')
-                            ->label('Category')
+                            ->label(__('Category'))
                             ->options(TutorialCategory::where('is_active', true)->pluck('name', 'id'))
                             ->searchable()
                             ->required(),
                         Select::make('difficulty')
                             ->options([
-                                'beginner' => '🟢 Beginner',
-                                'intermediate' => '🟡 Intermediate',
-                                'advanced' => '🔴 Advanced',
+                                'beginner' => __('🟢 Beginner'),
+                                'intermediate' => __('🟡 Intermediate'),
+                                'advanced' => __('🔴 Advanced'),
                             ])
                             ->default('beginner')
                             ->required(),
                         TextInput::make('estimated_minutes')
-                            ->label('Duration (minutes)')
+                            ->label(__('Duration (minutes)'))
                             ->numeric()
-                            ->hint('Estimated reading/follow-along time'),
+                            ->hint(__('Estimated reading/follow-along time')),
                     ]),
                     Textarea::make('excerpt')
                         ->rows(2)
-                        ->hint('Short summary. Auto-generated if empty.'),
+                        ->hint(__('Short summary. Auto-generated if empty.')),
                     Textarea::make('prerequisites')
                         ->rows(2)
-                        ->hint('What does the reader need? e.g. "GTKRadiant installed, basic mapping knowledge"'),
+                        ->hint(__('What does the reader need? e.g. "GTKRadiant installed, basic mapping knowledge"')),
                     RichEditor::make('content')
                         ->required()
                         ->columnSpanFull()
@@ -101,31 +103,31 @@ class TutorialResource extends Resource
                             'underline', 'undo', 'table',
                         ]),
                 ]),
-                Tab::make('Video')->schema([
+                Tab::make(__('Video'))->schema([
                     TextInput::make('youtube_url')
-                        ->label('YouTube URL')
+                        ->label(__('YouTube URL'))
                         ->url()
-                        ->hint('Paste a YouTube link — auto-embedded on the page')
+                        ->hint(__('Paste a YouTube link — auto-embedded on the page'))
                         ->columnSpanFull(),
                     FileUpload::make('video_path')
                         ->disk('s3')
                         ->directory('tutorials/videos')->visibility('public')
-                        ->label('Or upload a video')
+                        ->label(__('Or upload a video'))
                         ->acceptedFileTypes(['video/mp4', 'video/webm', 'video/ogg'])
                         ->maxSize(512000) // 500MB
                         ->columnSpanFull(),
                 ]),
-                Tab::make('Attachments')->schema([
+                Tab::make(__('Attachments'))->schema([
                     FileUpload::make('attachments')
                         ->disk('s3')
                         ->directory('tutorials/attachments')->visibility('public')
                         ->multiple()
                         ->maxFiles(10)
                         ->maxSize(102400) // 100MB
-                        ->label('Attachments (project files, configs, PDFs)')
+                        ->label(__('Attachments (project files, configs, PDFs)'))
                         ->columnSpanFull(),
                 ]),
-                Tab::make('Steps')->schema([
+                Tab::make(__('Steps'))->schema([
                     Repeater::make('steps')
                         ->relationship()
                         ->schema([
@@ -146,13 +148,13 @@ class TutorialResource extends Resource
                                 ->disk('s3')
                                 ->directory('tutorials/step-images')->visibility('public')
                                 ->image()
-                                ->label('Step Screenshot'),
+                                ->label(__('Step Screenshot')),
                             TextInput::make('video_url')
                                 ->url()
-                                ->label('Step Video URL (YouTube)'),
+                                ->label(__('Step Video URL (YouTube)')),
                             Textarea::make('tip')
                                 ->rows(2)
-                                ->label('💡 Pro Tip (optional)'),
+                                ->label(__('💡 Pro Tip (optional)')),
                         ])
                         ->orderColumn('step_number')
                         ->collapsible()
@@ -160,39 +162,39 @@ class TutorialResource extends Resource
                         ->itemLabel(fn (array $state): ?string => "Step {$state['step_number']}: " . ($state['title'] ?? ''))
                         ->columnSpanFull(),
                 ]),
-                Tab::make('Series')->schema([
+                Tab::make(__('Series'))->schema([
                     Toggle::make('is_series')
-                        ->label('This is a multi-part tutorial series')
+                        ->label(__('This is a multi-part tutorial series'))
                         ->live(),
                     Select::make('series_parent_id')
-                        ->label('Part of series')
+                        ->label(__('Part of series'))
                         ->options(Tutorial::where('is_series', true)->pluck('title', 'id'))
                         ->searchable()
-                        ->hint('Select the parent tutorial if this is part of a series')
+                        ->hint(__('Select the parent tutorial if this is part of a series'))
                         ->visible(fn (Get $get) => !$get('is_series')),
                     TextInput::make('series_order')
                         ->numeric()
                         ->default(0)
-                        ->label('Order in series')
+                        ->label(__('Order in series'))
                         ->visible(fn (Get $get) => !$get('is_series')),
                 ]),
-                Tab::make('Settings')->schema([
+                Tab::make(__('Settings'))->schema([
                     Select::make('status')
                         ->options([
-                            'draft' => '📝 Draft',
-                            'pending' => '⏳ Pending Review',
-                            'published' => '✅ Published',
-                            'archived' => '📦 Archived',
+                            'draft' => __('📝 Draft'),
+                            'pending' => __('⏳ Pending Review'),
+                            'published' => __('✅ Published'),
+                            'archived' => __('📦 Archived'),
                         ])
                         ->default('draft')
                         ->required(),
                     TagsInput::make('tags')
                         ->separator(',')
-                        ->hint('e.g. Mapping, GTKRadiant, ET'),
-                    Toggle::make('is_featured')->label('Featured Tutorial'),
+                        ->hint(__('e.g. Mapping, GTKRadiant, ET')),
+                    Toggle::make('is_featured')->label(__('Featured Tutorial')),
                     DateTimePicker::make('published_at')->default(now()),
                     KeyValue::make('title_translations')
-                        ->label('Title Translations'),
+                        ->label(__('Title Translations')),
                 ]),
             ])->columnSpanFull(),
         ]);
@@ -204,7 +206,7 @@ class TutorialResource extends Resource
             ->columns([
                 TextColumn::make('title')->searchable()->sortable()->limit(50),
                 TextColumn::make('category.name')->badge()->sortable(),
-                TextColumn::make('user.name')->label('Author')->sortable(),
+                TextColumn::make('user.name')->label(__('Author'))->sortable(),
                 TextColumn::make('difficulty')->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'beginner' => 'success',
@@ -227,11 +229,11 @@ class TutorialResource extends Resource
             ->defaultSort('updated_at', 'desc')
             ->filters([
                 SelectFilter::make('status')
-                    ->options(['draft' => 'Draft', 'pending' => 'Pending', 'published' => 'Published']),
+                    ->options(['draft' => __('Draft'), 'pending' => __('Pending'), 'published' => __('Published')]),
                 SelectFilter::make('difficulty')
-                    ->options(['beginner' => 'Beginner', 'intermediate' => 'Intermediate', 'advanced' => 'Advanced']),
+                    ->options(['beginner' => __('Beginner'), 'intermediate' => __('Intermediate'), 'advanced' => __('Advanced')]),
                 SelectFilter::make('tutorial_category_id')
-                    ->label('Category')
+                    ->label(__('Category'))
                     ->options(TutorialCategory::pluck('name', 'id')),
             ])
             ->recordActions([
@@ -242,7 +244,7 @@ class TutorialResource extends Resource
                     ->visible(fn (Tutorial $record) => $record->status === 'pending')
                     ->action(function (Tutorial $record) {
                         $record->update(['status' => 'published', 'published_at' => now(), 'approved_by' => auth()->id()]);
-                        Notification::make()->title('Tutorial published!')->success()->send();
+                        Notification::make()->title(__('Tutorial published!'))->success()->send();
                     }),
                 EditAction::make(),
                 DeleteAction::make(),

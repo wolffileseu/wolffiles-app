@@ -17,30 +17,30 @@ class AnalyticsOverview extends BaseWidget
         $downloadHistory = StatisticsService::getGlobalDownloadHistory(7);
 
         return [
-            Stat::make('Total Files', number_format($stats['total_files']))
-                ->description($stats['uploads_today'] . ' today')
+            Stat::make(__('Total Files'), number_format($stats['total_files']))
+                ->description($stats['uploads_today'] . ' ' . __('today'))
                 ->descriptionIcon('heroicon-m-arrow-trending-up')
                 ->color('success'),
 
-            Stat::make('Pending Review', $stats['pending_files'])
-                ->description('Awaiting moderation')
+            Stat::make(__('Pending Review'), $stats['pending_files'])
+                ->description(__('Awaiting moderation'))
                 ->descriptionIcon('heroicon-m-clock')
                 ->color($stats['pending_files'] > 0 ? 'warning' : 'success'),
 
-            Stat::make('Total Downloads', number_format($stats['total_downloads']))
-                ->description($stats['downloads_today'] . ' today')
+            Stat::make(__('Total Downloads'), number_format($stats['total_downloads']))
+                ->description($stats['downloads_today'] . ' ' . __('today'))
                 ->chart(array_values($downloadHistory))
                 ->color('primary'),
 
-            Stat::make('Avg. Rating', $stats['avg_rating'] . ' ★')
-                ->description('From rated files')
+            Stat::make(__('Avg. Rating'), $stats['avg_rating'] . ' ★')
+                ->description(__('From rated files'))
                 ->color('warning'),
 
-            Stat::make('Uploads This Week', $stats['uploads_this_week'])
-                ->description($stats['uploads_this_month'] . ' this month')
+            Stat::make(__('Uploads This Week'), $stats['uploads_this_week'])
+                ->description($stats['uploads_this_month'] . ' ' . __('this month'))
                 ->color('info'),
 
-            Stat::make('Downloads This Week', number_format($stats['downloads_this_week']))
+            Stat::make(__('Downloads This Week'), number_format($stats['downloads_this_week']))
                 ->color('success'),
         ];
     }

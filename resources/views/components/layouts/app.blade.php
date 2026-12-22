@@ -160,7 +160,7 @@
                                     <a href="{{ route('clan.fastdl') }}" class="block px-4 py-2 text-sm text-amber-400 hover:bg-gray-700">🖥️ My Fast Download</a>
                                 @endif
                                 @if(auth()->user()->isModerator())
-                                    <a href="/admin" class="block px-4 py-2 text-sm text-amber-400 hover:bg-gray-700">Admin Panel</a>
+                                    <a href="{{ \App\Support\AdminUrl::to() }}" class="block px-4 py-2 text-sm text-amber-400 hover:bg-gray-700">Admin Panel</a>
                                 @endif
                                 <hr class="border-gray-700 my-1">
                                 <form method="POST" action="{{ route('logout') }}">

@@ -13,3 +13,99 @@
 @source '../../../../app/Providers/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
 @source '../../../../resources/views/forms/**/*';
+
+/* ------------------------------------------------------------------ *
+ * Wolffiles-Look (seit v2.0.0): dunkel, Bernstein-Akzent, weiche Karten
+ * ------------------------------------------------------------------ */
+:root {
+    --wf-accent: 245 158 11;
+}
+
+.dark .fi-body {
+    background:
+        radial-gradient(1200px 600px at 100% -10%, rgb(var(--wf-accent) / 0.07), transparent 60%),
+        radial-gradient(900px 500px at -10% 110%, rgb(234 88 12 / 0.05), transparent 60%),
+        var(--color-zinc-950);
+    background-attachment: fixed;
+}
+
+/* Topbar: Glas-Effekt */
+.dark .fi-topbar > nav,
+.dark .fi-topbar {
+    background-color: rgb(9 9 11 / 0.7);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgb(255 255 255 / 0.05);
+    box-shadow: none;
+}
+
+/* Sidebar */
+.dark .fi-sidebar {
+    background-color: rgb(9 9 11 / 0.85);
+    border-right: 1px solid rgb(255 255 255 / 0.05);
+}
+.fi-sidebar-group-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.fi-sidebar-item-btn {
+    border-radius: 0.6rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background: linear-gradient(90deg, rgb(var(--wf-accent) / 0.18), rgb(var(--wf-accent) / 0.04));
+    box-shadow: inset 2px 0 0 rgb(var(--wf-accent));
+}
+
+/* Karten, Sections, Tabellen */
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat,
+.fi-wi-chart > .fi-section {
+    border-radius: 1rem;
+}
+.dark .fi-section,
+.dark .fi-ta-ctn,
+.dark .fi-wi-stats-overview-stat {
+    background-color: rgb(24 24 27 / 0.7);
+    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
+}
+.fi-wi-stats-overview-stat {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.fi-wi-stats-overview-stat:hover {
+    transform: translateY(-2px);
+}
+.dark .fi-ta-header-cell {
+    background-color: rgb(255 255 255 / 0.02);
+}
+.fi-ta-row {
+    transition: background-color 0.1s ease;
+}
+
+/* Überschriften */
+.fi-header-heading {
+    letter-spacing: -0.02em;
+}
+
+/* Badges etwas runder */
+.fi-badge {
+    border-radius: 9999px;
+}
+
+/* Mobile: Sidebar scrollbar */
+.fi-sidebar-nav {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 1024px) {
+    .fi-sidebar {
+        max-height: 100dvh;
+        height: 100dvh;
+    }
+    .fi-sidebar-nav {
+        max-height: calc(100dvh - 5rem);
+        padding-bottom: 6rem;
+    }
+}

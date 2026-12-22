@@ -57,7 +57,7 @@ class ViewPmConversation extends ViewRecord
                     : "Participants will not be able to send new messages until you unlock it.")
                 ->schema([
                     Textarea::make("reason")
-                        ->label("Reason (audit-logged)")
+                        ->label(__("Reason (audit-logged)"))
                         ->required()
                         ->maxLength(500),
                 ])
@@ -83,20 +83,20 @@ class ViewPmConversation extends ViewRecord
 
             // Create evidence snapshot
             Action::make("create_snapshot")
-                ->label("Create evidence snapshot")
+                ->label(__("Create evidence snapshot"))
                 ->icon("heroicon-o-camera")
                 ->color("danger")
                 ->visible(fn () => Auth::user()?->can("create_pm::evidence::snapshot"))
                 ->requiresConfirmation()
-                ->modalHeading("Create evidence snapshot")
-                ->modalDescription("This freezes the current state of the conversation as immutable evidence (write-once). Use for legal/moderation cases. The conversation will be exempt from retention purge as long as a snapshot exists.")
+                ->modalHeading(__("Create evidence snapshot"))
+                ->modalDescription(__("This freezes the current state of the conversation as immutable evidence (write-once). Use for legal/moderation cases. The conversation will be exempt from retention purge as long as a snapshot exists."))
                 ->schema([
                     Textarea::make("reason")
-                        ->label("Reason (mandatory, audit-logged)")
+                        ->label(__("Reason (mandatory, audit-logged)"))
                         ->required()
                         ->maxLength(500),
                     TextInput::make("related_report_id")
-                        ->label("Related report ID (optional)")
+                        ->label(__("Related report ID (optional)"))
                         ->numeric()
                         ->nullable(),
                 ])

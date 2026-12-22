@@ -21,7 +21,7 @@ class ListCategories extends ListRecords
         return [
             // === CSV Export ===
             Action::make('export_csv')
-                ->label('Export CSV')
+                ->label(__('Export CSV'))
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('gray')
                 ->action(function () {
@@ -77,7 +77,7 @@ class ListCategories extends ListRecords
 
             // === XLSX Export ===
             Action::make('export_xlsx')
-                ->label('Export XLSX')
+                ->label(__('Export XLSX'))
                 ->icon('heroicon-o-document-arrow-down')
                 ->color('success')
                 ->action(function () {

@@ -7,6 +7,16 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.0.0 – 2026-12-22
+
+### Admin-Bereich neu
+- **Eigene Subdomain:** Mit `ADMIN_DOMAIN=admin.wolffiles.eu` läuft der Admin unter https://admin.wolffiles.eu (ohne `/admin`). Alte Links `wolffiles.eu/admin/...` leiten dorthin um. Anmeldung läuft über die normale Website-Anmeldung (Session gilt für alle Subdomains). Ohne `ADMIN_DOMAIN` bleibt alles unter `/admin`.
+- **Drei Sprachen (DE/EN/FR):** Umschalter oben rechts und im Benutzermenü; die Wahl wird im Cookie gespeichert (unabhängig von der Website-Sprache). Alle Beschriftungen, Menüs, Hinweise, Tabellen, Filter, Aktionen und eigene Admin-Seiten sind übersetzt (`lang/de.json`, `lang/en.json`, `lang/fr.json`).
+- **Neues Dashboard:** Begrüßung mit Schnellzugriffen, „Braucht Aufmerksamkeit“ (offene Uploads, Meldungen, Tickets, Claims, Symbol-Prüfung, fehlende Texturen, fehlgeschlagene Jobs – jeweils mit Link), Kennzahlen mit 14-Tage-Verlauf und Trend zur Vorwoche, Aktivitätsdiagramm (Downloads/Uploads/Registrierungen, 14/30/90 Tage), System-Zustand (Queues, Last, Speicher, Fehler), letzte Aktionen.
+- **Aufgeräumtes Menü:** 19 Gruppen zu 8 zusammengefasst (Dateien, Inhalte, Community, Tracker & Server, Support, Statistik & Spenden, Einstellungen, System).
+- **Neues Design:** dunkles Theme mit Bernstein-Akzent, Glas-Topbar, weichere Karten und Tabellen, Schrift Inter.
+- FastDL-Monitor: Absturz „Cannot redeclare humanSize()“ beim erneuten Rendern behoben.
+
 ## 1.1.38 – 2026-12-21
 
 ### 3D-Viewer: fehlende Texturen

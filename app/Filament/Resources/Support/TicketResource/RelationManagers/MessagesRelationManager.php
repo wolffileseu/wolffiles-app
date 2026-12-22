@@ -17,6 +17,8 @@ use Filament\Tables\Table;
 
 class MessagesRelationManager extends RelationManager
 {
+    use \App\Filament\Concerns\TranslatesRelationManagerTitle;
+
     protected static string $relationship = 'messages';
     protected static ?string $title = 'Conversation';
     protected static ?string $recordTitleAttribute = 'id';
@@ -24,9 +26,9 @@ class MessagesRelationManager extends RelationManager
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            Textarea::make('body')->label('Message')->required()->rows(8)->columnSpanFull(),
-            Toggle::make('is_internal')->label('Internal note')
-                ->helperText('Internal notes are never sent to Discord or e-mail'),
+            Textarea::make('body')->label(__('Message'))->required()->rows(8)->columnSpanFull(),
+            Toggle::make('is_internal')->label(__('Internal note'))
+                ->helperText(__('Internal notes are never sent to Discord or e-mail')),
 
             // Antworten aus dem Panel sind immer Staff-Antworten.
             Hidden::make('author_type')->default(AuthorType::Staff->value),
@@ -41,20 +43,20 @@ class MessagesRelationManager extends RelationManager
             ->recordTitleAttribute('body')
             ->defaultSort('created_at', 'asc')
             ->columns([
-                TextColumn::make('author_type')->label('By')->badge()
+                TextColumn::make('author_type')->label(__('By'))->badge()
                     ->formatStateUsing(fn (AuthorType $state) => $state->label())
                     ->color(fn (AuthorType $state) => $state->color()),
-                TextColumn::make('author_label')->label('Author')->limit(24),
+                TextColumn::make('author_label')->label(__('Author'))->limit(24),
                 TextColumn::make('body')->limit(90)->wrap(),
-                IconColumn::make('is_internal')->boolean()->label('Internal'),
-                TextColumn::make('sync_status')->label('Delivery')->badge()
+                IconColumn::make('is_internal')->boolean()->label(__('Internal')),
+                TextColumn::make('sync_status')->label(__('Delivery'))->badge()
                     ->formatStateUsing(fn (SyncStatus $state) => $state->label())
                     ->color(fn (SyncStatus $state) => $state->color())
                     ->tooltip(fn ($record) => $record->sync_error),
                 TextColumn::make('created_at')->since()->sortable(),
             ])
             ->headerActions([
-                CreateAction::make()->label('Reply'),
+                CreateAction::make()->label(__('Reply')),
             ])
             ->recordActions([
                 DeleteAction::make(),

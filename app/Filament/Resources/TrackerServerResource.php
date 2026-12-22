@@ -33,6 +33,8 @@ use Filament\Tables\Table;
 
 class TrackerServerResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = TrackerServer::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-server-stack';
     protected static string | \UnitEnum | null $navigationGroup = 'Tracker';
@@ -44,7 +46,7 @@ class TrackerServerResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Server')
+            Section::make(__('Server'))
                 ->schema([
                     Select::make('game_id')
                         ->relationship('game', 'short_name')
@@ -57,80 +59,80 @@ class TrackerServerResource extends Resource
                         ->regex('/^[a-z][a-z0-9-]+$/')
                         ->rule('not_in:manage,claim,claims,create,edit,delete,admin,new,tracker,servers')
                         ->unique(ignoreRecord: true)
-                        ->helperText('Optional public URL slug. Admin bypass: no 30-day lock.'),
+                        ->helperText(__('Optional public URL slug. Admin bypass: no 30-day lock.')),
                 ])->columns(2),
 
-            Section::make('Public Page Content')
-                ->description('Visible on the server\'s public page (/servers/{id})')
+            Section::make(__('Public Page Content'))
+                ->description(__('Visible on the server\'s public page (/servers/{id})'))
                 ->collapsed()
                 ->schema([
                     Textarea::make('description')
-                        ->label('Description')
+                        ->label(__('Description'))
                         ->rows(4)
                         ->maxLength(20000)
                         ->columnSpanFull()
-                        ->helperText('Markdown + BBCode supported.'),
+                        ->helperText(__('Markdown + BBCode supported.')),
                     Textarea::make('rules')
-                        ->label('Server Rules')
+                        ->label(__('Server Rules'))
                         ->rows(6)
                         ->maxLength(20000)
                         ->columnSpanFull()
-                        ->helperText('Markdown + BBCode supported.'),
-                    TextInput::make('server_logo_url')->label('Logo URL')->url()->maxLength(500),
-                    TextInput::make('server_banner_url')->label('Banner URL')->url()->maxLength(500),
-                    TextInput::make('server_website')->label('Website')->url()->maxLength(255),
-                    TextInput::make('server_discord')->label('Discord')->maxLength(255),
-                    TextInput::make('server_email')->label('Email')->email()->maxLength(255),
+                        ->helperText(__('Markdown + BBCode supported.')),
+                    TextInput::make('server_logo_url')->label(__('Logo URL'))->url()->maxLength(500),
+                    TextInput::make('server_banner_url')->label(__('Banner URL'))->url()->maxLength(500),
+                    TextInput::make('server_website')->label(__('Website'))->url()->maxLength(255),
+                    TextInput::make('server_discord')->label(__('Discord'))->maxLength(255),
+                    TextInput::make('server_email')->label(__('Email'))->email()->maxLength(255),
                 ])->columns(2),
-            Section::make('Clan Link')
+            Section::make(__('Clan Link'))
                 ->collapsed()
                 ->schema([
                     Select::make('claimed_by_clan_id')
-                        ->label('Linked clan')
+                        ->label(__('Linked clan'))
                         ->relationship('clan', 'name')
                         ->searchable()
                         ->preload()
                         ->nullable()
-                        ->helperText('Linked clan appears on the clan\'s public page.'),
+                        ->helperText(__('Linked clan appears on the clan\'s public page.')),
                     Toggle::make('is_visible_for_clan')
-                        ->label('Show on clan page')
-                        ->helperText('Toggle visibility independent of link.'),
+                        ->label(__('Show on clan page'))
+                        ->helperText(__('Toggle visibility independent of link.')),
                 ])->columns(2),
-            Section::make('Status')
+            Section::make(__('Status'))
                 ->schema([
                     Toggle::make('is_online'),
                     Toggle::make('is_manually_added'),
                     Select::make('status')
-                        ->options(['active' => 'Active', 'inactive' => 'Inactive', 'pending' => 'Pending', 'removed' => 'Removed', 'banned' => 'Banned'])
+                        ->options(['active' => __('Active'), 'inactive' => __('Inactive'), 'pending' => __('Pending'), 'removed' => __('Removed'), 'banned' => __('Banned')])
                         ->default('active'),
                 ])->columns(3),
 
-            Section::make('Polling')
+            Section::make(__('Polling'))
                 ->schema([
                     TextInput::make('custom_poll_interval')
-                        ->label('Custom Poll Interval')
+                        ->label(__('Custom Poll Interval'))
                         ->numeric()
                         ->minValue(15)
                         ->maxValue(3600)
                         ->suffix('seconds')
-                        ->placeholder('Auto')
-                        ->helperText('Overrides online cadence AND offline backoff. 15–3600 s. Leave empty for default.'),
+                        ->placeholder(__('Auto'))
+                        ->helperText(__('Overrides online cadence AND offline backoff. 15–3600 s. Leave empty for default.')),
                     Toggle::make('polling_paused')
-                        ->label('Pause Polling')
-                        ->helperText('Server stays in DB but is not polled.'),
+                        ->label(__('Pause Polling'))
+                        ->helperText(__('Server stays in DB but is not polled.')),
                     Placeholder::make('last_poll_display')
-                        ->label('Last Poll')
+                        ->label(__('Last Poll'))
                         ->content(fn ($record) => $record?->last_poll_at?->diffForHumans() ?? '—'),
                     Placeholder::make('next_poll_display')
-                        ->label('Next Poll')
+                        ->label(__('Next Poll'))
                         ->content(fn ($record) => $record?->next_poll_at?->diffForHumans() ?? '—'),
                     Placeholder::make('failures_display')
-                        ->label('Consecutive Failures')
+                        ->label(__('Consecutive Failures'))
                         ->content(fn ($record) => (string) ($record?->poll_failures ?? 0)),
                 ])
                 ->columns(3),
 
-            Section::make('Location')
+            Section::make(__('Location'))
                 ->schema([
                     TextInput::make('country')->maxLength(100),
                     TextInput::make('country_code')->maxLength(2),
@@ -145,19 +147,19 @@ class TrackerServerResource extends Resource
             ->columns([
                 IconColumn::make('is_online')
                     ->boolean()
-                    ->label('On')
+                    ->label(__('On'))
                     ->trueIcon('heroicon-o-check-circle')
                     ->falseIcon('heroicon-o-x-circle')
                     ->trueColor('success')
                     ->falseColor('danger'),
-                TextColumn::make('game.short_name')->label('Game')->sortable(),
-                TextColumn::make('hostname_clean')->label('Server')->limit(40)->searchable()->sortable(),
-                TextColumn::make('ip')->label('IP')->searchable(),
-                TextColumn::make('current_map')->label('Map')->sortable(),
-                TextColumn::make('current_players')->label('Players')->sortable()
+                TextColumn::make('game.short_name')->label(__('Game'))->sortable(),
+                TextColumn::make('hostname_clean')->label(__('Server'))->limit(40)->searchable()->sortable(),
+                TextColumn::make('ip')->label(__('IP'))->searchable(),
+                TextColumn::make('current_map')->label(__('Map'))->sortable(),
+                TextColumn::make('current_players')->label(__('Players'))->sortable()
                     ->formatStateUsing(fn ($record) => $record->current_players . '/' . $record->max_players),
-                TextColumn::make('country_code')->label('CC')->sortable(),
-                TextColumn::make('mod_name')->label('Mod')->sortable(),
+                TextColumn::make('country_code')->label(__('CC'))->sortable(),
+                TextColumn::make('mod_name')->label(__('Mod'))->sortable(),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -172,10 +174,10 @@ class TrackerServerResource extends Resource
             ->filters([
                 SelectFilter::make('game_id')
                     ->relationship('game', 'short_name')
-                    ->label('Game'),
-                TernaryFilter::make('is_online')->label('Online'),
+                    ->label(__('Game')),
+                TernaryFilter::make('is_online')->label(__('Online')),
                 SelectFilter::make('status')
-                    ->options(['active' => 'Active', 'inactive' => 'Inactive', 'pending' => 'Pending', 'removed' => 'Removed', 'banned' => 'Banned']),
+                    ->options(['active' => __('Active'), 'inactive' => __('Inactive'), 'pending' => __('Pending'), 'removed' => __('Removed'), 'banned' => __('Banned')]),
             ])
             ->recordActions([
                 EditAction::make(),
@@ -184,13 +186,13 @@ class TrackerServerResource extends Resource
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('rescan')
-                        ->label('Rescan')
+                        ->label(__('Rescan'))
                         ->icon('heroicon-o-arrow-path')
                         ->color('warning')
                         ->requiresConfirmation()
-                        ->modalHeading('Rescan selected servers')
-                        ->modalDescription('Sets status to active, resets the failure counter and queues an immediate poll.')
-                        ->modalSubmitActionLabel('Rescan')
+                        ->modalHeading(__('Rescan selected servers'))
+                        ->modalDescription(__('Sets status to active, resets the failure counter and queues an immediate poll.'))
+                        ->modalSubmitActionLabel(__('Rescan'))
                         ->deselectRecordsAfterCompletion()
                         ->action(function (Collection $records) {
                             $max = 200;

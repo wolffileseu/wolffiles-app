@@ -24,6 +24,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class RelatedBotsRelationManager extends RelationManager
 {
+    use \App\Filament\Concerns\TranslatesRelationManagerTitle;
+
     protected static string $relationship = 'relatedBots';
 
     protected static ?string $title = 'Bot / Waypoint Files';
@@ -40,9 +42,9 @@ class RelatedBotsRelationManager extends RelationManager
         return $schema->components([
             Select::make('relation_type')
                 ->options([
-                    'bot_files' => 'Bot files',
-                    'waypoints' => 'Waypoints',
-                    'goals'     => 'Goals',
+                    'bot_files' => __('Bot files'),
+                    'waypoints' => __('Waypoints'),
+                    'goals'     => __('Goals'),
                 ])
                 ->default('bot_files')
                 ->required(),
@@ -53,7 +55,7 @@ class RelatedBotsRelationManager extends RelationManager
             Toggle::make('is_manual')
                 ->default(true)
                 ->disabled()->dehydrated()
-                ->helperText('Manual links are never overwritten by the auto-backfill.'),
+                ->helperText(__('Manual links are never overwritten by the auto-backfill.')),
         ]);
     }
 
@@ -65,9 +67,9 @@ class RelatedBotsRelationManager extends RelationManager
                 TextColumn::make('id')->sortable()->toggleable(),
                 TextColumn::make('title')->limit(40)->searchable(),
                 TextColumn::make('file_name')->limit(40)->searchable()->copyable(),
-                TextColumn::make('pivot.relation_type')->label('Type')->badge(),
+                TextColumn::make('pivot.relation_type')->label(__('Type'))->badge(),
                 TextColumn::make('pivot.confidence')
-                    ->label('Conf.')
+                    ->label(__('Conf.'))
                     ->numeric(decimalPlaces: 2)
                     ->badge()
                     ->color(fn ($state) => match (true) {
@@ -76,14 +78,14 @@ class RelatedBotsRelationManager extends RelationManager
                         default                => 'danger',
                     }),
                 IconColumn::make('pivot.is_manual')
-                    ->label('Manual')
+                    ->label(__('Manual'))
                     ->boolean(),
                 TextColumn::make('download_count')
-                    ->label('DLs')->numeric()->sortable(),
+                    ->label(__('DLs'))->numeric()->sortable(),
             ])
             ->filters([
                 TernaryFilter::make('manual')
-                    ->label('Manual only')
+                    ->label(__('Manual only'))
                     ->queries(
                         true: fn (Builder $q) => $q->wherePivot('is_manual', true),
                         false: fn (Builder $q) => $q->wherePivot('is_manual', false),
@@ -98,7 +100,7 @@ class RelatedBotsRelationManager extends RelationManager
                     ->form(fn (AttachAction $action): array => [
                         $action->getRecordSelect(),
                         Select::make('relation_type')
-                            ->options(['bot_files' => 'Bot files', 'waypoints' => 'Waypoints', 'goals' => 'Goals'])
+                            ->options(['bot_files' => __('Bot files'), 'waypoints' => __('Waypoints'), 'goals' => __('Goals')])
                             ->default('bot_files')->required(),
                     ])
                     ->mutateFormDataUsing(function (array $data): array {
@@ -110,12 +112,12 @@ class RelatedBotsRelationManager extends RelationManager
             ])
             ->recordActions([
                 Action::make('open')
-                    ->label('Open')
+                    ->label(__('Open'))
                     ->icon('heroicon-m-arrow-top-right-on-square')
                     ->url(fn (File $record) => route('filament.admin.resources.files.edit', ['record' => $record->slug]))
                     ->openUrlInNewTab(),
                 Action::make('promote')
-                    ->label('Mark verified')
+                    ->label(__('Mark verified'))
                     ->icon('heroicon-m-check-badge')
                     ->color('success')
                     ->visible(fn (File $record) => ! (bool) $record->pivot->is_manual)

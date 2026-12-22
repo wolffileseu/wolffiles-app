@@ -28,6 +28,8 @@ use Filament\Tables\Table;
 
 class ReportResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = Report::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-flag';
     protected static string | \UnitEnum | null $navigationGroup = 'Moderation';
@@ -53,7 +55,7 @@ class ReportResource extends Resource
             TextInput::make('reason'),
             Textarea::make('description'),
             Select::make('status')
-                ->options(['pending' => 'Pending', 'reviewed' => 'Reviewed', 'resolved' => 'Resolved', 'dismissed' => 'Dismissed'])
+                ->options(['pending' => __('Pending'), 'reviewed' => __('Reviewed'), 'resolved' => __('Resolved'), 'dismissed' => __('Dismissed')])
                 ->required(),
             Textarea::make('admin_notes'),
         ]);
@@ -65,9 +67,9 @@ class ReportResource extends Resource
             ->columns([
                 TextColumn::make('id')->sortable(),
                 TextColumn::make('reportable_type')
-                    ->label('Type')
+                    ->label(__('Type'))
                     ->formatStateUsing(fn ($state) => class_basename($state)),
-                TextColumn::make('reportable_id')->label('Item ID'),
+                TextColumn::make('reportable_id')->label(__('Item ID')),
                 TextColumn::make('reason')->badge()
                     ->colors([
                         'danger' => 'copyright',
@@ -75,7 +77,7 @@ class ReportResource extends Resource
                         'info' => 'broken',
                         'secondary' => 'other',
                     ]),
-                TextColumn::make('user.name')->label('Reporter'),
+                TextColumn::make('user.name')->label(__('Reporter')),
                 BadgeColumn::make('status')
                     ->colors([
                         'warning' => 'pending',
@@ -88,17 +90,17 @@ class ReportResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->filters([
                 SelectFilter::make('status')
-                    ->options(['pending' => 'Pending', 'reviewed' => 'Reviewed', 'resolved' => 'Resolved', 'dismissed' => 'Dismissed'])
+                    ->options(['pending' => __('Pending'), 'reviewed' => __('Reviewed'), 'resolved' => __('Resolved'), 'dismissed' => __('Dismissed')])
                     ->default('pending'),
                 SelectFilter::make('reason')
-                    ->options(['copyright' => 'Copyright', 'broken' => 'Broken', 'spam' => 'Spam', 'inappropriate' => 'Inappropriate', 'other' => 'Other']),
+                    ->options(['copyright' => __('Copyright'), 'broken' => __('Broken'), 'spam' => __('Spam'), 'inappropriate' => __('Inappropriate'), 'other' => __('Other')]),
             ])
             ->recordActions([
                 EditAction::make(),
 
                 // View reported content
                 Action::make('view_content')
-                    ->label('View')
+                    ->label(__('View'))
                     ->icon('heroicon-o-eye')
                     ->url(function (Report $record) {
                         if ($record->reportable_type === 'App\\Models\\File') {
@@ -111,12 +113,12 @@ class ReportResource extends Resource
 
                 // Quick resolve
                 Action::make('resolve')
-                    ->label('Resolve')
+                    ->label(__('Resolve'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->visible(fn (Report $record) => $record->status === 'pending')
                     ->schema([
-                        Textarea::make('admin_notes')->label('Notes'),
+                        Textarea::make('admin_notes')->label(__('Notes')),
                     ])
                     ->action(function (Report $record, array $data) {
                         $record->update([
@@ -125,12 +127,12 @@ class ReportResource extends Resource
                             'resolved_by' => auth()->id(),
                             'resolved_at' => now(),
                         ]);
-                        Notification::make()->title('Report resolved.')->success()->send();
+                        Notification::make()->title(__('Report resolved.'))->success()->send();
                     }),
 
                 // Dismiss
                 Action::make('dismiss')
-                    ->label('Dismiss')
+                    ->label(__('Dismiss'))
                     ->icon('heroicon-o-x-circle')
                     ->color('gray')
                     ->visible(fn (Report $record) => $record->status === 'pending')
@@ -141,13 +143,13 @@ class ReportResource extends Resource
                             'resolved_by' => auth()->id(),
                             'resolved_at' => now(),
                         ]);
-                        Notification::make()->title('Report dismissed.')->send();
+                        Notification::make()->title(__('Report dismissed.'))->send();
                     }),
             ])
             ->toolbarActions([
                 DeleteBulkAction::make(),
                 BulkAction::make('bulk_dismiss')
-                    ->label('Dismiss Selected')
+                    ->label(__('Dismiss Selected'))
                     ->icon('heroicon-o-x-circle')
                     ->requiresConfirmation()
                     ->deselectRecordsAfterCompletion()

@@ -9,7 +9,24 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class FastDlStatsWidget extends BaseWidget
 {
-    protected static ?int $sort = 4;
+    protected static ?int $sort = 12;
+
+    protected int | string | array $columnSpan = ['default' => 'full', 'xl' => 1];
+
+    protected function getColumns(): int | array
+    {
+        return 1;
+    }
+
+    protected function getHeading(): ?string
+    {
+        return __('Fast download');
+    }
+
+    protected function getDescription(): ?string
+    {
+        return __('Map downloads by game servers');
+    }
 
     protected function getStats(): array
     {
@@ -34,16 +51,16 @@ class FastDlStatsWidget extends BaseWidget
         $monthBandwidth = $monthDls * $avgSize;
 
         return [
-            Stat::make('FastDL Files', number_format($totalFiles))
-                ->description(self::humanSize($totalSize) . ' total')
+            Stat::make(__('FastDL Files'), number_format($totalFiles))
+                ->description(self::humanSize($totalSize) . ' ' . __('total'))
                 ->icon('heroicon-o-document-arrow-down')
                 ->color('info'),
-            Stat::make('Downloads Today', number_format($todayDls))
-                ->description('This week: ' . number_format($weekDls))
+            Stat::make(__('Downloads Today'), number_format($todayDls))
+                ->description(__('This week') . ': ' . number_format($weekDls))
                 ->icon('heroicon-o-arrow-trending-up')
                 ->color('success'),
-            Stat::make('Monthly Downloads', number_format($monthDls))
-                ->description('~' . self::humanSize($monthBandwidth) . ' bandwidth')
+            Stat::make(__('Monthly Downloads'), number_format($monthDls))
+                ->description('~' . self::humanSize($monthBandwidth) . ' ' . __('bandwidth'))
                 ->icon('heroicon-o-signal')
                 ->color('warning'),
         ];

@@ -15,6 +15,8 @@ use Filament\Tables\Table;
 
 class PmAdminAccessLogResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = PmAdminAccessLog::class;
 
     protected static string | \BackedEnum | null $navigationIcon = "heroicon-o-document-magnifying-glass";
@@ -39,20 +41,20 @@ class PmAdminAccessLogResource extends Resource
         return $table
             ->columns([
                 TextColumn::make("created_at")
-                    ->label("When")
+                    ->label(__("When"))
                     ->dateTime("Y-m-d H:i:s")
                     ->sortable()
                     ->size("sm"),
 
                 TextColumn::make("admin.name")
-                    ->label("Admin")
+                    ->label(__("Admin"))
                     ->searchable()
                     ->sortable()
                     ->size("sm")
                     ->color("warning"),
 
                 TextColumn::make("action")
-                    ->label("Action")
+                    ->label(__("Action"))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         "view_conversation"  => "info",
@@ -68,14 +70,14 @@ class PmAdminAccessLogResource extends Resource
                     ->size("sm"),
 
                 TextColumn::make("conversation_id")
-                    ->label("Conv")
+                    ->label(__("Conv"))
                     ->numeric()
                     ->sortable()
                     ->size("sm")
                     ->placeholder("-"),
 
                 TextColumn::make("message_id")
-                    ->label("Msg")
+                    ->label(__("Msg"))
                     ->numeric()
                     ->sortable()
                     ->size("sm")
@@ -83,13 +85,13 @@ class PmAdminAccessLogResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make("reason")
-                    ->label("Reason")
+                    ->label(__("Reason"))
                     ->limit(80)
                     ->wrap()
                     ->size("sm"),
 
                 TextColumn::make("admin_ip")
-                    ->label("IP")
+                    ->label(__("IP"))
                     ->size("sm")
                     ->copyable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -108,14 +110,14 @@ class PmAdminAccessLogResource extends Resource
                     ]),
 
                 SelectFilter::make("admin_id")
-                    ->label("Admin")
+                    ->label(__("Admin"))
                     ->relationship("admin", "name"),
 
                 Filter::make("conversation_id")
                     ->schema([
                         TextInput::make("conversation_id")
                             ->numeric()
-                            ->label("Conversation ID"),
+                            ->label(__("Conversation ID")),
                     ])
                     ->query(fn ($query, array $data) => $query
                         ->when($data["conversation_id"] ?? null,

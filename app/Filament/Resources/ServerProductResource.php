@@ -26,6 +26,8 @@ use Filament\Tables\Table;
 
 class ServerProductResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = ServerProduct::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-cube';
     protected static string | \UnitEnum | null $navigationGroup = 'Server Hosting';
@@ -36,29 +38,29 @@ class ServerProductResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Produkt Info')
+            Section::make(__('Produkt Info'))
                 ->columns(2)
                 ->schema([
                     TextInput::make('name')->required()->maxLength(255),
                     TextInput::make('slug')->required()->unique(ignoreRecord: true),
                     Select::make('game')
-                        ->options(['et' => 'ET 2.60b', 'etl' => 'ET: Legacy', 'rtcw' => 'RtCW'])
+                        ->options(['et' => __('ET 2.60b'), 'etl' => __('ET: Legacy'), 'rtcw' => __('RtCW')])
                         ->required(),
                     Toggle::make('is_active')->default(true),
                     Textarea::make('description')->columnSpanFull(),
                     TextInput::make('sort_order')->numeric()->default(0),
                 ]),
 
-            Section::make('Slot Konfiguration')
+            Section::make(__('Slot Konfiguration'))
                 ->columns(3)
                 ->schema([
                     TextInput::make('min_slots')->numeric()->required()->default(2)->minValue(1),
                     TextInput::make('max_slots')->numeric()->required()->default(64)->maxValue(128),
-                    TextInput::make('slots')->numeric()->label('Default Slots')->default(24),
+                    TextInput::make('slots')->numeric()->label(__('Default Slots'))->default(24),
                 ]),
 
-            Section::make('Preis pro Slot')
-                ->description('Preis pro Slot pro Zeitraum. Endpreis = Slots × Preis pro Slot')
+            Section::make(__('Preis pro Slot'))
+                ->description(__('Preis pro Slot pro Zeitraum. Endpreis = Slots × Preis pro Slot'))
                 ->columns(4)
                 ->schema([
                     TextInput::make('price_per_slot_daily')->numeric()->prefix('€')->step(0.01)->required(),
@@ -67,7 +69,7 @@ class ServerProductResource extends Resource
                     TextInput::make('price_per_slot_quarterly')->numeric()->prefix('€')->step(0.01)->required(),
                 ]),
 
-            Section::make('Beispielpreise (feste Pakete, für Anzeige)')
+            Section::make(__('Beispielpreise (feste Pakete, für Anzeige)'))
                 ->columns(4)
                 ->collapsed()
                 ->schema([
@@ -77,25 +79,25 @@ class ServerProductResource extends Resource
                     TextInput::make('price_quarterly')->numeric()->prefix('€')->step(0.01),
                 ]),
 
-            Section::make('Ressourcen pro Slot')
-                ->description('Base + (Slots × Per Slot) = Total')
+            Section::make(__('Ressourcen pro Slot'))
+                ->description(__('Base + (Slots × Per Slot) = Total'))
                 ->columns(3)
                 ->schema([
-                    TextInput::make('base_memory_mb')->numeric()->suffix('MB')->label('Base RAM')->required(),
-                    TextInput::make('memory_per_slot_mb')->numeric()->suffix('MB')->label('RAM/Slot')->required(),
-                    TextInput::make('memory_mb')->numeric()->suffix('MB')->label('Default Total RAM'),
-                    TextInput::make('cpu_per_slot_percent')->numeric()->suffix('%')->label('CPU/Slot')->required(),
-                    TextInput::make('cpu_percent')->numeric()->suffix('%')->label('Default Total CPU'),
+                    TextInput::make('base_memory_mb')->numeric()->suffix('MB')->label(__('Base RAM'))->required(),
+                    TextInput::make('memory_per_slot_mb')->numeric()->suffix('MB')->label(__('RAM/Slot'))->required(),
+                    TextInput::make('memory_mb')->numeric()->suffix('MB')->label(__('Default Total RAM')),
+                    TextInput::make('cpu_per_slot_percent')->numeric()->suffix('%')->label(__('CPU/Slot'))->required(),
+                    TextInput::make('cpu_percent')->numeric()->suffix('%')->label(__('Default Total CPU')),
                     Placeholder::make('layout_spacer')->hiddenLabel()->content(''),
-                    TextInput::make('base_disk_mb')->numeric()->suffix('MB')->label('Base Disk')->required(),
-                    TextInput::make('disk_per_slot_mb')->numeric()->suffix('MB')->label('Disk/Slot')->required(),
-                    TextInput::make('disk_mb')->numeric()->suffix('MB')->label('Default Total Disk'),
+                    TextInput::make('base_disk_mb')->numeric()->suffix('MB')->label(__('Base Disk'))->required(),
+                    TextInput::make('disk_per_slot_mb')->numeric()->suffix('MB')->label(__('Disk/Slot'))->required(),
+                    TextInput::make('disk_mb')->numeric()->suffix('MB')->label(__('Default Total Disk')),
                 ]),
 
-            Section::make('Features')
+            Section::make(__('Features'))
                 ->schema([
                     TagsInput::make('features')
-                        ->placeholder('Feature hinzufügen...')
+                        ->placeholder(__('Feature hinzufügen...'))
                         ->suggestions(['FastDL', 'DDoS Protection', 'Daily Backups', 'Web Panel', 'Mod Support', 'Priority Support', 'Custom Domain', 'Wolffiles Integration', 'OSP Support']),
                 ]),
         ]);
@@ -120,17 +122,17 @@ class ServerProductResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('name')->searchable()->sortable(),
-                TextColumn::make('min_slots')->label('Min'),
-                TextColumn::make('max_slots')->label('Max'),
+                TextColumn::make('min_slots')->label(__('Min')),
+                TextColumn::make('max_slots')->label(__('Max')),
                 TextColumn::make('price_per_slot_monthly')
-                    ->label('€/Slot/Mo')
+                    ->label(__('€/Slot/Mo'))
                     ->money('EUR'),
                 TextColumn::make('price_example')
-                    ->label('24 Slots/Mo')
+                    ->label(__('24 Slots/Mo'))
                     ->getStateUsing(fn (ServerProduct $r) => $r->calculatePrice(24, 'monthly'))
                     ->money('EUR'),
                 TextColumn::make('orders_count')
-                    ->label('Orders')
+                    ->label(__('Orders'))
                     ->counts('orders'),
                 IconColumn::make('is_active')->boolean(),
                 TextColumn::make('sort_order')->label('#')->sortable(),

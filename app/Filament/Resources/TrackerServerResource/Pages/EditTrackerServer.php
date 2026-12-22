@@ -19,24 +19,24 @@ class EditTrackerServer extends EditRecord
     {
         return [
             Action::make('pollNow')
-                ->label('Poll Now')
+                ->label(__('Poll Now'))
                 ->icon('heroicon-o-arrow-path')
                 ->color('primary')
                 ->requiresConfirmation()
-                ->modalDescription('Dispatch an immediate poll on tracker-high queue.')
+                ->modalDescription(__('Dispatch an immediate poll on tracker-high queue.'))
                 ->action(function () {
                     PollServerJob::dispatch($this->record->id)
                         ->onQueue('tracker-high');
 
                     Notification::make()
-                        ->title('Poll dispatched')
-                        ->body('Queued on tracker-high — refresh in a few seconds.')
+                        ->title(__('Poll dispatched'))
+                        ->body(__('Queued on tracker-high — refresh in a few seconds.'))
                         ->success()
                         ->send();
                 }),
 
             Action::make('testConnection')
-                ->label('Test Connection')
+                ->label(__('Test Connection'))
                 ->icon('heroicon-o-signal')
                 ->color('gray')
                 ->action(function () {
@@ -45,7 +45,7 @@ class EditTrackerServer extends EditRecord
 
                     if ($data === null) {
                         Notification::make()
-                            ->title('Server unreachable')
+                            ->title(__('Server unreachable'))
                             ->body($this->record->ip . ':' . $this->record->port . ' did not respond.')
                             ->danger()
                             ->send();
@@ -59,7 +59,7 @@ class EditTrackerServer extends EditRecord
                     $latency  = $data['latency_ms'] ?? '?';
 
                     Notification::make()
-                        ->title('Server reachable')
+                        ->title(__('Server reachable'))
                         ->body(sprintf(
                             "%s\nMap: %s • Players: %d • Latency: %s ms",
                             mb_strimwidth($hostname, 0, 60, '...'),

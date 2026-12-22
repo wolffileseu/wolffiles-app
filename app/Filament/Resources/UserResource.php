@@ -25,6 +25,8 @@ use Filament\Tables\Table;
 
 class UserResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = User::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-users';
     protected static string | \UnitEnum | null $navigationGroup = 'Community';
@@ -33,7 +35,7 @@ class UserResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Account')
+            Section::make(__('Account'))
                 ->columns(2)
                 ->schema([
                     TextInput::make('name')->required(),
@@ -41,34 +43,34 @@ class UserResource extends Resource
                     TextInput::make('password')->password()->required()->hiddenOn('edit'),
                     Select::make('roles')->relationship('roles', 'name')->multiple()->preload(),
                     Toggle::make('is_active')->default(true),
-                    Toggle::make('is_trusted_uploader')->label('Trusted Uploader'),
+                    Toggle::make('is_trusted_uploader')->label(__('Trusted Uploader')),
                     Select::make('locale')
-                        ->options(['en'=>'English','de'=>'Deutsch','fr'=>'Français','nl'=>'Nederlands','pl'=>'Polski','tr'=>'Türkçe'])
+                        ->options(['en'=>__('English'),'de'=>__('Deutsch'),'fr'=>__('Français'),'nl'=>__('Nederlands'),'pl'=>__('Polski'),'tr'=>__('Türkçe')])
                         ->default('en'),
-                    TextInput::make('total_uploads')->numeric()->label('Total Uploads'),
-                    TextInput::make('total_downloads')->numeric()->label('Total Downloads'),
+                    TextInput::make('total_uploads')->numeric()->label(__('Total Uploads')),
+                    TextInput::make('total_downloads')->numeric()->label(__('Total Downloads')),
                 ]),
-            Section::make('Öffentliches Profil')
+            Section::make(__('Öffentliches Profil'))
                 ->columns(2)
                 ->schema([
                     Textarea::make('bio')->columnSpanFull()->rows(3),
-                    TextInput::make('website')->url()->placeholder('https://'),
-                    TextInput::make('clan')->placeholder('z.B. |ETI|Clan'),
-                    TextInput::make('discord_username')->label('Discord Username'),
-                    TextInput::make('telegram_username')->label('Telegram Username')->placeholder('@username'),
+                    TextInput::make('website')->url()->placeholder(__('https://')),
+                    TextInput::make('clan')->placeholder(__('z.B. |ETI|Clan')),
+                    TextInput::make('discord_username')->label(__('Discord Username')),
+                    TextInput::make('telegram_username')->label(__('Telegram Username'))->placeholder(__('@username')),
                     CheckboxList::make('favorite_games')
-                        ->label('Lieblingsspiele')
-                        ->options(['et'=>'Wolfenstein: ET','rtcw'=>'Return to Castle Wolfenstein','etl'=>'ET: Legacy'])
+                        ->label(__('Lieblingsspiele'))
+                        ->options(['et'=>__('Wolfenstein: ET'),'rtcw'=>__('Return to Castle Wolfenstein'),'etl'=>__('ET: Legacy')])
                         ->columns(3)
                         ->columnSpanFull(),
                 ]),
-            Section::make('Statistiken & Aktivität')
+            Section::make(__('Statistiken & Aktivität'))
                 ->columns(2)
                 ->collapsed()
                 ->schema([
-                    TextInput::make('last_login_at')->label('Letzter Login')->disabled(),
-                    TextInput::make('last_activity_at')->label('Letzte Aktivität')->disabled(),
-                    TextInput::make('created_at')->label('Registriert am')->disabled(),
+                    TextInput::make('last_login_at')->label(__('Letzter Login'))->disabled(),
+                    TextInput::make('last_activity_at')->label(__('Letzte Aktivität'))->disabled(),
+                    TextInput::make('created_at')->label(__('Registriert am'))->disabled(),
                 ]),
         ]);
     }

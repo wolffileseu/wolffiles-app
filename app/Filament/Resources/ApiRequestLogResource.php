@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class ApiRequestLogResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = ApiRequestLog::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-signal';
     protected static ?string $navigationLabel = 'API Logs';
@@ -25,11 +27,11 @@ class ApiRequestLogResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('created_at')
-                    ->label('Time')
+                    ->label(__('Time'))
                     ->dateTime('d.m.Y H:i:s')
                     ->sortable(),
                 TextColumn::make('method')
-                    ->label('Method')
+                    ->label(__('Method'))
                     ->badge()
                     ->color(fn (string $state): string => match($state) {
                         'GET' => 'success',
@@ -37,14 +39,14 @@ class ApiRequestLogResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('endpoint')
-                    ->label('Endpoint')
+                    ->label(__('Endpoint'))
                     ->searchable()
                     ->copyable(),
                 TextColumn::make('query_string')
-                    ->label('Query')
+                    ->label(__('Query'))
                     ->limit(40),
                 TextColumn::make('client_type')
-                    ->label('Client')
+                    ->label(__('Client'))
                     ->badge()
                     ->color(fn (?string $state): string => match($state) {
                         'discord_bot'  => 'primary',
@@ -55,7 +57,7 @@ class ApiRequestLogResource extends Resource
                         default        => 'gray',
                     }),
                 TextColumn::make('status_code')
-                    ->label('Status')
+                    ->label(__('Status'))
                     ->badge()
                     ->color(fn (int $state): string => match(true) {
                         $state >= 200 && $state < 300 => 'success',
@@ -63,20 +65,20 @@ class ApiRequestLogResource extends Resource
                         default => 'warning',
                     }),
                 TextColumn::make('response_ms')
-                    ->label('ms')
+                    ->label(__('ms'))
                     ->suffix(' ms')
                     ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('client_type')
                     ->options([
-                        'discord_bot'  => 'Discord Bot',
-                        'telegram_bot' => 'Telegram Bot',
-                        'curl'         => 'cURL',
-                        'python'       => 'Python',
-                        'browser'      => 'Browser',
-                        'unknown'      => 'Unknown',
-                        'other'        => 'Other',
+                        'discord_bot'  => __('Discord Bot'),
+                        'telegram_bot' => __('Telegram Bot'),
+                        'curl'         => __('cURL'),
+                        'python'       => __('Python'),
+                        'browser'      => __('Browser'),
+                        'unknown'      => __('Unknown'),
+                        'other'        => __('Other'),
                     ]),
             ])
             ->defaultSort('created_at', 'desc')

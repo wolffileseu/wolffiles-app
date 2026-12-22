@@ -16,21 +16,26 @@ use Filament\Forms;
 
 class PendingUploadsWidget extends BaseWidget
 {
-    protected static ?string $heading = 'Pending Uploads';
-    protected static ?int $sort = 2;
-    protected int|string|array $columnSpan = 'full';
+    protected static ?int $sort = 6;
+    protected int|string|array $columnSpan = ['default' => 'full', 'xl' => 2];
+
+    public static function canView(): bool
+    {
+        return \App\Models\File::where('status', 'pending')->exists();
+    }
 
     public function table(Table $table): Table
     {
         return $table
+            ->heading(__('Pending Uploads'))
             ->query(File::query()->where('status', 'pending')->latest())
             ->columns([
                 TextColumn::make('title')->limit(40),
                 TextColumn::make('category.name'),
-                TextColumn::make('user.name')->label('Uploader'),
-                TextColumn::make('file_size_formatted')->label('Size'),
+                TextColumn::make('user.name')->label(__('Uploader')),
+                TextColumn::make('file_size_formatted')->label(__('Size')),
                 TextColumn::make('game')->badge(),
-                IconColumn::make('virus_clean')->boolean()->label('Scan'),
+                IconColumn::make('virus_clean')->boolean()->label(__('Scan')),
                 TextColumn::make('created_at')->since(),
             ])
             ->recordActions([
@@ -40,7 +45,7 @@ class PendingUploadsWidget extends BaseWidget
                     ->requiresConfirmation()
                     ->action(function (File $record) {
                         app(FileUploadService::class)->approve($record, auth()->id());
-                        Notification::make()->title('Approved!')->success()->send();
+                        Notification::make()->title(__('Approved!'))->success()->send();
                     }),
                 Action::make('reject')
                     ->icon('heroicon-o-x-mark')
@@ -48,7 +53,7 @@ class PendingUploadsWidget extends BaseWidget
                     ->schema([Textarea::make('reason')->required()])
                     ->action(function (File $record, array $data) {
                         app(FileUploadService::class)->reject($record, auth()->id(), $data['reason']);
-                        Notification::make()->title('Rejected.')->warning()->send();
+                        Notification::make()->title(__('Rejected.'))->warning()->send();
                     }),
                 Action::make('view')
                     ->icon('heroicon-o-eye')

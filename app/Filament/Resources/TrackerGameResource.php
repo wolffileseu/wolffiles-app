@@ -25,6 +25,8 @@ use Filament\Tables\Table;
 
 class TrackerGameResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = TrackerGame::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-puzzle-piece';
     protected static string | \UnitEnum | null $navigationGroup = 'Tracker';
@@ -47,12 +49,12 @@ class TrackerGameResource extends Resource
             TextInput::make('sort_order')->numeric()->default(0),
             Toggle::make('is_active')->default(true),
 
-            Section::make('Master Servers')
+            Section::make(__('Master Servers'))
                 ->schema([
                     Repeater::make('masterServers')
                         ->relationship()
                         ->schema([
-                            TextInput::make('address')->required()->placeholder('master.etlegacy.com'),
+                            TextInput::make('address')->required()->placeholder(__('master.etlegacy.com')),
                             TextInput::make('port')->numeric()->required()->default(27950),
                             Toggle::make('is_active')->default(true),
                             Textarea::make('notes')->rows(2),
@@ -67,11 +69,11 @@ class TrackerGameResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('short_name')->label('Game')->sortable(),
+                TextColumn::make('short_name')->label(__('Game'))->sortable(),
                 ColorColumn::make('color'),
-                TextColumn::make('protocol_version')->label('Protocol')->sortable(),
-                TextColumn::make('masterServers_count')->counts('masterServers')->label('Masters'),
-                TextColumn::make('servers_count')->counts('servers')->label('Servers'),
+                TextColumn::make('protocol_version')->label(__('Protocol'))->sortable(),
+                TextColumn::make('masterServers_count')->counts('masterServers')->label(__('Masters')),
+                TextColumn::make('servers_count')->counts('servers')->label(__('Servers')),
                 IconColumn::make('is_active')->boolean(),
                 TextColumn::make('sort_order')->sortable(),
             ])

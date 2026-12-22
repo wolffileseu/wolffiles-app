@@ -34,6 +34,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class TrackerPlayerResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = TrackerPlayer::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-user';
     protected static string | \UnitEnum | null $navigationGroup = 'Tracker';
@@ -60,7 +62,7 @@ class TrackerPlayerResource extends Resource
                     ->defaultImageUrl(fn () => null),
 
                 TextColumn::make('name_html')
-                    ->label('Name')
+                    ->label(__('Name'))
                     ->formatStateUsing(fn ($state, $record) => $state ?: e($record->name_clean ?: 'Unknown'))
                     ->html()
                     ->searchable(['name_clean', 'name'])
@@ -68,7 +70,7 @@ class TrackerPlayerResource extends Resource
                     ->wrap(),
 
                 TextColumn::make('real_guid_hash')
-                    ->label('Real GUID')
+                    ->label(__('Real GUID'))
                     ->formatStateUsing(fn ($state) => $state ? substr($state, 0, 16) . '…' : '—')
                     ->copyableState(fn ($record) => $record->real_guid_hash)
                     ->copyable()
@@ -79,7 +81,7 @@ class TrackerPlayerResource extends Resource
                     ->toggleable(),
 
                 TextColumn::make('guid_hash')
-                    ->label('Poller hash')
+                    ->label(__('Poller hash'))
                     ->formatStateUsing(fn ($state) => $state ? substr($state, 0, 12) . '…' : '—')
                     ->copyableState(fn ($record) => $record->guid_hash)
                     ->copyable()
@@ -88,17 +90,17 @@ class TrackerPlayerResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('country_code')
-                    ->label('Country')->badge()->placeholder('—')->toggleable(),
+                    ->label(__('Country'))->badge()->placeholder('—')->toggleable(),
 
                 TextColumn::make('elo_rating')
-                    ->label('ELO')->numeric(0)->sortable()
+                    ->label(__('ELO'))->numeric(0)->sortable()
                     ->color('warning')->alignEnd(),
 
                 TextColumn::make('total_sessions')
-                    ->label('Sess')->numeric()->sortable()->alignEnd()->toggleable(),
+                    ->label(__('Sess'))->numeric()->sortable()->alignEnd()->toggleable(),
 
                 IconColumn::make('has_enhanced_data')
-                    ->label('Enh')->boolean()->toggleable(),
+                    ->label(__('Enh'))->boolean()->toggleable(),
 
                 TextColumn::make('status')
                     ->badge()
@@ -108,21 +110,21 @@ class TrackerPlayerResource extends Resource
                     ->toggleable(),
 
                 IconColumn::make('is_bot')
-                    ->label('Bot')->boolean()
+                    ->label(__('Bot'))->boolean()
                     ->trueIcon('heroicon-o-cpu-chip')->falseIcon('heroicon-o-user')
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('last_seen_at')
-                    ->label('Last seen')->since()->sortable()->alignEnd(),
+                    ->label(__('Last seen'))->since()->sortable()->alignEnd(),
             ])
             ->filters([
-                TernaryFilter::make('has_enhanced_data')->label('Enhanced data'),
-                TernaryFilter::make('is_bot')->label('Bot'),
+                TernaryFilter::make('has_enhanced_data')->label(__('Enhanced data')),
+                TernaryFilter::make('is_bot')->label(__('Bot')),
                 Filter::make('has_real_guid')
-                    ->label('Has real GUID')
+                    ->label(__('Has real GUID'))
                     ->query(fn (Builder $q) => $q->whereNotNull('real_guid_hash')),
                 SelectFilter::make('status')->options([
-                    'active' => 'Active', 'banned' => 'Banned', 'inactive' => 'Inactive',
+                    'active' => __('Active'), 'banned' => __('Banned'), 'inactive' => __('Inactive'),
                 ]),
             ])
             ->recordActions([
@@ -134,57 +136,57 @@ class TrackerPlayerResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Identity')->schema([
+            Section::make(__('Identity'))->schema([
                 TextEntry::make('name_html')
-                    ->label('Name')->html()
+                    ->label(__('Name'))->html()
                     ->formatStateUsing(fn ($state, $record) => $state ?: e($record->name_clean ?: 'Unknown')),
-                TextEntry::make('name_clean')->label('Clean name')->copyable(),
-                TextEntry::make('id')->label('Internal ID')->copyable(),
+                TextEntry::make('name_clean')->label(__('Clean name'))->copyable(),
+                TextEntry::make('id')->label(__('Internal ID'))->copyable(),
 
                 TextEntry::make('real_guid_hash')
-                    ->label('Real GUID (Enhanced)')
-                    ->placeholder('— none (getstatus-only) —')
+                    ->label(__('Real GUID (Enhanced)'))
+                    ->placeholder(__('— none (getstatus-only) —'))
                     ->copyable()->fontFamily('mono')
                     ->color(fn ($state) => $state ? 'success' : 'gray')
-                    ->helperText('Stable cross-server identity from sv_tracker2. Anchors bans & merges.'),
+                    ->helperText(__('Stable cross-server identity from sv_tracker2. Anchors bans & merges.')),
 
                 TextEntry::make('guid_hash')
-                    ->label('Poller hash')
+                    ->label(__('Poller hash'))
                     ->placeholder('—')
                     ->copyable()->fontFamily('mono')->color('gray')
-                    ->helperText('Derived from getstatus side. Not stable across name changes.'),
+                    ->helperText(__('Derived from getstatus side. Not stable across name changes.')),
             ])->columns(2),
 
-            Section::make('Account & Clan')->schema([
+            Section::make(__('Account & Clan'))->schema([
                 TextEntry::make('display_name')->placeholder('—'),
-                IconEntry::make('is_verified')->label('Verified')->boolean(),
-                TextEntry::make('user.name')->label('Claimed by')->placeholder('— unclaimed —'),
+                IconEntry::make('is_verified')->label(__('Verified'))->boolean(),
+                TextEntry::make('user.name')->label(__('Claimed by'))->placeholder(__('— unclaimed —')),
                 TextEntry::make('country')->placeholder('—'),
                 TextEntry::make('active_clan.tag')
-                    ->label('Active clan')
+                    ->label(__('Active clan'))
                     ->formatStateUsing(fn ($state, $record) => $record->active_clan?->name
                         ? $record->active_clan->tag . ' — ' . $record->active_clan->name
                         : ($record->active_clan?->tag ?? '—'))
                     ->placeholder('—'),
             ])->columns(2),
 
-            Section::make('Stats')->schema([
-                TextEntry::make('elo_rating')->label('ELO')->numeric(2)->color('warning'),
-                TextEntry::make('elo_peak')->label('ELO peak')->numeric(2),
-                TextEntry::make('total_sessions')->label('Sessions')->numeric(),
-                TextEntry::make('play_time_formatted')->label('Playtime'),
-                TextEntry::make('total_xp')->label('XP (score)')->numeric(),
-                TextEntry::make('xp_per_hour')->label('XP / h')->numeric(),
+            Section::make(__('Stats'))->schema([
+                TextEntry::make('elo_rating')->label(__('ELO'))->numeric(2)->color('warning'),
+                TextEntry::make('elo_peak')->label(__('ELO peak'))->numeric(2),
+                TextEntry::make('total_sessions')->label(__('Sessions'))->numeric(),
+                TextEntry::make('play_time_formatted')->label(__('Playtime')),
+                TextEntry::make('total_xp')->label(__('XP (score)'))->numeric(),
+                TextEntry::make('xp_per_hour')->label(__('XP / h'))->numeric(),
                 TextEntry::make('first_seen_at')->dateTime()->placeholder('—'),
                 TextEntry::make('last_seen_at')->since()->placeholder('—'),
             ])->columns(4),
 
-            Section::make('Enhanced Tracker')->schema([
-                IconEntry::make('has_enhanced_data')->label('Has enhanced data')->boolean(),
-                TextEntry::make('enhanced_total_kills')->label('Kills')->numeric()->placeholder('—'),
-                TextEntry::make('enhanced_total_deaths')->label('Deaths')->numeric()->placeholder('—'),
-                TextEntry::make('enhanced_total_headshots')->label('Headshots')->numeric()->placeholder('—'),
-                TextEntry::make('enhanced_match_count')->label('Matches')->numeric()->placeholder('—'),
+            Section::make(__('Enhanced Tracker'))->schema([
+                IconEntry::make('has_enhanced_data')->label(__('Has enhanced data'))->boolean(),
+                TextEntry::make('enhanced_total_kills')->label(__('Kills'))->numeric()->placeholder('—'),
+                TextEntry::make('enhanced_total_deaths')->label(__('Deaths'))->numeric()->placeholder('—'),
+                TextEntry::make('enhanced_total_headshots')->label(__('Headshots'))->numeric()->placeholder('—'),
+                TextEntry::make('enhanced_match_count')->label(__('Matches'))->numeric()->placeholder('—'),
             ])->columns(5)
               ->visible(fn ($record) => (bool) $record->has_enhanced_data),
         ]);

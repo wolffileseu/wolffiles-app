@@ -24,6 +24,8 @@ use Filament\Tables\Table;
 
 class PollResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = Poll::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-chart-bar';
     protected static string | \UnitEnum | null $navigationGroup = 'Content';
@@ -57,8 +59,8 @@ class PollResource extends Resource
             ->columns([
                 TextColumn::make('id')->sortable(),
                 TextColumn::make('question')->limit(50)->searchable(),
-                TextColumn::make('options_count')->counts('options')->label('Options'),
-                TextColumn::make('votes_count')->counts('votes')->label('Votes'),
+                TextColumn::make('options_count')->counts('options')->label(__('Options')),
+                TextColumn::make('votes_count')->counts('votes')->label(__('Votes')),
                 IconColumn::make('is_active')->boolean(),
                 TextColumn::make('ends_at')->dateTime('d.m.Y H:i'),
                 TextColumn::make('created_at')->dateTime('d.m.Y')->sortable(),

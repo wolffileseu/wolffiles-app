@@ -35,6 +35,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class TestserverResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = Testserver::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-beaker';
     protected static string | \UnitEnum | null $navigationGroup = 'Server Hosting';
@@ -44,7 +46,7 @@ class TestserverResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Identifikation')
+            Section::make(__('Identifikation'))
                 ->columns(3)
                 ->schema([
                     TextInput::make('name')
@@ -61,30 +63,30 @@ class TestserverResource extends Resource
                         ->unique(ignoreRecord: true),
                 ]),
 
-            Section::make('Pterodactyl Anbindung')
+            Section::make(__('Pterodactyl Anbindung'))
                 ->columns(3)
                 ->schema([
                     TextInput::make('pterodactyl_uuid')
-                        ->label('Pterodactyl UUID')
+                        ->label(__('Pterodactyl UUID'))
                         ->required()
                         ->maxLength(36)
-                        ->helperText('UUID aus Pterodactyl Panel'),
+                        ->helperText(__('UUID aus Pterodactyl Panel')),
                     TextInput::make('pterodactyl_server_id')
-                        ->label('Pterodactyl Server ID')
+                        ->label(__('Pterodactyl Server ID'))
                         ->numeric()
-                        ->helperText('Die kurze Server-ID (z.B. 23)'),
+                        ->helperText(__('Die kurze Server-ID (z.B. 23)')),
                     Select::make('pterodactyl_egg_id')
-                        ->label('Egg')
+                        ->label(__('Egg'))
                         ->options([
-                            17 => 'ET: Legacy (Wolffiles)',
-                            18 => 'ET 2.60b Classic',
-                            19 => 'RtCW Multiplayer',
+                            17 => __('ET: Legacy (Wolffiles)'),
+                            18 => __('ET 2.60b Classic'),
+                            19 => __('RtCW Multiplayer'),
                         ])
                         ->default(17)
                         ->required(),
                 ]),
 
-            Section::make('Connect-Info (für User sichtbar)')
+            Section::make(__('Connect-Info (für User sichtbar)'))
                 ->columns(2)
                 ->schema([
                     TextInput::make('connect_ip')
@@ -98,7 +100,7 @@ class TestserverResource extends Resource
                         ->maxValue(65535),
                 ]),
 
-            Section::make('Defaults (Idle-State)')
+            Section::make(__('Defaults (Idle-State)'))
                 ->columns(3)
                 ->schema([
                     TextInput::make('default_mod')
@@ -115,22 +117,22 @@ class TestserverResource extends Resource
                         ->maxLength(64),
                 ]),
 
-            Section::make('Erlaubte Mods')
-                ->description('Welche Mods darf der User auf diesem Server starten? Leer lassen = alle aktivierten Mods.')
+            Section::make(__('Erlaubte Mods'))
+                ->description(__('Welche Mods darf der User auf diesem Server starten? Leer lassen = alle aktivierten Mods.'))
                 ->schema([
                     CheckboxList::make('allowed_mod_slugs')
-                        ->label('Mods')
+                        ->label(__('Mods'))
                         ->options(fn () => TestserverMod::enabled()
                             ->orderBy('sort_order')
                             ->pluck('display_name', 'slug')
                             ->toArray())
                         ->columns(3)
-                        ->helperText('Hinweis: Nur Mods die auch zum gewählten Egg passen werden im Public-Dropdown angezeigt.'),
+                        ->helperText(__('Hinweis: Nur Mods die auch zum gewählten Egg passen werden im Public-Dropdown angezeigt.')),
                 ])
                 ->collapsible()
                 ->collapsed(),
 
-            Section::make('Limits & Sichtbarkeit')
+            Section::make(__('Limits & Sichtbarkeit'))
                 ->columns(2)
                 ->schema([
                     TextInput::make('max_session_minutes')
@@ -147,25 +149,25 @@ class TestserverResource extends Resource
                         ->maxValue(64)
                         ->default(16),
                     Toggle::make('enabled')
-                        ->label('Aktiv (im Pool nutzbar)')
+                        ->label(__('Aktiv (im Pool nutzbar)'))
                         ->default(true),
                     Toggle::make('public_visible')
-                        ->label('Public sichtbar')
+                        ->label(__('Public sichtbar'))
                         ->default(true)
-                        ->helperText('Wenn aus: nur Admins sehen ihn'),
+                        ->helperText(__('Wenn aus: nur Admins sehen ihn')),
                 ]),
 
-            Section::make('Live-Status (read-only)')
+            Section::make(__('Live-Status (read-only)'))
                 ->columns(2)
                 ->schema([
                     Select::make('status')
                         ->options([
-                            'idle'        => '🟢 Idle',
-                            'reserving'   => '🟡 Reserving',
-                            'active'      => '🔴 Active',
-                            'cleanup'     => '🟠 Cleanup',
-                            'offline'     => '⚫ Offline',
-                            'maintenance' => '🔧 Maintenance',
+                            'idle'        => __('🟢 Idle'),
+                            'reserving'   => __('🟡 Reserving'),
+                            'active'      => __('🔴 Active'),
+                            'cleanup'     => __('🟠 Cleanup'),
+                            'offline'     => __('⚫ Offline'),
+                            'maintenance' => __('🔧 Maintenance'),
                         ])
                         ->required(),
                     DateTimePicker::make('last_session_at')
@@ -199,46 +201,46 @@ class TestserverResource extends Resource
                     ])
                     ->formatStateUsing(fn (string $state, Testserver $record) => $record->status_badge . ' ' . ucfirst($state)),
                 TextColumn::make('connect_string')
-                    ->label('Connect')
+                    ->label(__('Connect'))
                     ->copyable()
                     ->copyMessage('Connect-String kopiert')
                     ->fontFamily('mono')
                     ->size('sm'),
                 TextColumn::make('default_mod')
-                    ->label('Mod')
+                    ->label(__('Mod'))
                     ->badge()
                     ->color('info'),
                 TextColumn::make('total_sessions')
-                    ->label('Sessions')
+                    ->label(__('Sessions'))
                     ->sortable()
                     ->numeric()
                     ->alignEnd(),
                 TextColumn::make('last_session_at')
-                    ->label('Letzte Session')
+                    ->label(__('Letzte Session'))
                     ->since()
-                    ->placeholder('nie'),
+                    ->placeholder(__('nie')),
                 IconColumn::make('enabled')
                     ->boolean()
-                    ->label('Aktiv'),
+                    ->label(__('Aktiv')),
                 IconColumn::make('public_visible')
                     ->boolean()
-                    ->label('Public'),
+                    ->label(__('Public')),
             ])
             ->defaultSort('slot_number')
             ->filters([
                 SelectFilter::make('status')
                     ->options([
-                        'idle' => 'Idle',
-                        'active' => 'Active',
-                        'offline' => 'Offline',
-                        'maintenance' => 'Maintenance',
+                        'idle' => __('Idle'),
+                        'active' => __('Active'),
+                        'offline' => __('Offline'),
+                        'maintenance' => __('Maintenance'),
                     ]),
                 TernaryFilter::make('enabled'),
             ])
             ->recordActions([
                 // CONNECTION TEST
                 Action::make('testConnection')
-                    ->label('Test')
+                    ->label(__('Test'))
                     ->icon('heroicon-o-signal')
                     ->color('info')
                     ->action(function (Testserver $record) {
@@ -247,8 +249,8 @@ class TestserverResource extends Resource
 
                         if (!$res) {
                             Notification::make()
-                                ->title('Pterodactyl Connection Failed')
-                                ->body('Kein Resources-Response. UUID falsch oder API-Key Problem?')
+                                ->title(__('Pterodactyl Connection Failed'))
+                                ->body(__('Kein Resources-Response. UUID falsch oder API-Key Problem?'))
                                 ->danger()
                                 ->send();
                             return;
@@ -267,12 +269,12 @@ class TestserverResource extends Resource
 
                 // FORCE STOP
                 Action::make('forceStop')
-                    ->label('Force Stop')
+                    ->label(__('Force Stop'))
                     ->icon('heroicon-o-stop-circle')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->modalHeading('Aktive Session beenden?')
-                    ->modalDescription('Beendet die laufende Session sofort und setzt den Server auf Idle.')
+                    ->modalHeading(__('Aktive Session beenden?'))
+                    ->modalDescription(__('Beendet die laufende Session sofort und setzt den Server auf Idle.'))
                     ->visible(fn (Testserver $record) => in_array($record->status, ['reserving', 'active', 'cleanup']))
                     ->action(function (Testserver $record) {
                         $active = $record->sessions()
@@ -283,7 +285,7 @@ class TestserverResource extends Resource
                         if ($active) {
                             ExpireTestSessionJob::dispatch($active->id, 'forced');
                             Notification::make()
-                                ->title('Force-Stop dispatched')
+                                ->title(__('Force-Stop dispatched'))
                                 ->body("Session #{$active->id} wird beendet (mode: forced)")
                                 ->success()
                                 ->send();
@@ -291,7 +293,7 @@ class TestserverResource extends Resource
                             // Kein active session - Server direkt auf idle setzen
                             $record->update(['status' => 'idle']);
                             Notification::make()
-                                ->title('Server auf Idle gesetzt')
+                                ->title(__('Server auf Idle gesetzt'))
                                 ->success()
                                 ->send();
                         }
@@ -299,15 +301,15 @@ class TestserverResource extends Resource
 
                 // RESET STATUS (Notfall: stuck in 'reserving' o.ä.)
                 Action::make('resetStatus')
-                    ->label('Reset')
+                    ->label(__('Reset'))
                     ->icon('heroicon-o-arrow-path')
                     ->color('warning')
                     ->requiresConfirmation()
-                    ->modalHeading('Server-Status zurücksetzen?')
-                    ->modalDescription('Setzt den Server hart auf "idle". Nutze das nur wenn ein Status hängt.')
+                    ->modalHeading(__('Server-Status zurücksetzen?'))
+                    ->modalDescription(__('Setzt den Server hart auf "idle". Nutze das nur wenn ein Status hängt.'))
                     ->action(function (Testserver $record) {
                         $record->update(['status' => 'idle', 'last_error' => 'Manuell reset durch Admin']);
-                        Notification::make()->title('Status reset auf idle')->success()->send();
+                        Notification::make()->title(__('Status reset auf idle'))->success()->send();
                     }),
 
                 EditAction::make(),

@@ -130,7 +130,7 @@ class DonationController extends Controller
                 "Source: {$donation->source}\n" .
                 "Message: " . ($donation->message ?: "None") . "\n" .
                 "Transaction: {$donation->transaction_id}\n\n" .
-                "View in admin: " . url("/admin/donations"),
+                "View in admin: " . \App\Support\AdminUrl::to("donations"),
                 function ($msg) use ($email, $donation) {
                     $msg->to($email)
                         ->subject("💰 New Donation: €{$donation->amount} from {$donation->display_name}");

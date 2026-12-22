@@ -33,33 +33,33 @@ class ApiStatsWidget extends BaseWidget
             ->first();
 
         return [
-            Stat::make('API Calls Today', number_format($today))
-                ->description('Requests today')
+            Stat::make(__('API Calls Today'), number_format($today))
+                ->description(__('Requests today'))
                 ->descriptionIcon('heroicon-m-arrow-trending-up')
                 ->color('success'),
 
-            Stat::make('This Week', number_format($week))
-                ->description('Last 7 days')
+            Stat::make(__('This Week'), number_format($week))
+                ->description(__('Last 7 days'))
                 ->descriptionIcon('heroicon-m-calendar-days')
                 ->color('info'),
 
-            Stat::make('This Month', number_format($month))
-                ->description('Last 30 days')
+            Stat::make(__('This Month'), number_format($month))
+                ->description(__('Last 30 days'))
                 ->descriptionIcon('heroicon-m-chart-bar')
                 ->color('warning'),
 
-            Stat::make('Avg Response', $avgMs . ' ms')
-                ->description('Last 24h average')
+            Stat::make(__('Avg Response'), $avgMs . ' ms')
+                ->description(__('Last 24h average'))
                 ->descriptionIcon('heroicon-m-bolt')
                 ->color($avgMs < 100 ? 'success' : ($avgMs < 300 ? 'warning' : 'danger')),
 
-            Stat::make('Top Endpoint', $topEndpoint ? str_replace('api/v1/', '', $topEndpoint->endpoint) : '—')
-                ->description($topEndpoint ? number_format($topEndpoint->total) . ' calls this week' : 'No data')
+            Stat::make(__('Top Endpoint'), $topEndpoint ? str_replace('api/v1/', '', $topEndpoint->endpoint) : '—')
+                ->description($topEndpoint ? number_format($topEndpoint->total) . ' calls this week' : __('No data'))
                 ->descriptionIcon('heroicon-m-star')
                 ->color('primary'),
 
-            Stat::make('Top Client', $topClient ? $topClient->client_type : '—')
-                ->description($topClient ? number_format($topClient->total) . ' calls this week' : 'No data')
+            Stat::make(__('Top Client'), $topClient ? $topClient->client_type : '—')
+                ->description($topClient ? number_format($topClient->total) . ' calls this week' : __('No data'))
                 ->descriptionIcon('heroicon-m-device-phone-mobile')
                 ->color('gray'),
         ];

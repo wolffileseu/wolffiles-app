@@ -12,6 +12,8 @@ use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 
 class TelegramSettings extends Page
 {
+    use \App\Filament\Concerns\TranslatesPageLabels;
+
     use HasPageShield;
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-bell-alert';
@@ -64,7 +66,7 @@ class TelegramSettings extends Page
         Artisan::call('config:clear');
 
         Notification::make()
-            ->title('Telegram settings saved!')
+            ->title(__('Telegram settings saved!'))
             ->success()
             ->send();
     }
@@ -83,13 +85,13 @@ class TelegramSettings extends Page
 
         if ($result['success']) {
             Notification::make()
-                ->title('✅ Test message sent!')
-                ->body('Check your Telegram!')
+                ->title(__('✅ Test message sent!'))
+                ->body(__('Check your Telegram!'))
                 ->success()
                 ->send();
         } else {
             Notification::make()
-                ->title('❌ Test failed')
+                ->title(__('❌ Test failed'))
                 ->body($result['message'])
                 ->danger()
                 ->send();

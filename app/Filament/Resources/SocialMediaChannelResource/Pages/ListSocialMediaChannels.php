@@ -22,12 +22,12 @@ class ListSocialMediaChannels extends ListRecords
 
             // Quick broadcast test action
             Action::make('broadcast_test')
-                ->label('Test Broadcast')
+                ->label(__('Test Broadcast'))
                 ->icon('heroicon-o-signal')
                 ->color('warning')
                 ->requiresConfirmation()
-                ->modalHeading('Test Broadcast to All Active Channels')
-                ->modalDescription('This will send a test notification to ALL active channels. Are you sure?')
+                ->modalHeading(__('Test Broadcast to All Active Channels'))
+                ->modalDescription(__('This will send a test notification to ALL active channels. Are you sure?'))
                 ->action(function () {
                     $service = app(SocialMediaService::class);
                     $channels = SocialMediaChannel::active()->get();
@@ -44,7 +44,7 @@ class ListSocialMediaChannels extends ListRecords
                     }
 
                     Notification::make()
-                        ->title('Broadcast Test Complete')
+                        ->title(__('Broadcast Test Complete'))
                         ->body("✅ {$successCount} successful, ❌ {$failCount} failed")
                         ->color($failCount > 0 ? 'warning' : 'success')
                         ->send();

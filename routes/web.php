@@ -95,6 +95,15 @@ Route::middleware(['auth'])->prefix('admin/wiki-media')->name('admin.wiki-media.
     Route::delete('/{media}', [WikiMediaController::class, 'destroy'])->name('destroy');
 });
 
+// Admin auf eigener Subdomain (ADMIN_DOMAIN): alte Links /admin/... dorthin umleiten
+if (\App\Support\AdminUrl::domain()) {
+    Route::get('/admin/{path?}', function (\Illuminate\Http\Request $request, ?string $path = null) {
+        $qs = $request->getQueryString();
+
+        return redirect()->away(\App\Support\AdminUrl::to($path ?? '') . ($qs ? '?' . $qs : ''), 301);
+    })->where('path', '^(?!wiki-media(/|$)).*')->name('admin.legacy-redirect');
+}
+
 
 // Wiki (auth required)
 Route::middleware('auth')->group(function () {

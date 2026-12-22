@@ -10,6 +10,8 @@ use Filament\Tables\Table;
 
 class AttachmentsRelationManager extends RelationManager
 {
+    use \App\Filament\Concerns\TranslatesRelationManagerTitle;
+
     protected static string $relationship = 'attachments';
     protected static ?string $recordTitleAttribute = 'original_filename';
 

@@ -14,6 +14,8 @@ use Livewire\WithFileUploads;
 
 class TranslationManager extends Page
 {
+    use \App\Filament\Concerns\TranslatesPageLabels;
+
     use HasPageShield;
 
     use WithFileUploads;
@@ -126,7 +128,7 @@ class TranslationManager extends Page
 return " . $this->arrayExport($translations) . ";
 ";
         file_put_contents($filePath, $content);
-        Notification::make()->title("English saved!")->success()->send();
+        Notification::make()->title(__("English saved!"))->success()->send();
     }
 
     public function saveTranslation(string $key, string $value): void
@@ -140,20 +142,20 @@ return " . $this->arrayExport($translations) . ";
         $content = "<?php\n\nreturn " . $this->arrayExport($translations) . ";\n";
         file_put_contents($filePath, $content);
 
-        Notification::make()->title('Saved!')->success()->send();
+        Notification::make()->title(__('Saved!'))->success()->send();
     }
 
     public function addLanguage(): void
     {
         $lang = strtolower(trim($this->newLangCode));
         if (!$lang || !preg_match('/^[a-z]{2,3}$/', $lang)) {
-            Notification::make()->title('Invalid language code')->danger()->send();
+            Notification::make()->title(__('Invalid language code'))->danger()->send();
             return;
         }
 
         $langDir = lang_path($lang);
         if (is_dir($langDir)) {
-            Notification::make()->title('Language already exists')->warning()->send();
+            Notification::make()->title(__('Language already exists'))->warning()->send();
             return;
         }
 
@@ -198,13 +200,13 @@ return " . $this->arrayExport($translations) . ";
             }
         }
 
-        Notification::make()->title('All languages synced!')->success()->send();
+        Notification::make()->title(__('All languages synced!'))->success()->send();
     }
 
     public function deleteLanguage(string $lang): void
     {
         if ($lang === 'en' || $lang === 'de') {
-            Notification::make()->title('Cannot delete base languages')->danger()->send();
+            Notification::make()->title(__('Cannot delete base languages'))->danger()->send();
             return;
         }
 
@@ -310,7 +312,7 @@ return " . $this->arrayExport($translations) . ";
     public function importCsv(): void
     {
         if (!$this->importFile) {
-            Notification::make()->title("No file selected")->danger()->send();
+            Notification::make()->title(__("No file selected"))->danger()->send();
             return;
         }
 
@@ -318,7 +320,7 @@ return " . $this->arrayExport($translations) . ";
         $handle = fopen($path, "r");
 
         if (!$handle) {
-            Notification::make()->title("Cannot read file")->danger()->send();
+            Notification::make()->title(__("Cannot read file"))->danger()->send();
             return;
         }
 
@@ -332,7 +334,7 @@ return " . $this->arrayExport($translations) . ";
         $header = fgetcsv($handle);
         if (!$header || count($header) < 3) {
             fclose($handle);
-            Notification::make()->title("Invalid CSV format. Need: Key, English, Translation, Status")->danger()->send();
+            Notification::make()->title(__("Invalid CSV format. Need: Key, English, Translation, Status"))->danger()->send();
             return;
         }
 
@@ -386,7 +388,7 @@ return " . $this->arrayExport($translations) . ";
         $this->importFile = null;
 
         Notification::make()
-            ->title("Import erfolgreich!")
+            ->title(__("Import erfolgreich!"))
             ->body("{$imported} Übersetzungen importiert, {$skipped} übersprungen")
             ->success()
             ->send();
@@ -398,7 +400,7 @@ return " . $this->arrayExport($translations) . ";
     public function importJson(): void
     {
         if (!$this->importJsonFile) {
-            Notification::make()->title("No file selected")->danger()->send();
+            Notification::make()->title(__("No file selected"))->danger()->send();
             return;
         }
 
@@ -406,7 +408,7 @@ return " . $this->arrayExport($translations) . ";
             $path = $this->importJsonFile->getRealPath();
             
             if (!$path || !file_exists($path)) {
-                Notification::make()->title("File upload failed - try again")->danger()->send();
+                Notification::make()->title(__("File upload failed - try again"))->danger()->send();
                 $this->importJsonFile = null;
                 return;
             }
@@ -419,7 +421,7 @@ return " . $this->arrayExport($translations) . ";
 
             if (!$data || !is_array($data)) {
                 Notification::make()
-                    ->title("Invalid JSON")
+                    ->title(__("Invalid JSON"))
                     ->body("JSON decode error: " . json_last_error_msg())
                     ->danger()->send();
                 $this->importJsonFile = null;
@@ -442,7 +444,7 @@ return " . $this->arrayExport($translations) . ";
             if (!$lang || !is_dir(lang_path($lang))) {
                 Notification::make()
                     ->title("Language '{$lang}' not recognized")
-                    ->body("Make sure the language exists or select it first")
+                    ->body(__("Make sure the language exists or select it first"))
                     ->danger()->send();
                 $this->importJsonFile = null;
                 return;
@@ -493,7 +495,7 @@ return " . $this->arrayExport($translations) . ";
             $this->loadTranslations();
 
             Notification::make()
-                ->title("JSON Import erfolgreich!")
+                ->title(__("JSON Import erfolgreich!"))
                 ->body("{$totalImported} importiert, {$totalSkipped} übersprungen. Files: " . implode(", ", $filesUpdated))
                 ->success()
                 ->send();
@@ -501,7 +503,7 @@ return " . $this->arrayExport($translations) . ";
         } catch (Exception $e) {
             Log::error("JSON Import Error: " . $e->getMessage());
             Notification::make()
-                ->title("Import Error")
+                ->title(__("Import Error"))
                 ->body($e->getMessage())
                 ->danger()->send();
             $this->importJsonFile = null;
@@ -518,7 +520,7 @@ return " . $this->arrayExport($translations) . ";
     {
         $enValue = $this->getBaseKeys()[$key] ?? '';
         if (!$enValue) {
-            Notification::make()->title('Key not found')->danger()->send();
+            Notification::make()->title(__('Key not found'))->danger()->send();
             return;
         }
 
@@ -561,7 +563,7 @@ return " . $this->arrayExport($translations) . ";
             if ($translation) {
                 $this->saveTranslation($key, $translation);
                 Notification::make()
-                    ->title('✦ AI übersetzt!')
+                    ->title(__('✦ AI übersetzt!'))
                     ->body("{$key}: {$translation}")
                     ->success()->send();
             }
@@ -586,7 +588,7 @@ return " . $this->arrayExport($translations) . ";
         }
 
         if (empty($todo)) {
-            Notification::make()->title('Keine TODO keys!')->warning()->send();
+            Notification::make()->title(__('Keine TODO keys!'))->warning()->send();
             return;
         }
 

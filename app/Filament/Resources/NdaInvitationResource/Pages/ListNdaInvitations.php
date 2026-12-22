@@ -13,7 +13,7 @@ class ListNdaInvitations extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()->label('Neuer Vertrag'),
+            CreateAction::make()->label(__('Neuer Vertrag')),
         ];
     }
 }

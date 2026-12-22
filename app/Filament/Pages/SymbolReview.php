@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
  */
 class SymbolReview extends Page
 {
+    use \App\Filament\Concerns\TranslatesPageLabels;
+
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-eye';
     protected static string | \UnitEnum | null $navigationGroup = 'Files';
     protected static ?string $navigationLabel = 'Symbol-Prüfung';
