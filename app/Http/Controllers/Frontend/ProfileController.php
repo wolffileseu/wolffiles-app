@@ -76,13 +76,19 @@ class ProfileController extends Controller
             'discord_username' => 'nullable|string|max:100',
             'telegram_username' => 'nullable|string|max:100',
             'clan' => 'nullable|string|max:100',
+            'birthday_day' => 'nullable|integer|between:1,31|required_with:birthday_month',
+            'birthday_month' => 'nullable|integer|between:1,12|required_with:birthday_day',
             'favorite_games' => 'nullable|array',
             'locale'  => 'required|string|max:10',
         ]);
         $profileFields = ProfileField::where('is_active', true)->pluck('key');
         $profileData = [];
         foreach ($profileFields as $key) { $profileData[$key] = $request->input('profile_data.'.$key); }
-        auth()->user()->update(array_merge($request->only(['name', 'bio', 'website', 'locale', 'discord_username', 'telegram_username', 'clan']), ['favorite_games' => $request->input('favorite_games', []), 'profile_data' => $profileData]));
+        if ($request->filled('birthday_day') && ! checkdate((int) $request->birthday_month, (int) $request->birthday_day, 2000)) {
+            return back()->withInput()->withErrors(['birthday_day' => __('seasonal.birthday_invalid')]);
+        }
+        auth()->user()->update(array_merge($request->only(['name', 'bio', 'website', 'locale', 'discord_username', 'telegram_username', 'clan']),
+            ['birthday_day' => $request->filled('birthday_day') ? (int) $request->birthday_day : null, 'birthday_month' => $request->filled('birthday_month') ? (int) $request->birthday_month : null], ['favorite_games' => $request->input('favorite_games', []), 'profile_data' => $profileData]));
         ActivityLogger::profileUpdate(auth()->user(), $request->only(['name', 'bio', 'website', 'locale', 'discord_username', 'telegram_username', 'clan', 'favorite_games']));
         return back()->with('success', __('messages.settings_updated'));
     }

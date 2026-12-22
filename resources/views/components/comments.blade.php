@@ -42,7 +42,7 @@
                     <div class="flex items-center space-x-2 mb-1">
                         <a href="{{ route('profile.show', $comment->user ?? 1) }}" class="text-amber-400 text-sm font-medium hover:underline">
                             {{ $comment->user?->name ?? 'Unknown' }}
-                        </a>
+                        </a><x-birthday-cake :user="$comment->user" />
                         <span class="text-gray-500 text-xs">{{ $comment->created_at->diffForHumans() }}</span>
                     </div>
                     <p class="text-gray-300 text-sm">{{ $comment->body }}</p>

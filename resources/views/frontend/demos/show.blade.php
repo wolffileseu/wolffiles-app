@@ -128,7 +128,7 @@
                         <div class="flex space-x-3 mb-4 pb-4 border-b border-gray-700 last:border-0">
                             <div class="flex-1">
                                 <div class="flex items-center space-x-2 mb-1">
-                                    <span class="text-amber-400 font-medium text-sm">{{ $comment->user?->name ?? 'Unknown' }}</span>
+                                    <span class="text-amber-400 font-medium text-sm">{{ $comment->user?->name ?? 'Unknown' }}</span><x-birthday-cake :user="$comment->user" />
                                     <x-dm-button :user="$comment->user" />
                                     <span class="text-gray-500 text-xs">{{ $comment->created_at->diffForHumans() }}</span>
                                 </div>

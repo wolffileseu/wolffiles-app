@@ -173,6 +173,25 @@
                                 <input type="text" name="clan" value="{{ old('clan', auth()->user()->clan) }}" placeholder="z.B. |ETI|Clan" class="ifield" oninput="markDirty()">
                             </div>
                         </div>
+                        <div class="mb-4">
+                            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">🎂 {{ __('seasonal.birthday') }} <span class="normal-case font-normal text-gray-500">({{ __('seasonal.optional') }})</span></label>
+                            <div class="grid grid-cols-2 gap-4 sm:w-1/2">
+                                <select name="birthday_day" class="ifield" onchange="markDirty()">
+                                    <option value="">{{ __('seasonal.day') }}</option>
+                                    @for ($d = 1; $d <= 31; $d++)
+                                        <option value="{{ $d }}" @selected(old('birthday_day', auth()->user()->birthday_day) == $d)>{{ $d }}.</option>
+                                    @endfor
+                                </select>
+                                <select name="birthday_month" class="ifield" onchange="markDirty()">
+                                    <option value="">{{ __('seasonal.month') }}</option>
+                                    @for ($m = 1; $m <= 12; $m++)
+                                        <option value="{{ $m }}" @selected(old('birthday_month', auth()->user()->birthday_month) == $m)>{{ \Illuminate\Support\Carbon::create(2000, $m, 1)->locale(app()->getLocale())->isoFormat('MMMM') }}</option>
+                                    @endfor
+                                </select>
+                            </div>
+                            @error('birthday_day')<p class="text-red-400 text-xs mt-1">{{ $message }}</p>@enderror
+                            <p class="text-gray-500 text-xs mt-1">{{ __('seasonal.birthday_help') }}</p>
+                        </div>
                         @if(isset($profileFields) && $profileFields->count() > 0)
                         <div class="mb-4">
                             <div class="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3 flex items-center gap-2">

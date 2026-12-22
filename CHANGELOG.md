@@ -7,6 +7,14 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.9 – 2026-12-22
+
+### Mitglieder-Geburtstage
+- Freiwilliges Geburtstagsfeld in den Profil-Einstellungen (nur Tag und Monat, kein Jahr).
+- Am Geburtstag: Konfetti, Partyhut auf dem Logo und Gruß „Alles Gute zum Geburtstag, Name! 🎂“ für das Mitglied (6 Sprachen).
+- 🎂 neben dem Namen im Profil, in Kommentaren (Dateien, Lua, Demos, Tutorials, News) und im Forum.
+- 29. Februar wird in Nicht-Schaltjahren am 28. Februar gefeiert. Abschaltbar unter Einstellungen › Saisonale Effekte.
+
 ## 2.1.8 – 2026-12-22
 
 ### Saisonales Logo
