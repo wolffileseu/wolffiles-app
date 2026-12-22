@@ -40,7 +40,7 @@ class User extends Authenticatable implements FilamentUser
         'name', 'email', 'password', 'avatar', 'discord_id',
         'discord_username', 'telegram_username', 'clan', 'favorite_games', 'bio', 'website', 'locale',
         'is_active', 'last_login_at', 'notification_preferences', 'profile_data', 'data_export_ready',
-        'total_uploads', 'is_trusted_uploader',
+        'total_uploads', 'is_trusted_uploader', 'spam_score', 'spam_checked_at', 'spam_details',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -50,6 +50,9 @@ class User extends Authenticatable implements FilamentUser
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'spam_checked_at' => 'datetime',
+            'spam_details' => 'array',
+            'spam_score' => 'float',
             'last_activity_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
