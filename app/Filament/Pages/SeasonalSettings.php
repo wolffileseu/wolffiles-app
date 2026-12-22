@@ -66,10 +66,33 @@ class SeasonalSettings extends Page
                     Toggle::make('season_member_birthday')->label(__('Member birthdays: confetti & greeting for the member, 🎂 next to their name')),
                     Toggle::make('seasonal_logo')->label(__('Decorate the logo (Santa hat, bunny ears, witch hat, party hat)')),
                     Placeholder::make('now')->label(__('Active right now'))
-                        ->content(fn () => ($a = Seasons::active()) ? __(Seasons::SEASONS[$a['key']][1]) : __('None')),
+                        ->content(function () {
+                            $a = Seasons::active();
+                            if (! $a) {
+                                return __('None');
+                            }
+                            if (isset(Seasons::SEASONS[$a['key']])) {
+                                return __(Seasons::SEASONS[$a['key']][1]);
+                            }
+                            if (preg_match('/^custom-(\d+)/', $a['key'], $m)) {
+                                return \App\Models\SeasonalEvent::find($m[1])?->name ?? __('None');
+                            }
+
+                            return $a['key'] === 'member_birthday' ? __('Member birthdays: confetti & greeting for the member, 🎂 next to their name') : $a['key'];
+                        }),
                 ]),
             Section::make(__('Occasions'))->columns(2)->schema($toggles),
         ])->statePath('data');
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            \Filament\Actions\Action::make('own')->label(__('Own occasions'))->icon('heroicon-o-cake')
+                ->url(\App\Filament\Resources\SeasonalEventResource::getUrl('index')),
+            \Filament\Actions\Action::make('new')->label(__('New occasion'))->icon('heroicon-o-plus')->color('gray')
+                ->url(\App\Filament\Resources\SeasonalEventResource::getUrl('create')),
+        ];
     }
 
     public function save(): void
