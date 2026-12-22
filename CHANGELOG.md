@@ -7,6 +7,14 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.12 – 2026-12-22
+
+### Wayback: nichts wird mehr ausgelassen
+- Auch Forum-Antwortseiten, Wiki-Bearbeiten-Seiten usw. werden archiviert – sie kommen nur zuletzt dran.
+- Fehlt ein Stand bei archive.org (404), wird automatisch ein anderer Speicherstand derselben Adresse im gewünschten Zeitraum gesucht.
+- Hängende Downloads werden bis zu 10-mal wiederholt (immer hinten angestellt) statt nach 3 Versuchen aufgegeben.
+- `wayback:crawl --prune` reiht Übersprungenes und Fehlgeschlagenes wieder ein.
+
 ## 2.1.11 – 2026-12-22
 
 ### Wayback: Archivierung hing fest
