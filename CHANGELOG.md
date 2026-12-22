@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.6 – 2026-12-22
+
+### Wayback
+- Fix: Forenbeiträge mit Session-ID wurden fälschlich übersprungen. `--prune` bereinigt auch bestehende Adressen mit Session-ID.
+
 ## 2.1.5 – 2026-12-22
 
 ### Wayback schneller

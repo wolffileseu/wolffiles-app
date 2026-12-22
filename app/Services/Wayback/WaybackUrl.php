@@ -73,7 +73,7 @@ class WaybackUrl
             . '|title=special:(recentchanges|userlogin|search|whatlinkshere|recentchangeslinked|contributions|log|export|random|preferences|watchlist|undelete|booksources|emailuser)'
             . '|/(posting|profile|memberlist|search|login|ucp|groupcp|viewonline|privmsg|report|mcp|faq|register)\.php'
             . '|[?&]mode=(register|sendpassword|editprofile|viewprofile|reply|quote|newtopic|post)'
-            . '|[?&]view=(next|previous|print)|[?&]p=\d+&sid=|[?&]highlight=|[?&]printertopic=|/feed/?$|/trackback/?$|/wp-login\.php|/xmlrpc\.php)#',
+            . '|[?&]view=(next|previous|print)|[?&]highlight=|[?&]printertopic=|/feed/?$|/trackback/?$|/wp-login\.php|/xmlrpc\.php)#',
             $p
         );
     }
