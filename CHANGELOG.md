@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.0.4 – 2026-12-22
+
+### Archiv-Import
+- Neuer Befehl `files:import-manifest <manifest.json> --user=<ID>`: legt Dateien, die schon im S3 liegen, wie normale Uploads an (Status „wartet auf Freigabe“, danach Analyse und Virenscan). Bereits vorhandene Dateien (gleicher SHA256, auch frühere Versionen) werden übersprungen. Mit `--dry-run` nur prüfen.
+
 ## 2.0.3 – 2026-12-22
 
 ### Admin: Benutzer – warum Spam?
