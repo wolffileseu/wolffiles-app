@@ -14,10 +14,13 @@ return [
     */
 
     'name' => env('APP_NAME', 'Laravel'),
-    'version' => '2.0.4',
+    'version' => '2.1.0',
 
     // Admin-Bereich auf eigener Subdomain (z.B. admin.wolffiles.eu). Leer = /admin
     'admin_domain' => env('ADMIN_DOMAIN'),
+
+    // Wolffiles Wayback (z.B. wayback.wolffiles.eu), leer = unter /wayback
+    'wayback_domain' => env('WAYBACK_DOMAIN'),
 
     /*
     |--------------------------------------------------------------------------
