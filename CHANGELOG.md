@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.3 – 2026-12-22
+
+### Wayback
+- Archivierte Seiten werden nicht mehr einen Tag im Browser zwischengespeichert, Änderungen (z. B. nach neuem Archivieren) sind sofort sichtbar.
+
 ## 2.1.2 – 2026-12-22
 
 ### Wayback
