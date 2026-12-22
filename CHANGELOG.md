@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.8 – 2026-12-22
+
+### Saisonales Logo
+- Das Logo bekommt automatisch Deko: Weihnachtsmütze (Dezember bis 6.1.), Hasenohren & Osterei (Ostern), Hexenhut (Halloween), Partyhut (Silvester, ET- und RtCW-Geburtstag). Abschaltbar unter Einstellungen › Saisonale Effekte.
+
 ## 2.1.7 – 2026-12-22
 
 ### Saisonale Effekte
