@@ -27,6 +27,27 @@ class WaybackCrawl extends Command
     public function handle(WaybackArchive $archive): int
     {
         if ($this->option('prune')) {
+            // Alte Einträge mit Session-ID auf die bereinigte Adresse umstellen (Duplikate fallen weg)
+            $fixed = 0;
+            WaybackPage::where(fn ($q) => $q->where('path', 'like', '%sid=%')->orWhere('path', 'like', '%PHPSESSID=%')->orWhere('path', 'like', '%s=%'))
+                ->select(['id', 'site_id', 'host', 'path', 'status'])->chunkById(1000, function ($pages) use (&$fixed) {
+                    foreach ($pages as $p) {
+                        $clean = \App\Services\Wayback\WaybackUrl::stripSession($p->path);
+                        if ($clean === $p->path) {
+                            continue;
+                        }
+                        $hash = \App\Services\Wayback\WaybackUrl::hash($p->host, $clean);
+                        $dup = WaybackPage::where('site_id', $p->site_id)->where('url_hash', $hash)->where('id', '!=', $p->id)->exists();
+                        if ($dup) {
+                            $p->status === 'pending' ? $p->delete() : null;
+                        } else {
+                            $p->forceFill(['path' => $clean, 'url_hash' => $hash])->save();
+                        }
+                        $fixed++;
+                    }
+                });
+            $this->info("{$fixed} Adressen mit Session-ID bereinigt");
+
             $n = 0;
             WaybackPage::where('status', 'pending')->select(['id', 'path'])->chunkById(1000, function ($pages) use (&$n) {
                 $ids = $pages->filter(fn ($p) => \App\Services\Wayback\WaybackUrl::isJunk($p->path))->pluck('id');
