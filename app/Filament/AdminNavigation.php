@@ -54,6 +54,29 @@ class AdminNavigation
         \App\Filament\Resources\EttvSlotResource::class => 'ETTV server slots',
     ];
 
+    /** Eindeutige Modellnamen (Rollen-Editor, Breadcrumbs, „… erstellen“). */
+    public const MODEL_LABELS = [
+        \App\Filament\Resources\CategoryResource::class => 'file category',
+        \App\Filament\Resources\Support\CategoryResource::class => 'ticket category',
+        \App\Filament\Resources\BugTracker\CategoryResource::class => 'bug category',
+        \App\Filament\Resources\BugTracker\ProjectResource::class => 'bug project',
+        \App\Filament\Resources\BugTracker\TagResource::class => 'bug tag',
+        \App\Filament\Resources\BugTracker\TaskResource::class => 'bug task',
+        \App\Filament\Resources\ForumCategoryResource::class => 'forum category',
+        \App\Filament\Resources\FastDlFileResource::class => 'FastDL file',
+        \App\Filament\Resources\FastDlDirectoryResource::class => 'FastDL directory',
+        \App\Filament\Resources\FastDlGameResource::class => 'FastDL game',
+        \App\Filament\Resources\FastDlClanResource::class => 'FastDL clan',
+        \App\Filament\Resources\TrackerGameResource::class => 'tracker game',
+        \App\Filament\Resources\ReportResource::class => 'file report',
+        \App\Filament\Resources\PmMessageReportResource::class => 'message report',
+    ];
+
+    public static function modelLabelFor(string $class): ?string
+    {
+        return self::MODEL_LABELS[$class] ?? null;
+    }
+
     public static function labelFor(string $class): ?string
     {
         return self::LABELS[$class] ?? null;

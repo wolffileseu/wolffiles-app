@@ -198,6 +198,7 @@ return [
         'prefix' => 'view',
         'exclude' => [
             Dashboard::class,
+            \App\Filament\Pages\Dashboard::class,
         ],
     ],
 
@@ -218,6 +219,12 @@ return [
         'exclude' => [
             AccountWidget::class,
             FilamentInfoWidget::class,
+            // Dashboard-Widgets ohne eigene Rechteprüfung (Sichtbarkeit steuert der Code)
+            \App\Filament\Widgets\WelcomeWidget::class,
+            \App\Filament\Widgets\AttentionWidget::class,
+            \App\Filament\Widgets\ActivityChart::class,
+            \App\Filament\Widgets\SystemHealthWidget::class,
+            \App\Filament\Widgets\RecentActivityWidget::class,
         ],
     ],
 
