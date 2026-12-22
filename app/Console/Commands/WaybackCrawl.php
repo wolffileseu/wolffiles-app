@@ -122,6 +122,16 @@ class WaybackCrawl extends Command
                     $n = $archive->index($site, fn ($m) => $this->line("{$site->domain}: {$m}"));
                     $site->forceFill(['status' => $n ? 'crawling' : 'done', 'last_error' => $n ? null : 'Keine Seiten bei archive.org gefunden'])->save();
                 } catch (\Throwable $e) {
+                    // archive.org offline/überlastet → in der Warteschlange lassen und später erneut versuchen
+                    $offline = $e instanceof \Illuminate\Http\Client\ConnectionException
+                        || ($e instanceof \Illuminate\Http\Client\RequestException && in_array($e->response->status(), [429, 502, 503, 504], true));
+                    if ($offline) {
+                        $site->forceFill(['last_error' => 'archive.org gerade nicht erreichbar – neuer Versuch folgt automatisch'])->save();
+                        Cache::put('wayback:throttled-until', time() + 900, 960);
+                        $this->warn("{$site->domain}: archive.org offline – später erneut");
+
+                        return self::SUCCESS;
+                    }
                     $site->forceFill(['status' => 'error', 'last_error' => mb_substr($e->getMessage(), 0, 1000)])->save();
                     $this->error("{$site->domain}: {$e->getMessage()}");
 

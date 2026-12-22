@@ -186,12 +186,12 @@ class WaybackArchive
                     }
                     throw $res;
                 }
-                if ($page->mime === 'redirect' && ! in_array($res->status(), [429, 503], true)) {
+                if ($page->mime === 'redirect' && ! in_array($res->status(), [429, 502, 503, 504], true)) {
                     $this->storeRedirect($page, $res);
 
                     continue;
                 }
-                if (in_array($res->status(), [429, 503], true)) {
+                if (in_array($res->status(), [429, 502, 503, 504], true)) {
                     $throttled = true;
 
                     continue;

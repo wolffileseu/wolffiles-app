@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.15 – 2026-12-22
+
+### Wayback: archive.org-Ausfälle
+- Ist archive.org offline („Temporarily Offline“, 502/503/504), bleibt eine Website in der Warteschlange und wird nach 15 Minuten automatisch erneut versucht, statt auf „Fehler“ zu gehen.
+
 ## 2.1.14 – 2026-12-22
 
 ### Wayback: Weiterleitungen
