@@ -20,7 +20,9 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
-    # Redirect Trailing Slashes If Not A Folder...
+    # Redirect Trailing Slashes If Not A Folder (nicht im Wayback-Archiv: dort sind Verzeichnis-URLs mit / wichtig)...
+    RewriteCond %{HTTP_HOST} !^wayback\. [NC]
+    RewriteCond %{REQUEST_URI} !^/wayback/
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$
     RewriteRule ^ %1 [L,R=301]
