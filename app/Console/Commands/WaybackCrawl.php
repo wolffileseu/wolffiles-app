@@ -17,8 +17,8 @@ class WaybackCrawl extends Command
     protected $signature = 'wayback:crawl
         {domain? : Nur diese Domain}
         {--budget=50 : Sekunden Laufzeit}
-        {--delay=1500 : Pause zwischen Abrufen in ms}
-        {--parallel=3 : Gleichzeitige Downloads}
+        {--delay=0 : Pause zwischen Abrufen in ms}
+        {--parallel=1 : Gleichzeitige Downloads}
         {--discover : Bilder/Styles aus bereits geladenen Seiten nachträglich einsammeln}
         {--prune : Adressen bereinigen und Übersprungenes/Fehlgeschlagenes wieder einreihen}';
 
@@ -144,12 +144,17 @@ class WaybackCrawl extends Command
                     break;
                 }
                 if (! $archive->fetchMany($pages)) {
-                    Cache::put('wayback:throttled-until', time() + 180, 600);
-                    $this->warn('archive.org drosselt – Pause 3 Minuten');
+                    // Gesperrt: Pause wird bei jeder weiteren Sperre länger (5, 10, 20, max. 30 Min.)
+                    $streak = (int) Cache::get('wayback:throttle-streak', 0) + 1;
+                    Cache::put('wayback:throttle-streak', $streak, 7200);
+                    $pause = min(1800, 300 * 2 ** ($streak - 1));
+                    Cache::put('wayback:throttled-until', time() + $pause, $pause + 60);
+                    $this->warn('archive.org sperrt – Pause ' . round($pause / 60) . ' Minuten');
                     $archive->refreshStats($site);
 
                     return self::SUCCESS;
                 }
+                Cache::forget('wayback:throttle-streak');
                 usleep((int) $this->option('delay') * 1000);
             }
             $archive->refreshStats($site);
