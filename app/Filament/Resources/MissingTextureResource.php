@@ -37,6 +37,8 @@ use Filament\Notifications\Notification;
 
 class MissingTextureResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = MissingTexture::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-exclamation-triangle';
     protected static string | \UnitEnum | null $navigationGroup = 'BSP Viewer';
@@ -64,7 +66,7 @@ class MissingTextureResource extends Resource
                 TextInput::make('request_count')->disabled(),
                 DateTimePicker::make('first_seen_at')->disabled(),
                 DateTimePicker::make('last_seen_at')->disabled(),
-                Toggle::make('resolved')->label('Mark as resolved'),
+                Toggle::make('resolved')->label(__('Mark as resolved')),
                 Textarea::make('notes')->rows(3),
             ])->columns(2),
         ]);
@@ -82,15 +84,15 @@ class MissingTextureResource extends Resource
                     ->trueColor('success')
                     ->falseColor('danger'),
                 TextColumn::make('file.map_name')
-                    ->label('Map')
+                    ->label(__('Map'))
                     ->searchable()
                     ->url(fn($record) => $record->file ? '/files/' . $record->file->slug : null)
                     ->openUrlInNewTab(),
                 TextColumn::make('file.id')
-                    ->label('File ID')
+                    ->label(__('File ID'))
                     ->sortable(),
                 TextColumn::make('texture_path')
-                    ->label('Texture')
+                    ->label(__('Texture'))
                     ->searchable()
                     ->limit(60)
                     ->tooltip(fn($record) => $record->texture_path)
@@ -102,7 +104,7 @@ class MissingTextureResource extends Resource
                         'gray'    => fn($state) => !in_array($state, ['ET', 'RtCW']),
                     ]),
                 TextColumn::make('request_count')
-                    ->label('Hits')
+                    ->label(__('Hits'))
                     ->sortable()
                     ->badge()
                     ->color(fn($state) => $state > 100 ? 'danger' : ($state > 10 ? 'warning' : 'gray')),
@@ -112,7 +114,7 @@ class MissingTextureResource extends Resource
             ])
             ->filters([
                 TernaryFilter::make('resolved')
-                    ->label('Resolved')
+                    ->label(__('Resolved'))
                     ->default(false),
                 SelectFilter::make('game')
                     ->options(fn () => array_combine(\App\Services\GameAssetMapper::supportedGames(), \App\Services\GameAssetMapper::supportedGames())),
@@ -123,32 +125,32 @@ class MissingTextureResource extends Resource
                     ->icon(fn($record) => $record->resolved ? 'heroicon-o-arrow-uturn-left' : 'heroicon-o-check')
                     ->action(fn($record) => $record->update(['resolved' => !$record->resolved])),
                 Action::make('uploadTexture')
-                    ->label('Upload')
+                    ->label(__('Upload'))
                     ->icon('heroicon-o-arrow-up-tray')
                     ->color('success')
                     ->schema(fn ($record) => [
                         Placeholder::make('info')
-                            ->label('Path')
+                            ->label(__('Path'))
                             ->content($record->texture_path),
                         Placeholder::make('game_info')
-                            ->label('Game')
+                            ->label(__('Game'))
                             ->content($record->game),
                         Radio::make('destination')
-                            ->label('Upload destination')
+                            ->label(__('Upload destination'))
                             ->options([
-                                'pool' => 'Game pool (' . (\App\Services\GameAssetMapper::folderFor($record->game) ?? 'et-assets') . ') — helps ALL maps',
-                                's3'   => 'This map only (S3 bsp/' . $record->file_id . '/assets)',
+                                'pool' => __('Game pool (') . (\App\Services\GameAssetMapper::folderFor($record->game) ?? 'et-assets') . ') — helps ALL maps',
+                                's3'   => __('This map only (S3 bsp/') . $record->file_id . '/assets)',
                             ])
                             ->default(fn () => app(MissingTextureUploader::class)->suggestDestination($record))
                             ->required(),
                         FileUpload::make('file')
-                            ->label('Texture file')
+                            ->label(__('Texture file'))
                             ->required()
                             ->disk('local')
                             ->directory('temp/texture-uploads')
                             ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/x-tga', 'application/octet-stream'])
                             ->maxSize(10240)
-                            ->helperText('JPG, PNG, WebP, or TGA. Max 10 MB.'),
+                            ->helperText(__('JPG, PNG, WebP, or TGA. Max 10 MB.')),
                     ])
                     ->action(function ($record, array $data) {
                         $uploader = app(MissingTextureUploader::class);
@@ -178,7 +180,7 @@ class MissingTextureResource extends Resource
                                 'data'    => $data,
                             ]);
                             Notification::make()
-                                ->title('File not found')
+                                ->title(__('File not found'))
                                 ->body('Path: ' . $relPath)
                                 ->danger()->send();
                             return;
@@ -201,7 +203,7 @@ class MissingTextureResource extends Resource
                         Storage::disk($foundOn)->delete($relPath);
 
                         if (!$result['success']) {
-                            Notification::make()->title('Upload failed')
+                            Notification::make()->title(__('Upload failed'))
                                 ->body($result['error'])->danger()->send();
                             return;
                         }
@@ -211,27 +213,27 @@ class MissingTextureResource extends Resource
                         Notification::make()->title($msg)->success()->send();
                     }),
                 Action::make('recheck')
-                    ->label('Re-check')
+                    ->label(__('Re-check'))
                     ->icon('heroicon-o-arrow-path')
                     ->color('info')
                     ->action(function ($record) {
                         $checker = app(TextureResolutionChecker::class);
                         if ($checker->recheckMissingTexture($record)) {
-                            Notification::make()->title('Resolved!')->success()->send();
+                            Notification::make()->title(__('Resolved!'))->success()->send();
                         } else {
-                            Notification::make()->title('Still missing')->warning()->send();
+                            Notification::make()->title(__('Still missing'))->warning()->send();
                         }
                     }),
                 EditAction::make(),
             ])
             ->toolbarActions([
                 BulkAction::make('markResolved')
-                    ->label('Mark resolved')
+                    ->label(__('Mark resolved'))
                     ->icon('heroicon-o-check')
                     ->action(fn($records) => $records->each->update(['resolved' => true]))
                     ->deselectRecordsAfterCompletion(),
                 BulkAction::make('recheckBulk')
-                    ->label('Re-check selected')
+                    ->label(__('Re-check selected'))
                     ->icon('heroicon-o-arrow-path')
                     ->color('info')
                     ->action(function ($records) {

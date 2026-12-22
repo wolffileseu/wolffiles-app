@@ -4,7 +4,7 @@
 
         <div class="mt-6 flex justify-end gap-2">
             <x-filament::button type="submit" color="primary">
-                Einstellungen speichern
+                {{ __('Einstellungen speichern') }}
             </x-filament::button>
         </div>
     </form>

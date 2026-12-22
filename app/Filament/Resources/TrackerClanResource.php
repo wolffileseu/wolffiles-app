@@ -27,6 +27,8 @@ use Filament\Tables\Table;
 
 class TrackerClanResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = TrackerClan::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-flag';
     protected static string | \UnitEnum | null $navigationGroup = 'Clans';
@@ -46,49 +48,49 @@ class TrackerClanResource extends Resource
     {
         return $schema->components([
 
-            Section::make('Identity')->schema([
+            Section::make(__('Identity'))->schema([
                 TextInput::make('tag')->required()->maxLength(50)
-                    ->helperText('Display tag as seen in player names (e.g. [RoG], =RoG=).'),
+                    ->helperText(__('Display tag as seen in player names (e.g. [RoG], =RoG=).')),
                 TextInput::make('tag_clean')->required()->maxLength(50)
-                    ->helperText('Stripped tag used for matching/searching (e.g. RoG).'),
+                    ->helperText(__('Stripped tag used for matching/searching (e.g. RoG).')),
                 TextInput::make('name')->maxLength(255)
-                    ->helperText('Optional full clan name.'),
+                    ->helperText(__('Optional full clan name.')),
             ])->columns(3),
 
-            Section::make('Status')->schema([
+            Section::make(__('Status'))->schema([
                 Select::make('status')->options([
-                    'active'   => 'Active',
-                    'inactive' => 'Inactive',
-                    'merged'   => 'Merged',
+                    'active'   => __('Active'),
+                    'inactive' => __('Inactive'),
+                    'merged'   => __('Merged'),
                 ])->required(),
-                Toggle::make('is_verified')->label('Verified')->inline(false),
-                Toggle::make('is_locked')->label('Locked')->inline(false)
-                    ->helperText('Locked clans are NOT auto-updated by ClanDetectionService. Set automatically on claim approval.'),
+                Toggle::make('is_verified')->label(__('Verified'))->inline(false),
+                Toggle::make('is_locked')->label(__('Locked'))->inline(false)
+                    ->helperText(__('Locked clans are NOT auto-updated by ClanDetectionService. Set automatically on claim approval.')),
             ])->columns(3),
 
-            Section::make('Geo')->schema([
+            Section::make(__('Geo'))->schema([
                 TextInput::make('country')->maxLength(100),
                 TextInput::make('country_code')->maxLength(2)
-                    ->helperText('2-letter ISO code, e.g. DE, US, NL.'),
+                    ->helperText(__('2-letter ISO code, e.g. DE, US, NL.')),
             ])->columns(2),
 
-            Section::make('Profile (Detail Page)')->schema([
+            Section::make(__('Profile (Detail Page)'))->schema([
                 Textarea::make('description')->rows(3)->columnSpanFull(),
                 TextInput::make('website')->url(),
                 TextInput::make('discord'),
                 TextInput::make('clan_email')->email(),
             ])->columns(2),
 
-            Section::make('Stats (read-only)')->schema([
+            Section::make(__('Stats (read-only)'))->schema([
                 TextInput::make('member_count')->disabled()->dehydrated(false),
                 TextInput::make('active_member_count')->disabled()->dehydrated(false),
                 TextInput::make('avg_elo')->disabled()->dehydrated(false),
-                TextInput::make('total_play_time_minutes')->disabled()->dehydrated(false)->label('Total playtime (min)'),
+                TextInput::make('total_play_time_minutes')->disabled()->dehydrated(false)->label(__('Total playtime (min)')),
                 TextInput::make('first_seen_at')->disabled()->dehydrated(false),
                 TextInput::make('last_seen_at')->disabled()->dehydrated(false),
             ])->columns(3)->collapsible()->collapsed(),
 
-            Section::make('Registered Clan Link')->schema([
+            Section::make(__('Registered Clan Link'))->schema([
                 Placeholder::make('registered_clan')
                     ->label('')
                     ->content(function ($record) {
@@ -96,7 +98,7 @@ class TrackerClanResource extends Resource
                         $reg = $record->registeredClan;
                         if (!$reg) return new HtmlString('<span class="text-gray-500">No registered clan linked.</span>');
                         $owner = $reg->managers()->where('role', 'leader')->with('user')->first()?->user?->name ?? 'no owner';
-                        $url = url('/admin/clans/' . $reg->id . '/edit');
+                        $url = \App\Support\AdminUrl::to('clans/' . $reg->id . '/edit');
                         return new HtmlString(
                             '<a href="' . $url . '" class="text-amber-500 hover:underline">' . e($reg->name) . '</a>'
                             . ' <span class="text-gray-400">(slug: ' . e($reg->slug) . ', owner: ' . e($owner) . ')</span>'
@@ -111,17 +113,17 @@ class TrackerClanResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('tag')->badge()->color('primary')->searchable(),
-                TextColumn::make('tag_clean')->searchable()->sortable()->label('Clean'),
+                TextColumn::make('tag_clean')->searchable()->sortable()->label(__('Clean')),
                 TextColumn::make('name')->searchable()->limit(30)->placeholder('—'),
-                TextColumn::make('country_code')->label('CC')->formatStateUsing(fn ($state) => $state ? strtoupper($state) : '—'),
-                TextColumn::make('member_count')->numeric()->sortable()->label('Members'),
-                TextColumn::make('active_member_count')->numeric()->sortable()->label('Active'),
-                TextColumn::make('avg_elo')->numeric(0)->sortable()->label('ELO'),
-                TextColumn::make('last_seen_at')->since()->sortable()->label('Last seen'),
-                IconColumn::make('is_verified')->boolean()->label('Verif.'),
-                IconColumn::make('is_locked')->boolean()->label('Locked'),
+                TextColumn::make('country_code')->label(__('CC'))->formatStateUsing(fn ($state) => $state ? strtoupper($state) : '—'),
+                TextColumn::make('member_count')->numeric()->sortable()->label(__('Members')),
+                TextColumn::make('active_member_count')->numeric()->sortable()->label(__('Active')),
+                TextColumn::make('avg_elo')->numeric(0)->sortable()->label(__('ELO')),
+                TextColumn::make('last_seen_at')->since()->sortable()->label(__('Last seen')),
+                IconColumn::make('is_verified')->boolean()->label(__('Verif.')),
+                IconColumn::make('is_locked')->boolean()->label(__('Locked')),
                 IconColumn::make('has_registered')
-                    ->label('Reg.')
+                    ->label(__('Reg.'))
                     ->getStateUsing(fn ($record) => $record->registeredClan()->exists())
                     ->boolean(),
                 TextColumn::make('status')->badge()
@@ -129,18 +131,18 @@ class TrackerClanResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('status')->options([
-                    'active' => 'Active', 'inactive' => 'Inactive', 'merged' => 'Merged',
+                    'active' => __('Active'), 'inactive' => __('Inactive'), 'merged' => __('Merged'),
                 ]),
-                TernaryFilter::make('is_locked')->label('Locked'),
-                TernaryFilter::make('is_verified')->label('Verified'),
+                TernaryFilter::make('is_locked')->label(__('Locked')),
+                TernaryFilter::make('is_verified')->label(__('Verified')),
                 Filter::make('has_registered')
-                    ->label('Has registered clan')
+                    ->label(__('Has registered clan'))
                     ->query(fn ($query) => $query->whereHas('registeredClan'))
                     ->toggle(),
             ])
             ->recordActions([
                 EditAction::make(),
-                Action::make('viewPublic')->label('View public')
+                Action::make('viewPublic')->label(__('View public'))
                     ->icon('heroicon-o-globe-alt')->color('gray')
                     ->url(fn ($record) => route('tracker.clan.show', $record->id), shouldOpenInNewTab: true),
             ])

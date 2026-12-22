@@ -18,6 +18,8 @@ use BezhanSalleh\FilamentShield\Traits\HasPageShield;
  */
 class WallpaperSettings extends Page
 {
+    use \App\Filament\Concerns\TranslatesPageLabels;
+
     use HasPageShield;
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-cog-6-tooth';
@@ -43,23 +45,23 @@ class WallpaperSettings extends Page
     {
         return $schema
             ->components([
-                Section::make('Slideshow Behavior')
-                    ->description('Controls how multiple active wallpapers are displayed.')
+                Section::make(__('Slideshow Behavior'))
+                    ->description(__('Controls how multiple active wallpapers are displayed.'))
                     ->schema([
                         Toggle::make('wallpaper_slideshow_enabled')
-                            ->label('Enable auto-rotation slideshow')
-                            ->helperText('When ON: wallpapers fade between each other in the browser. When OFF: a single wallpaper is shown per page load.')
+                            ->label(__('Enable auto-rotation slideshow'))
+                            ->helperText(__('When ON: wallpapers fade between each other in the browser. When OFF: a single wallpaper is shown per page load.'))
                             ->live(),
                         TextInput::make('wallpaper_slideshow_interval')
-                            ->label('Slideshow interval (seconds)')
+                            ->label(__('Slideshow interval (seconds)'))
                             ->numeric()
                             ->minValue(3)
                             ->maxValue(120)
                             ->default(10)
                             ->visible(fn (Get $get) => (bool) $get('wallpaper_slideshow_enabled')),
                         Toggle::make('wallpaper_random_per_pageload')
-                            ->label('Random pick per page load')
-                            ->helperText('When slideshow is OFF and multiple wallpapers are active: pick a random one each visit.')
+                            ->label(__('Random pick per page load'))
+                            ->helperText(__('When slideshow is OFF and multiple wallpapers are active: pick a random one each visit.'))
                             ->visible(fn (Get $get) => ! (bool) $get('wallpaper_slideshow_enabled')),
                     ]),
             ])
@@ -75,7 +77,7 @@ class WallpaperSettings extends Page
         Setting::set('wallpaper_random_per_pageload', ($data['wallpaper_random_per_pageload'] ?? true) ? '1' : '', 'boolean', 'wallpaper');
 
         Notification::make()
-            ->title('Wallpaper settings saved')
+            ->title(__('Wallpaper settings saved'))
             ->success()
             ->send();
     }

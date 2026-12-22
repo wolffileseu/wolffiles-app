@@ -31,6 +31,8 @@ use Illuminate\Support\Str;
 
 class ClanApiKeyResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = ClanApiKey::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-key';
     protected static string | \UnitEnum | null $navigationGroup = 'Clans';
@@ -42,23 +44,23 @@ class ClanApiKeyResource extends Resource
         return $schema->components([
             Section::make()->schema([
                 Select::make('clan_id')
-                    ->label('Clan')
+                    ->label(__('Clan'))
                     ->options(Clan::where('is_active', true)->pluck('name', 'id'))
                     ->searchable()->required(),
                 TextInput::make('label')
-                    ->label('Bezeichnung')
-                    ->helperText('z.B. "Haupt-Key" oder "Backup"')
+                    ->label(__('Bezeichnung'))
+                    ->helperText(__('z.B. "Haupt-Key" oder "Backup"'))
                     ->maxLength(255),
                 TextInput::make('key')
-                    ->label('API Key')
+                    ->label(__('API Key'))
                     ->default(fn() => Str::random(48))
                     ->readOnly()
-                    ->helperText('Wird automatisch generiert'),
+                    ->helperText(__('Wird automatisch generiert')),
                 Toggle::make('is_active')
-                    ->label('Aktiv')->default(true)->inline(false),
+                    ->label(__('Aktiv'))->default(true)->inline(false),
                 DateTimePicker::make('expires_at')
-                    ->label('Ablaufdatum')->nullable()
-                    ->helperText('Leer lassen = kein Ablaufdatum'),
+                    ->label(__('Ablaufdatum'))->nullable()
+                    ->helperText(__('Leer lassen = kein Ablaufdatum')),
             ])->columns(2),
         ]);
     }
@@ -74,22 +76,22 @@ class ClanApiKeyResource extends Resource
                 TextColumn::make('label')
                     ->searchable()->placeholder('—'),
                 TextColumn::make('key')
-                    ->label('API Key')
+                    ->label(__('API Key'))
                     ->formatStateUsing(fn($state) => substr($state, 0, 8) . '...' . substr($state, -4))
                     ->copyable()->copyMessage('Key kopiert!'),
                 IconColumn::make('is_active')
-                    ->boolean()->label('Aktiv'),
+                    ->boolean()->label(__('Aktiv')),
                 TextColumn::make('last_used_at')
-                    ->dateTime('d.m.Y H:i')->sortable()->label('Zuletzt genutzt')
-                    ->placeholder('Nie'),
+                    ->dateTime('d.m.Y H:i')->sortable()->label(__('Zuletzt genutzt'))
+                    ->placeholder(__('Nie')),
                 TextColumn::make('expires_at')
-                    ->dateTime('d.m.Y')->sortable()->label('Läuft ab')
-                    ->placeholder('Nie'),
+                    ->dateTime('d.m.Y')->sortable()->label(__('Läuft ab'))
+                    ->placeholder(__('Nie')),
             ])
             ->filters([
-                TernaryFilter::make('is_active')->label('Aktiv'),
+                TernaryFilter::make('is_active')->label(__('Aktiv')),
                 SelectFilter::make('clan_id')
-                    ->label('Clan')
+                    ->label(__('Clan'))
                     ->options(Clan::pluck('name', 'id')),
             ])
             ->recordActions([

@@ -22,6 +22,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class RelatedMapsRelationManager extends RelationManager
 {
+    use \App\Filament\Concerns\TranslatesRelationManagerTitle;
+
     protected static string $relationship = 'relatedMaps';
 
     protected static ?string $title = 'Maps';
@@ -38,9 +40,9 @@ class RelatedMapsRelationManager extends RelationManager
         return $schema->components([
             Select::make('relation_type')
                 ->options([
-                    'bot_files' => 'Bot files',
-                    'waypoints' => 'Waypoints',
-                    'goals'     => 'Goals',
+                    'bot_files' => __('Bot files'),
+                    'waypoints' => __('Waypoints'),
+                    'goals'     => __('Goals'),
                 ])
                 ->default('bot_files')->required(),
         ]);
@@ -54,9 +56,9 @@ class RelatedMapsRelationManager extends RelationManager
                 TextColumn::make('id')->sortable()->toggleable(),
                 TextColumn::make('title')->limit(40)->searchable(),
                 TextColumn::make('file_name')->limit(40)->searchable()->copyable(),
-                TextColumn::make('map_name_clean')->label('Map name')->badge(),
+                TextColumn::make('map_name_clean')->label(__('Map name'))->badge(),
                 TextColumn::make('pivot.confidence')
-                    ->label('Conf.')
+                    ->label(__('Conf.'))
                     ->numeric(decimalPlaces: 2)
                     ->badge()
                     ->color(fn ($state) => match (true) {
@@ -64,12 +66,12 @@ class RelatedMapsRelationManager extends RelationManager
                         (float) $state >= 0.70 => 'warning',
                         default                => 'danger',
                     }),
-                IconColumn::make('pivot.is_manual')->label('Manual')->boolean(),
-                TextColumn::make('download_count')->label('DLs')->numeric()->sortable(),
+                IconColumn::make('pivot.is_manual')->label(__('Manual'))->boolean(),
+                TextColumn::make('download_count')->label(__('DLs'))->numeric()->sortable(),
             ])
             ->filters([
                 TernaryFilter::make('manual')
-                    ->label('Manual only')
+                    ->label(__('Manual only'))
                     ->queries(
                         true: fn (Builder $q) => $q->wherePivot('is_manual', true),
                         false: fn (Builder $q) => $q->wherePivot('is_manual', false),
@@ -84,7 +86,7 @@ class RelatedMapsRelationManager extends RelationManager
                     ->form(fn (AttachAction $action): array => [
                         $action->getRecordSelect(),
                         Select::make('relation_type')
-                            ->options(['bot_files' => 'Bot files', 'waypoints' => 'Waypoints', 'goals' => 'Goals'])
+                            ->options(['bot_files' => __('Bot files'), 'waypoints' => __('Waypoints'), 'goals' => __('Goals')])
                             ->default('bot_files')->required(),
                     ])
                     ->mutateFormDataUsing(function (array $data): array {
@@ -96,12 +98,12 @@ class RelatedMapsRelationManager extends RelationManager
             ])
             ->recordActions([
                 Action::make('open')
-                    ->label('Open')
+                    ->label(__('Open'))
                     ->icon('heroicon-m-arrow-top-right-on-square')
                     ->url(fn (File $record) => route('filament.admin.resources.files.edit', ['record' => $record->slug]))
                     ->openUrlInNewTab(),
                 Action::make('promote')
-                    ->label('Mark verified')
+                    ->label(__('Mark verified'))
                     ->icon('heroicon-m-check-badge')
                     ->color('success')
                     ->visible(fn (File $record) => ! (bool) $record->pivot->is_manual)

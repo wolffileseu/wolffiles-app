@@ -20,13 +20,13 @@ class EditDonation extends EditRecord
     {
         return [
             Action::make('repostDiscord')
-                ->label('Repost → Discord')
+                ->label(__('Repost → Discord'))
                 ->icon('heroicon-o-megaphone')
                 ->color('success')
                 ->requiresConfirmation()
-                ->modalHeading('Donation erneut auf Discord posten?')
-                ->modalDescription('Der Webhook wird mit den aktuellen Daten (z.B. geändertem Namen) erneut gesendet. Die alte Discord-Nachricht bleibt bestehen.')
-                ->modalSubmitActionLabel('Ja, jetzt posten')
+                ->modalHeading(__('Donation erneut auf Discord posten?'))
+                ->modalDescription(__('Der Webhook wird mit den aktuellen Daten (z.B. geändertem Namen) erneut gesendet. Die alte Discord-Nachricht bleibt bestehen.'))
+                ->modalSubmitActionLabel(__('Ja, jetzt posten'))
                 ->action(function (DonationDiscordService $discord) {
                     try {
                         $ok = $discord->notify($this->record->fresh());
@@ -38,7 +38,7 @@ class EditDonation extends EditRecord
                             ->send();
                     } catch (Throwable $e) {
                         Notification::make()
-                            ->title('Discord Post fehlgeschlagen')
+                            ->title(__('Discord Post fehlgeschlagen'))
                             ->body($e->getMessage())
                             ->danger()
                             ->send();
@@ -46,24 +46,24 @@ class EditDonation extends EditRecord
                 }),
 
             Action::make('repostTelegram')
-                ->label('Repost → Telegram')
+                ->label(__('Repost → Telegram'))
                 ->icon('heroicon-o-paper-airplane')
                 ->color('info')
                 ->requiresConfirmation()
-                ->modalHeading('Donation erneut auf Telegram posten?')
-                ->modalDescription('Die Telegram-Notification wird mit den aktuellen Daten erneut gesendet.')
-                ->modalSubmitActionLabel('Ja, jetzt posten')
+                ->modalHeading(__('Donation erneut auf Telegram posten?'))
+                ->modalDescription(__('Die Telegram-Notification wird mit den aktuellen Daten erneut gesendet.'))
+                ->modalSubmitActionLabel(__('Ja, jetzt posten'))
                 ->action(function (TelegramNotificationService $telegram) {
                     try {
                         $telegram->notifyDonation($this->record->fresh());
 
                         Notification::make()
-                            ->title('Telegram Post gesendet ✅')
+                            ->title(__('Telegram Post gesendet ✅'))
                             ->success()
                             ->send();
                     } catch (Throwable $e) {
                         Notification::make()
-                            ->title('Telegram Post fehlgeschlagen')
+                            ->title(__('Telegram Post fehlgeschlagen'))
                             ->body($e->getMessage())
                             ->danger()
                             ->send();

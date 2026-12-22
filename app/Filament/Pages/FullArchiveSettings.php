@@ -10,6 +10,8 @@ use Filament\Pages\Page;
 
 class FullArchiveSettings extends Page
 {
+    use \App\Filament\Concerns\TranslatesPageLabels;
+
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-archive-box-arrow-down';
     protected static string | \UnitEnum | null $navigationGroup = 'Settings';
     protected static ?string $navigationLabel = 'Komplett-Archiv';
@@ -40,23 +42,23 @@ class FullArchiveSettings extends Page
     {
         return [
             Action::make('rebuild')
-                ->label('Jetzt neu bauen')
+                ->label(__('Jetzt neu bauen'))
                 ->icon('heroicon-o-arrow-path')
                 ->requiresConfirmation()
-                ->modalDescription('Das Archiv wird in den nächsten 5 Minuten im Hintergrund neu erstellt. Das dauert je nach Größe einige Stunden; der bisherige Download bleibt so lange gültig.')
+                ->modalDescription(__('Das Archiv wird in den nächsten 5 Minuten im Hintergrund neu erstellt. Das dauert je nach Größe einige Stunden; der bisherige Download bleibt so lange gültig.'))
                 ->action(function () {
                     app(FullArchiveService::class)->requestRebuild();
-                    Notification::make()->title('Neubau angefordert – startet innerhalb von 5 Minuten.')->success()->send();
+                    Notification::make()->title(__('Neubau angefordert – startet innerhalb von 5 Minuten.'))->success()->send();
                 }),
             Action::make('regenerate')
-                ->label('Neuen Link erzeugen')
+                ->label(__('Neuen Link erzeugen'))
                 ->icon('heroicon-o-key')
                 ->color('danger')
                 ->requiresConfirmation()
-                ->modalDescription('Der bisherige Link funktioniert danach nicht mehr. Alle, die ihn haben, brauchen den neuen Link.')
+                ->modalDescription(__('Der bisherige Link funktioniert danach nicht mehr. Alle, die ihn haben, brauchen den neuen Link.'))
                 ->action(function () {
                     app(FullArchiveService::class)->regenerateToken();
-                    Notification::make()->title('Neuer Link erzeugt – der alte ist ungültig.')->success()->send();
+                    Notification::make()->title(__('Neuer Link erzeugt – der alte ist ungültig.'))->success()->send();
                 }),
         ];
     }

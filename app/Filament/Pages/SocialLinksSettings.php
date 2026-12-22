@@ -21,6 +21,8 @@ use BezhanSalleh\FilamentShield\Traits\HasPageShield;
  */
 class SocialLinksSettings extends Page
 {
+    use \App\Filament\Concerns\TranslatesPageLabels;
+
     use HasPageShield;
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-share';
@@ -49,67 +51,67 @@ class SocialLinksSettings extends Page
     {
         return $schema
             ->components([
-                Section::make('Display Settings')
+                Section::make(__('Display Settings'))
                     ->schema([
                         Toggle::make('is_active')
-                            ->label('Show Social Links')
+                            ->label(__('Show Social Links'))
                             ->default(true),
                         Select::make('position')
-                            ->label('Position')
+                            ->label(__('Position'))
                             ->options([
-                                'left' => 'Left Side',
-                                'right' => 'Right Side',
+                                'left' => __('Left Side'),
+                                'right' => __('Right Side'),
                             ])
                             ->default('left'),
                     ])->columns(2),
 
-                Section::make('Social Links')
+                Section::make(__('Social Links'))
                     ->schema([
                         Repeater::make('links')
                             ->label('')
                             ->schema([
                                 Select::make('platform')
-                                    ->label('Platform')
+                                    ->label(__('Platform'))
                                     ->options([
-                                        'discord' => 'Discord',
-                                        'reddit' => 'Reddit',
-                                        'facebook' => 'Facebook',
-                                        'twitter' => 'Twitter / X',
-                                        'youtube' => 'YouTube',
-                                        'twitch' => 'Twitch',
-                                        'github' => 'GitHub',
-                                        'steam' => 'Steam',
-                                        'instagram' => 'Instagram',
-                                        'tiktok' => 'TikTok',
-                                        'mastodon' => 'Mastodon',
-                                        'bluesky' => 'Bluesky',
-                                        'custom' => 'Custom',
+                                        'discord' => __('Discord'),
+                                        'reddit' => __('Reddit'),
+                                        'facebook' => __('Facebook'),
+                                        'twitter' => __('Twitter / X'),
+                                        'youtube' => __('YouTube'),
+                                        'twitch' => __('Twitch'),
+                                        'github' => __('GitHub'),
+                                        'steam' => __('Steam'),
+                                        'instagram' => __('Instagram'),
+                                        'tiktok' => __('TikTok'),
+                                        'mastodon' => __('Mastodon'),
+                                        'bluesky' => __('Bluesky'),
+                                        'custom' => __('Custom'),
                                     ])
                                     ->required()
                                     ->live(),
                                 TextInput::make('url')
-                                    ->label('URL')
+                                    ->label(__('URL'))
                                     ->url()
                                     ->required()
-                                    ->placeholder('https://discord.gg/...'),
+                                    ->placeholder(__('https://discord.gg/...')),
                                 TextInput::make('label')
-                                    ->label('Tooltip Label')
-                                    ->placeholder('Join our Discord')
+                                    ->label(__('Tooltip Label'))
+                                    ->placeholder(__('Join our Discord'))
                                     ->maxLength(50),
                                 TextInput::make('custom_icon_svg')
-                                    ->label('Custom SVG Icon (only for Custom platform)')
-                                    ->placeholder('<svg>...</svg>')
+                                    ->label(__('Custom SVG Icon (only for Custom platform)'))
+                                    ->placeholder(__('<svg>...</svg>'))
                                     ->visible(fn (Get $get) => $get('platform') === 'custom'),
                                 ColorPicker::make('color')
-                                    ->label('Custom Color (optional)')
-                                    ->placeholder('Uses platform default'),
+                                    ->label(__('Custom Color (optional)'))
+                                    ->placeholder(__('Uses platform default')),
                             ])
                             ->columns(2)
                             ->reorderable()
                             ->collapsible()
                             ->itemLabel(fn (array $state): ?string => ucfirst($state['platform'] ?? 'New Link') . ' — ' . ($state['label'] ?? $state['url'] ?? ''))
                             ->defaultItems(0)
-                            ->addActionLabel('+ Add Social Link'),
+                            ->addActionLabel(__('+ Add Social Link')),
                     ]),
             ])
             ->statePath('data');
@@ -124,7 +126,7 @@ class SocialLinksSettings extends Page
         Setting::set('social_links_position', $data['position'] ?? 'left', 'string', 'social');
 
         Notification::make()
-            ->title('Social Links saved!')
+            ->title(__('Social Links saved!'))
             ->success()
             ->send();
     }

@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\DB;
  */
 class SiteAnalytics extends Page
 {
+    use \App\Filament\Concerns\TranslatesPageLabels;
+
     use HasPageShield;
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-chart-bar';

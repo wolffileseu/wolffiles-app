@@ -17,6 +17,8 @@ use Filament\Tables\Table;
 
 class ActivityLogResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = ActivityLog::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-clock';
     protected static string | \UnitEnum | null $navigationGroup = 'Analytics';
@@ -34,12 +36,12 @@ class ActivityLogResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('created_at')
-                    ->label('Time')
+                    ->label(__('Time'))
                     ->dateTime('d.m.Y H:i:s')
                     ->sortable()
                     ->size('sm'),
                 TextColumn::make('user.name')
-                    ->label('User')
+                    ->label(__('User'))
                     ->default('System / Guest')
                     ->searchable()
                     ->size('sm'),
@@ -82,20 +84,20 @@ class ActivityLogResource extends Resource
                         default => ucfirst(str_replace('_', ' ', $state)),
                     }),
                 TextColumn::make('subject_type')
-                    ->label('Type')
+                    ->label(__('Type'))
                     ->formatStateUsing(fn ($state) => $state ? class_basename($state) : '-')
                     ->size('sm'),
                 TextColumn::make('description')
-                    ->label('Details')
+                    ->label(__('Details'))
                     ->limit(80)
                     ->wrap()
                     ->size('sm'),
                 TextColumn::make('ip_address')
-                    ->label('IP')
+                    ->label(__('IP'))
                     ->size('sm')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('properties')
-                    ->label('Data')
+                    ->label(__('Data'))
                     ->formatStateUsing(function ($state) {
                         if (!$state) return '-';
                         $props = is_array($state) ? $state : json_decode($state, true);
@@ -117,53 +119,53 @@ class ActivityLogResource extends Resource
                 SelectFilter::make('action')
                     ->options([
                         // Auth
-                        'login' => '🔑 Login',
-                        'logout' => '🚪 Logout',
-                        'register' => '🆕 Register',
-                        'login_failed' => '❌ Login Failed',
+                        'login' => __('🔑 Login'),
+                        'logout' => __('🚪 Logout'),
+                        'register' => __('🆕 Register'),
+                        'login_failed' => __('❌ Login Failed'),
                         // Files
-                        'upload' => '📤 Upload',
-                        'download' => '📥 Download',
-                        'approve' => '✅ Approve',
-                        'reject' => '❌ Reject',
-                        'delete' => '🗑️ Delete',
-                        'edit' => '✏️ Edit',
+                        'upload' => __('📤 Upload'),
+                        'download' => __('📥 Download'),
+                        'approve' => __('✅ Approve'),
+                        'reject' => __('❌ Reject'),
+                        'delete' => __('🗑️ Delete'),
+                        'edit' => __('✏️ Edit'),
                         // Community
-                        'comment' => '💬 Comment',
-                        'comment_delete' => '💬🗑️ Comment Delete',
-                        'rate' => '⭐ Rate',
-                        'favorite' => '❤️ Favorite',
-                        'unfavorite' => '💔 Unfavorite',
-                        'report' => '🚩 Report',
+                        'comment' => __('💬 Comment'),
+                        'comment_delete' => __('💬🗑️ Comment Delete'),
+                        'rate' => __('⭐ Rate'),
+                        'favorite' => __('❤️ Favorite'),
+                        'unfavorite' => __('💔 Unfavorite'),
+                        'report' => __('🚩 Report'),
                         // User Actions
-                        'search' => '🔍 Search',
-                        'contact' => '📬 Contact',
-                        'poll_vote' => '📊 Poll Vote',
-                        'profile_update' => '👤 Profile Update',
+                        'search' => __('🔍 Search'),
+                        'contact' => __('📬 Contact'),
+                        'poll_vote' => __('📊 Poll Vote'),
+                        'profile_update' => __('👤 Profile Update'),
                         // Content
-                        'wiki_submit' => '📖 Wiki Submit',
-                        'tutorial_submit' => '📖 Tutorial Submit',
+                        'wiki_submit' => __('📖 Wiki Submit'),
+                        'tutorial_submit' => __('📖 Tutorial Submit'),
                         // Finance
-                        'donation' => '💰 Donation',
+                        'donation' => __('💰 Donation'),
                         // FastDL
-                        'fastdl_download' => '🚀 FastDL Download',
-                        'fastdl_upload' => '🚀 FastDL Upload',
+                        'fastdl_download' => __('🚀 FastDL Download'),
+                        'fastdl_upload' => __('🚀 FastDL Upload'),
                     ])
                     ->multiple()
-                    ->label('Action'),
+                    ->label(__('Action')),
                 Filter::make('has_user')
-                    ->label('Logged-in Users Only')
+                    ->label(__('Logged-in Users Only'))
                     ->query(fn ($query) => $query->whereNotNull('user_id')),
                 Filter::make('today')
-                    ->label('Today')
+                    ->label(__('Today'))
                     ->query(fn ($query) => $query->whereDate('created_at', today())),
                 Filter::make('this_week')
-                    ->label('This Week')
+                    ->label(__('This Week'))
                     ->query(fn ($query) => $query->where('created_at', '>=', now()->startOfWeek())),
             ])
             ->recordActions([
                 Action::make('view_details')
-                    ->label('Details')
+                    ->label(__('Details'))
                     ->icon('heroicon-o-eye')
                     ->modalHeading(fn ($record) => 'Activity Log #' . $record->id)
                     ->modalContent(fn ($record) => view('filament.modals.activity-log-detail', ['log' => $record]))
@@ -171,7 +173,7 @@ class ActivityLogResource extends Resource
             ])
             ->toolbarActions([
                 BulkAction::make('delete_selected')
-                    ->label('Delete Selected')
+                    ->label(__('Delete Selected'))
                     ->icon('heroicon-o-trash')
                     ->color('danger')
                     ->requiresConfirmation()

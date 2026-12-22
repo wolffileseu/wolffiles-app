@@ -30,6 +30,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class TicketResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = Ticket::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-lifebuoy';
     protected static string | \UnitEnum | null $navigationGroup = 'Support';
@@ -40,38 +42,38 @@ class TicketResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Ticket')->columns(2)->schema([
-                TextInput::make('public_id')->label('ID')->disabled()->dehydrated(false),
-                Select::make('category_id')->label('Category')
+            Section::make(__('Ticket'))->columns(2)->schema([
+                TextInput::make('public_id')->label(__('ID'))->disabled()->dehydrated(false),
+                Select::make('category_id')->label(__('Category'))
                     ->options(fn () => Category::where('is_active', true)->orderBy('sort_order')->pluck('name', 'id'))
                     ->searchable()->nullable(),
                 TextInput::make('subject')->required()->maxLength(255)->columnSpanFull(),
             ]),
 
-            Section::make('Classification')->columns(4)->schema([
+            Section::make(__('Classification'))->columns(4)->schema([
                 Select::make('status')->options(TicketStatus::options())->default('new')->required(),
                 Select::make('priority')->options(TicketPriority::options())->default('normal')->required(),
                 Select::make('source')->options(TicketSource::options())->default('admin')->required(),
-                Select::make('assignee_id')->label('Assignee')
+                Select::make('assignee_id')->label(__('Assignee'))
                     ->options(fn () => User::orderBy('name')->pluck('name', 'id'))
                     ->searchable()->nullable(),
             ]),
 
-            Section::make('Requester')->columns(2)->collapsed()->schema([
-                Select::make('user_id')->label('Account')
+            Section::make(__('Requester'))->columns(2)->collapsed()->schema([
+                Select::make('user_id')->label(__('Account'))
                     ->options(fn () => User::orderBy('name')->pluck('name', 'id'))
                     ->searchable()->nullable()
-                    ->helperText('Leave empty for guest or Discord-only tickets'),
+                    ->helperText(__('Leave empty for guest or Discord-only tickets')),
                 TextInput::make('guest_name')->maxLength(120),
                 TextInput::make('guest_email')->email()->maxLength(190),
                 TextInput::make('discord_username')->maxLength(120)->disabled(),
             ]),
 
-            Section::make('Channels')->columns(2)->collapsed()->schema([
+            Section::make(__('Channels'))->columns(2)->collapsed()->schema([
                 Select::make('reply_channel')->options(TicketSource::options())->default('web')
-                    ->helperText('Where replies are delivered by default'),
+                    ->helperText(__('Where replies are delivered by default')),
                 TextInput::make('discord_thread_id')->maxLength(32)->disabled()
-                    ->helperText('Set automatically when the Discord thread is created'),
+                    ->helperText(__('Set automatically when the Discord thread is created')),
             ]),
         ]);
     }
@@ -81,7 +83,7 @@ class TicketResource extends Resource
         return $table
             ->defaultSort('last_activity_at', 'desc')
             ->columns([
-                TextColumn::make('public_id')->label('ID')
+                TextColumn::make('public_id')->label(__('ID'))
                     ->color('gray')->size('sm')->copyable()->searchable()->sortable(),
                 TextColumn::make('subject')->searchable()->limit(55)->weight('medium'),
                 TextColumn::make('category.name')->badge()->placeholder('—')->sortable(),
@@ -95,9 +97,9 @@ class TicketResource extends Resource
                     ->formatStateUsing(fn (TicketSource $state) => $state->label())
                     ->color(fn (TicketSource $state) => $state->color())
                     ->toggleable(),
-                TextColumn::make('requester_name')->label('From')->limit(28),
-                TextColumn::make('assignee.name')->label('Assignee')->placeholder('—')->toggleable(),
-                TextColumn::make('last_activity_at')->label('Activity')->since()->sortable(),
+                TextColumn::make('requester_name')->label(__('From'))->limit(28),
+                TextColumn::make('assignee.name')->label(__('Assignee'))->placeholder('—')->toggleable(),
+                TextColumn::make('last_activity_at')->label(__('Activity'))->since()->sortable(),
                 TextColumn::make('created_at')->date()->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -105,18 +107,18 @@ class TicketResource extends Resource
                 SelectFilter::make('status')->options(TicketStatus::options()),
                 SelectFilter::make('priority')->options(TicketPriority::options()),
                 SelectFilter::make('source')->options(TicketSource::options()),
-                SelectFilter::make('category_id')->label('Category')
+                SelectFilter::make('category_id')->label(__('Category'))
                     ->options(fn () => Category::orderBy('sort_order')->pluck('name', 'id')),
-                SelectFilter::make('assignee_id')->label('Assignee')
+                SelectFilter::make('assignee_id')->label(__('Assignee'))
                     ->options(fn () => User::orderBy('name')->pluck('name', 'id')),
-                Filter::make('unassigned')->label('Unassigned only')
+                Filter::make('unassigned')->label(__('Unassigned only'))
                     ->query(fn (Builder $q) => $q->whereNull('assignee_id')),
-                Filter::make('open')->label('Open only')
+                Filter::make('open')->label(__('Open only'))
                     ->query(fn (Builder $q) => $q->whereIn('status', ['new', 'open', 'pending', 'on_hold'])),
             ])
             ->recordActions([
                 Action::make('assignToMe')
-                    ->label('Take')
+                    ->label(__('Take'))
                     ->icon('heroicon-o-hand-raised')
                     ->color('success')
                     ->visible(fn (Ticket $record) => $record->assignee_id === null)

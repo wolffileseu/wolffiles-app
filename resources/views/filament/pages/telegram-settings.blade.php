@@ -3,7 +3,7 @@
 
         <x-filament::section>
             <x-slot name="heading">
-                🤖 Telegram Bot Settings
+                🤖 {{ __('Telegram Bot Settings') }}
             </x-slot>
 
             <div class="space-y-4">
@@ -11,19 +11,19 @@
                     <label class="fi-fo-field-wrp-label inline-flex items-center gap-x-3">
                         <input type="checkbox" wire:model="enabled"
                             class="fi-checkbox-input rounded border-gray-300 text-primary-600 shadow-sm focus:ring-primary-600">
-                        <span class="text-sm font-medium">Enable Telegram Notifications</span>
+                        <span class="text-sm font-medium">{{ __('Enable Telegram Notifications') }}</span>
                     </label>
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Bot Token</label>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ __('Bot Token') }}</label>
                     <input type="text" wire:model="bot_token"
                         class="fi-input block w-full rounded-lg border-gray-300 shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                         placeholder="123456:ABC-DEF...">
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Chat ID</label>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ __('Chat ID') }}</label>
                     <input type="text" wire:model="chat_id"
                         class="fi-input block w-full rounded-lg border-gray-300 shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                         placeholder="707894553">
@@ -33,10 +33,10 @@
 
         <x-filament::section class="mt-4">
             <x-slot name="heading">
-                📋 Notification Events
+                📋 {{ __('Notification Events') }}
             </x-slot>
             <x-slot name="description">
-                Select which events should send Telegram notifications
+                {{ __('Select which events should send Telegram notifications') }}
             </x-slot>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -52,11 +52,11 @@
 
         <div class="mt-4 flex gap-3">
             <x-filament::button type="submit">
-                💾 Save Settings
+                💾 {{ __('Save Settings') }}
             </x-filament::button>
 
             <x-filament::button color="gray" wire:click="testConnection" type="button">
-                🧪 Send Test Message
+                🧪 {{ __('Send Test Message') }}
             </x-filament::button>
         </div>
     </form>

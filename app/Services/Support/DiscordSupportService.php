@@ -175,7 +175,7 @@ class DiscordSupportService
 
     public function ticketEmbed(Ticket $ticket): array
     {
-        $url = url('/admin/support/tickets/'.$ticket->id.'/edit');
+        $url = \App\Support\AdminUrl::to('support/tickets/'.$ticket->id.'/edit');
 
         return [
             'title'       => $ticket->public_id.' — '.mb_substr($ticket->subject, 0, 200),
@@ -207,7 +207,7 @@ class DiscordSupportService
                 'type'  => 2,
                 'style' => 5, // Link
                 'label' => 'Open in panel',
-                'url'   => url('/admin/support/tickets/'.$ticket->id.'/edit'),
+                'url'   => \App\Support\AdminUrl::to('support/tickets/'.$ticket->id.'/edit'),
             ]],
         ]];
     }

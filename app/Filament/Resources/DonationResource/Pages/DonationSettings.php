@@ -20,6 +20,8 @@ use App\Filament\Resources\DonationResource;
  */
 class DonationSettings extends Page implements HasForms
 {
+    use \App\Filament\Concerns\TranslatesPageLabels;
+
     use InteractsWithForms;
 
     protected static string $resource = DonationResource::class;
@@ -51,50 +53,50 @@ class DonationSettings extends Page implements HasForms
     {
         return $schema
             ->components([
-                Section::make('General')
+                Section::make(__('General'))
                     ->schema([
                         TextInput::make('monthly_goal')
-                            ->label('Monthly Goal (€)')
+                            ->label(__('Monthly Goal (€)'))
                             ->numeric()
                             ->prefix('€')
                             ->required(),
                         Textarea::make('donation_message')
-                            ->label('Donation Page Message')
+                            ->label(__('Donation Page Message'))
                             ->rows(3)
-                            ->helperText('Shown on the donate page'),
+                            ->helperText(__('Shown on the donate page')),
                         Textarea::make('thank_you_text')
-                            ->label('Thank You Message')
+                            ->label(__('Thank You Message'))
                             ->rows(2)
-                            ->helperText('Shown after successful donation'),
+                            ->helperText(__('Shown after successful donation')),
                     ]),
 
-                Section::make('Monthly Costs (shown on donate page)')
+                Section::make(__('Monthly Costs (shown on donate page)'))
                     ->schema([
-                        TextInput::make('cost_servers')->label('Server Hosting (€)')->numeric()->prefix('€'),
-                        TextInput::make('cost_storage')->label('File Storage S3 (€)')->numeric()->prefix('€'),
-                        TextInput::make('cost_domain')->label('Domain & SSL (€)')->numeric()->prefix('€'),
-                        TextInput::make('cost_other')->label('Other Costs (€)')->numeric()->prefix('€'),
+                        TextInput::make('cost_servers')->label(__('Server Hosting (€)'))->numeric()->prefix('€'),
+                        TextInput::make('cost_storage')->label(__('File Storage S3 (€)'))->numeric()->prefix('€'),
+                        TextInput::make('cost_domain')->label(__('Domain & SSL (€)'))->numeric()->prefix('€'),
+                        TextInput::make('cost_other')->label(__('Other Costs (€)'))->numeric()->prefix('€'),
                     ])->columns(2),
 
-                Section::make('PayPal')
+                Section::make(__('PayPal'))
                     ->schema([
-                        Toggle::make('paypal_enabled')->label('PayPal Enabled'),
+                        Toggle::make('paypal_enabled')->label(__('PayPal Enabled')),
                         TextInput::make('paypal_email')
-                            ->label('PayPal Business E-Mail')
+                            ->label(__('PayPal Business E-Mail'))
                             ->email()
-                            ->helperText('Your PayPal e-mail for receiving donations'),
+                            ->helperText(__('Your PayPal e-mail for receiving donations')),
                     ]),
 
-                Section::make('Notifications')
+                Section::make(__('Notifications'))
                     ->schema([
                         TextInput::make('notification_email')
-                            ->label('E-Mail Notification')
+                            ->label(__('E-Mail Notification'))
                             ->email()
-                            ->helperText('Receive e-mail for every donation'),
+                            ->helperText(__('Receive e-mail for every donation')),
                         TextInput::make('discord_webhook_url')
-                            ->label('Discord Webhook URL')
+                            ->label(__('Discord Webhook URL'))
                             ->url()
-                            ->helperText('Webhook for donation announcements in Discord'),
+                            ->helperText(__('Webhook for donation announcements in Discord')),
                     ]),
             ])
             ->statePath('data');
@@ -110,7 +112,7 @@ class DonationSettings extends Page implements HasForms
         }
 
         Notification::make()
-            ->title('Settings saved!')
+            ->title(__('Settings saved!'))
             ->success()
             ->send();
     }

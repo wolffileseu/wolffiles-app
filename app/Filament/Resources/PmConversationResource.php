@@ -27,6 +27,8 @@ use Filament\Tables\Table;
 
 class PmConversationResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = PmConversation::class;
 
     protected static string | \BackedEnum | null $navigationIcon = "heroicon-o-chat-bubble-left-right";
@@ -62,24 +64,24 @@ class PmConversationResource extends Resource
         return $table
             ->columns([
                 TextColumn::make("id")
-                    ->label("ID")
+                    ->label(__("ID"))
                     ->sortable()
                     ->size("sm"),
 
                 TextColumn::make("type")
-                    ->label("Type")
+                    ->label(__("Type"))
                     ->badge()
                     ->color(fn (string $state): string => $state === "group" ? "info" : "gray")
                     ->size("sm"),
 
                 TextColumn::make("subject")
-                    ->label("Subject")
+                    ->label(__("Subject"))
                     ->limit(40)
-                    ->placeholder("(no subject)")
+                    ->placeholder(__("(no subject)"))
                     ->size("sm"),
 
                 TextColumn::make("participants_summary")
-                    ->label("Participants")
+                    ->label(__("Participants"))
                     ->getStateUsing(function ($record) {
                         return $record->participants
                             ->take(4)
@@ -90,26 +92,26 @@ class PmConversationResource extends Resource
                     ->size("sm"),
 
                 TextColumn::make("message_count")
-                    ->label("Msgs")
+                    ->label(__("Msgs"))
                     ->numeric()
                     ->sortable()
                     ->alignCenter()
                     ->size("sm"),
 
                 IconColumn::make("locked")
-                    ->label("Locked")
+                    ->label(__("Locked"))
                     ->boolean()
                     ->size("sm"),
 
                 TextColumn::make("last_message_at")
-                    ->label("Last activity")
+                    ->label(__("Last activity"))
                     ->dateTime("Y-m-d H:i")
                     ->sortable()
-                    ->placeholder("never")
+                    ->placeholder(__("never"))
                     ->size("sm"),
 
                 TextColumn::make("created_at")
-                    ->label("Created")
+                    ->label(__("Created"))
                     ->date("Y-m-d")
                     ->sortable()
                     ->size("sm")
@@ -123,13 +125,13 @@ class PmConversationResource extends Resource
                     ]),
 
                 TernaryFilter::make("locked")
-                    ->label("Lock state")
-                    ->trueLabel("Locked only")
-                    ->falseLabel("Unlocked only"),
+                    ->label(__("Lock state"))
+                    ->trueLabel(__("Locked only"))
+                    ->falseLabel(__("Unlocked only")),
             ])
             ->recordActions([
                 ViewAction::make()
-                    ->label("View"),
+                    ->label(__("View")),
             ])
             ->toolbarActions([])
             ->defaultSort("last_message_at", "desc");
@@ -141,46 +143,46 @@ class PmConversationResource extends Resource
             Section::make("Conversation #" . $schema->getRecord()?->id)
                 ->schema([
                     TextEntry::make("type")->badge()->color(fn ($state) => $state === "group" ? "info" : "gray"),
-                    TextEntry::make("subject")->placeholder("(no subject)"),
-                    TextEntry::make("creator.name")->label("Created by"),
+                    TextEntry::make("subject")->placeholder(__("(no subject)")),
+                    TextEntry::make("creator.name")->label(__("Created by")),
                     TextEntry::make("created_at")->dateTime(),
-                    TextEntry::make("last_message_at")->dateTime()->placeholder("never"),
+                    TextEntry::make("last_message_at")->dateTime()->placeholder(__("never")),
                     IconEntry::make("locked")->boolean(),
                     TextEntry::make("message_count")->numeric(),
                 ])
                 ->columns(3),
 
-            Section::make("Participants")
+            Section::make(__("Participants"))
                 ->schema([
                     RepeatableEntry::make("participants")
                         ->schema([
-                            TextEntry::make("user.name")->label("User")->weight("bold"),
+                            TextEntry::make("user.name")->label(__("User"))->weight("bold"),
                             TextEntry::make("joined_at")->dateTime("Y-m-d H:i"),
-                            TextEntry::make("left_at")->dateTime("Y-m-d H:i")->placeholder("active"),
-                            TextEntry::make("last_read_at")->dateTime("Y-m-d H:i")->placeholder("never"),
+                            TextEntry::make("left_at")->dateTime("Y-m-d H:i")->placeholder(__("active")),
+                            TextEntry::make("last_read_at")->dateTime("Y-m-d H:i")->placeholder(__("never")),
                         ])
                         ->columns(4),
                 ])
                 ->collapsed(),
 
-            Section::make("Messages")
+            Section::make(__("Messages"))
                 ->schema([
                     RepeatableEntry::make("messages")
                         ->schema([
                             TextEntry::make("sender.name")
-                                ->label("From")
+                                ->label(__("From"))
                                 ->weight("bold")
                                 ->columnSpan(1),
                             TextEntry::make("created_at")
-                                ->label("Sent")
+                                ->label(__("Sent"))
                                 ->dateTime("Y-m-d H:i:s")
                                 ->columnSpan(1),
                             TextEntry::make("ip_address")
-                                ->label("IP")
+                                ->label(__("IP"))
                                 ->copyable()
                                 ->columnSpan(1),
                             TextEntry::make("body")
-                                ->label("Body")
+                                ->label(__("Body"))
                                 ->placeholder(fn ($record) => $record?->body_purged_at ? "(purged by retention on " . $record->body_purged_at->format("Y-m-d") . ")" : "(empty)")
                                 ->columnSpanFull()
                                 ->html(),

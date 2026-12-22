@@ -42,6 +42,20 @@ use Illuminate\Support\HtmlString;
 
 class FileResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
+    public static function getNavigationBadge(): ?string
+    {
+        $n = static::getModel()::where('status', 'pending')->count();
+
+        return $n > 0 ? (string) $n : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
     protected static ?string $model = File::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-document-arrow-up';
     protected static string | \UnitEnum | null $navigationGroup = 'Files';
@@ -55,7 +69,7 @@ class FileResource extends Resource
             Tabs::make('File')->tabs([
 
                 // Tab 1: Content
-                Tab::make('Content')->schema([
+                Tab::make(__('Content'))->schema([
                     TextInput::make('title')->required()->maxLength(255),
                     TextInput::make('slug')->maxLength(255)->unique(ignoreRecord: true),
                     Select::make('category_id')
@@ -73,35 +87,35 @@ class FileResource extends Resource
                         ->searchable()
                         ->required(),
                     Textarea::make('description')->rows(4),
-                    RichEditor::make('description_html')->label('Description (Rich)'),
+                    RichEditor::make('description_html')->label(__('Description (Rich)')),
                 ])->columns(2),
 
                 // Tab 2: File Info
-                Tab::make('File Info')->schema([
+                Tab::make(__('File Info'))->schema([
                     TextInput::make('file_name'),
                     TextInput::make('file_size')->numeric(),
-                    TextInput::make('file_hash')->label('SHA256'),
+                    TextInput::make('file_hash')->label(__('SHA256')),
                     TextInput::make('map_name'),
                     TextInput::make('version'),
                     TextInput::make('original_author'),
                     Select::make('game')
                         ->options([
-                            'ET' => 'Enemy Territory',
-                            'RtCW' => 'Return to Castle Wolfenstein',
-                            'ET Quake Wars' => 'ET: Quake Wars',
-                            'ET-Domination' => 'ET-Domination',
-                            'ETFortress' => 'ETFortress',
-                            'True Combat Elite' => 'True Combat Elite',
-                            'Wolf Classic' => 'Wolf Classic',
-                            'Wolfenstein' => 'Wolfenstein',
+                            'ET' => __('Enemy Territory'),
+                            'RtCW' => __('Return to Castle Wolfenstein'),
+                            'ET Quake Wars' => __('ET: Quake Wars'),
+                            'ET-Domination' => __('ET-Domination'),
+                            'ETFortress' => __('ETFortress'),
+                            'True Combat Elite' => __('True Combat Elite'),
+                            'Wolf Classic' => __('Wolf Classic'),
+                            'Wolfenstein' => __('Wolfenstein'),
                         ])
                         ->default('ET'),
                 ])->columns(2),
 
                 // Tab 3: Tags
-                Tab::make('Tags')->schema([
+                Tab::make(__('Tags'))->schema([
                     Select::make('tags')
-                        ->label('Tags')
+                        ->label(__('Tags'))
                         ->multiple()
                         ->relationship('tags', 'name')
                         ->preload()
@@ -112,17 +126,17 @@ class FileResource extends Resource
                                 ->maxLength(50)
                                 ->unique('tags', 'name'),
                         ])
-                        ->helperText('Select existing tags or create new ones. Use tags like Objective, Frag, Trickjump, Sniper, etc.'),
+                        ->helperText(__('Select existing tags or create new ones. Use tags like Objective, Frag, Trickjump, Sniper, etc.')),
 
                     Placeholder::make('suggested_tags')
-                        ->label('Suggested Tags')
+                        ->label(__('Suggested Tags'))
                         ->content('Map Type: Objective, Frag, Trickjump, Deathmatch, CTF, Last Man Standing — Style: Sniper, Panzer, Rifle, CQB, Indoor, Outdoor — Size: Small, Medium, Large — Theme: WW2, Desert, Snow, Urban, Forest, Beach, Night — Quality: Final, Beta, Competitive, Fun Map'),
                 ]),
 
                 // Tab 4: Screenshots
-                Tab::make('Screenshots')->schema([
+                Tab::make(__('Screenshots'))->schema([
                     Placeholder::make('current_screenshots')
-                        ->label('Current Screenshots')
+                        ->label(__('Current Screenshots'))
                         ->content(function (?File $record): HtmlString {
                             if (!$record || $record->screenshots->isEmpty()) {
                                 return new HtmlString('<p class="text-gray-500">No screenshots yet.</p>');
@@ -146,8 +160,8 @@ class FileResource extends Resource
                         ->visible(fn (?File $record) => $record !== null),
 
                     FileUpload::make('new_screenshots')
-                        ->label('Add Screenshots')
-                        ->helperText('Upload additional screenshots. Existing screenshots will be kept.')
+                        ->label(__('Add Screenshots'))
+                        ->helperText(__('Upload additional screenshots. Existing screenshots will be kept.'))
                         ->multiple()
                         ->image()
                         ->maxSize(10240)
@@ -158,16 +172,16 @@ class FileResource extends Resource
                         ->dehydrated(false),
 
                     TextInput::make('delete_screenshot_ids')
-                        ->label('Delete Screenshots (IDs)')
-                        ->helperText('Enter screenshot IDs to delete, separated by commas (e.g. "12,15,18"). See IDs on images above.')
-                        ->placeholder('e.g. 12,15,18')
+                        ->label(__('Delete Screenshots (IDs)'))
+                        ->helperText(__('Enter screenshot IDs to delete, separated by commas (e.g. "12,15,18"). See IDs on images above.'))
+                        ->placeholder(__('e.g. 12,15,18'))
                         ->dehydrated(false),
                 ]),
 
                 // Tab 5: Status
-                Tab::make('Status')->schema([
+                Tab::make(__('Status'))->schema([
                     Select::make('status')
-                        ->options(['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected'])
+                        ->options(['pending' => __('Pending'), 'approved' => __('Approved'), 'rejected' => __('Rejected')])
                         ->required(),
                     Textarea::make('rejection_reason'),
                     Toggle::make('is_featured'),
@@ -186,11 +200,11 @@ class FileResource extends Resource
             ->columns([
                 TextColumn::make('id')->sortable(),
                 TextColumn::make('title')->searchable()->sortable()->limit(40),
-                TextColumn::make('user.name')->label('Uploader')->sortable(),
+                TextColumn::make('user.name')->label(__('Uploader'))->sortable(),
                 TextColumn::make('category.name')->sortable(),
                 TextColumn::make('game')->badge()->sortable(),
                 TextColumn::make('tags.name')
-                    ->label('Tags')
+                    ->label(__('Tags'))
                     ->badge()
                     ->color('warning')
                     ->separator(', ')
@@ -214,7 +228,7 @@ class FileResource extends Resource
             ->defaultPaginationPageOption(25)
             ->filters([
                 SelectFilter::make('status')
-                    ->options(['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected']),
+                    ->options(['pending' => __('Pending'), 'approved' => __('Approved'), 'rejected' => __('Rejected')]),
                 SelectFilter::make('category_id')
                     ->relationship(
                         name: 'category',
@@ -222,24 +236,24 @@ class FileResource extends Resource
                         modifyQueryUsing: fn ($query) => $query->with('parent')->orderBy('parent_id')->orderBy('sort_order')->orderBy('name'),
                     )
                     ->getOptionLabelFromRecordUsing(fn ($record) => $record->parent ? "{$record->parent->name} → {$record->name}" : $record->name)
-                    ->label('Category'),
+                    ->label(__('Category')),
                 SelectFilter::make('game')
                     ->options([
-                        'ET' => 'Enemy Territory',
-                        'RtCW' => 'RtCW',
-                        'ET Quake Wars' => 'ET Quake Wars',
+                        'ET' => __('Enemy Territory'),
+                        'RtCW' => __('RtCW'),
+                        'ET Quake Wars' => __('ET Quake Wars'),
                     ]),
                 SelectFilter::make('tags')
                     ->relationship('tags', 'name')
                     ->multiple()
                     ->preload()
-                    ->label('Tags'),
+                    ->label(__('Tags')),
             ])
             ->recordActions([
                 EditAction::make(),
 
                 Action::make('approve')
-                    ->label('Approve')
+                    ->label(__('Approve'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
         /** @var \App\Models\File $record */
@@ -254,18 +268,18 @@ class FileResource extends Resource
                         ]);
                         DiscordWebhookService::notifyFileApproved($record);
                         app(SocialMediaService::class)->broadcastFileApproved($record);
-                        Notification::make()->title('File approved!')->success()->send();
+                        Notification::make()->title(__('File approved!'))->success()->send();
                     }),
 
                 Action::make('reject')
-                    ->label('Reject')
+                    ->label(__('Reject'))
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
         /** @var \App\Models\File $record */
                     ->visible(fn (File $record) => $record->status === 'pending')
                     ->schema([
                         Textarea::make('rejection_reason')
-                            ->label('Reason')
+                            ->label(__('Reason'))
                             ->required(),
                     ])
                     ->action(function (File $record, array $data) {
@@ -275,14 +289,14 @@ class FileResource extends Resource
                             'reviewed_by' => auth()->id(),
                             'reviewed_at' => now(),
                         ]);
-                        Notification::make()->title('File rejected.')->warning()->send();
+                        Notification::make()->title(__('File rejected.'))->warning()->send();
                     }),
             ])
             ->toolbarActions([
                 DeleteBulkAction::make(),
 
                 BulkAction::make('bulk_approve')
-                    ->label('Approve Selected')
+                    ->label(__('Approve Selected'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->requiresConfirmation()
@@ -307,12 +321,12 @@ class FileResource extends Resource
                     }),
 
                 BulkAction::make('bulk_reject')
-                    ->label('Reject Selected')
+                    ->label(__('Reject Selected'))
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
                     ->form([
                         Textarea::make('rejection_reason')
-                            ->label('Reason (applies to all)')
+                            ->label(__('Reason (applies to all)'))
                             ->required(),
                     ])
                     ->requiresConfirmation()
@@ -335,12 +349,12 @@ class FileResource extends Resource
                     }),
 
                 BulkAction::make('bulk_tag')
-                    ->label('Add Tags')
+                    ->label(__('Add Tags'))
                     ->icon('heroicon-o-tag')
                     ->color('warning')
                     ->form([
                         Select::make('tags')
-                            ->label('Tags to add')
+                            ->label(__('Tags to add'))
                             ->multiple()
                             ->options(Tag::pluck('name', 'id'))
                             ->searchable()

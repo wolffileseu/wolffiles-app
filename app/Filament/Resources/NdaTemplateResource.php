@@ -20,6 +20,8 @@ use Filament\Tables\Table;
 
 class NdaTemplateResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = NdaTemplate::class;
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-document-text';
@@ -38,37 +40,37 @@ class NdaTemplateResource extends Resource
     {
         return $schema->components([
             TextInput::make('name')
-                ->label('Bezeichnung')
+                ->label(__('Bezeichnung'))
                 ->required()
                 ->maxLength(255),
 
             Select::make('locale')
-                ->label('Sprache')
+                ->label(__('Sprache'))
                 ->options([
-                    'de' => 'Deutsch',
-                    'en' => 'English',
+                    'de' => __('Deutsch'),
+                    'en' => __('English'),
                 ])
                 ->required(),
 
             TextInput::make('version')
-                ->label('Version')
+                ->label(__('Version'))
                 ->numeric()
                 ->minValue(1)
                 ->default(1)
                 ->required()
-                ->helperText('Pro Sprache eindeutig. Bestehende Vertraege bleiben an ihrer Version haengen.'),
+                ->helperText(__('Pro Sprache eindeutig. Bestehende Vertraege bleiben an ihrer Version haengen.')),
 
             Toggle::make('is_active')
-                ->label('Aktiv')
-                ->helperText('Nur die aktive Vorlage wird fuer neue Einladungen verwendet.')
+                ->label(__('Aktiv'))
+                ->helperText(__('Nur die aktive Vorlage wird fuer neue Einladungen verwendet.'))
                 ->default(false),
 
             Textarea::make('body')
-                ->label('Vertragstext (Markdown)')
+                ->label(__('Vertragstext (Markdown)'))
                 ->required()
                 ->rows(30)
                 ->columnSpanFull()
-                ->helperText('Platzhalter im Format {{ $volunteer_name }}. Verfuegbar: version, version_date, volunteer_name, volunteer_username, volunteer_email, volunteer_discord, volunteer_birthdate, volunteer_country, role_name, permissions_list, penalty_amount, log_retention_months, authoritative_language, signed_at, signed_ip, signed_user_agent'),
+                ->helperText(__('Platzhalter im Format {{ $volunteer_name }}. Verfuegbar: version, version_date, volunteer_name, volunteer_username, volunteer_email, volunteer_discord, volunteer_birthdate, volunteer_country, role_name, permissions_list, penalty_amount, log_retention_months, authoritative_language, signed_at, signed_ip, signed_user_agent')),
         ]);
     }
 
@@ -77,29 +79,29 @@ class NdaTemplateResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')
-                    ->label('Bezeichnung')
+                    ->label(__('Bezeichnung'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('locale')
-                    ->label('Sprache')
+                    ->label(__('Sprache'))
                     ->badge()
                     ->sortable(),
 
                 TextColumn::make('version')
-                    ->label('Version')
+                    ->label(__('Version'))
                     ->sortable(),
 
                 IconColumn::make('is_active')
-                    ->label('Aktiv')
+                    ->label(__('Aktiv'))
                     ->boolean(),
 
                 TextColumn::make('ndas_count')
                     ->counts('ndas')
-                    ->label('Unterschriften'),
+                    ->label(__('Unterschriften')),
 
                 TextColumn::make('created_at')
-                    ->label('Erstellt')
+                    ->label(__('Erstellt'))
                     ->dateTime('d.m.Y H:i')
                     ->sortable(),
             ])

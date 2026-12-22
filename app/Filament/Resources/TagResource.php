@@ -22,6 +22,8 @@ use Filament\Tables\Table;
 
 class TagResource extends Resource
 {
+    use \App\Filament\Concerns\TranslatesResourceLabels;
+
     protected static ?string $model = Tag::class;
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-tag';
     protected static string | \UnitEnum | null $navigationGroup = 'Content';
@@ -34,7 +36,7 @@ class TagResource extends Resource
             TextInput::make('name')->required(),
             TextInput::make('slug')->unique(ignoreRecord: true),
             Select::make('type')->options([
-                'general' => 'General', 'game' => 'Game', 'mod' => 'Mod', 'feature' => 'Feature',
+                'general' => __('General'), 'game' => __('Game'), 'mod' => __('Mod'), 'feature' => __('Feature'),
             ])->default('general'),
             KeyValue::make('name_translations'),
         ]);

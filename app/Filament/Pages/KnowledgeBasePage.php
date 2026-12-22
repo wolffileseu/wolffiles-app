@@ -10,6 +10,8 @@ use Filament\Notifications\Notification;
 
 class KnowledgeBasePage extends Page
 {
+    use \App\Filament\Concerns\TranslatesPageLabels;
+
     use HasPageShield;
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-book-open';
@@ -98,7 +100,7 @@ class KnowledgeBasePage extends Page
     public function save(): void
     {
         if (empty($this->editTitle)) {
-            Notification::make()->title('Title is required')->danger()->send();
+            Notification::make()->title(__('Title is required'))->danger()->send();
             return;
         }
 
@@ -121,10 +123,10 @@ class KnowledgeBasePage extends Page
             $article = KnowledgeBase::create($data);
             $this->selectedArticle = $article->id;
             $this->creating = false;
-            Notification::make()->title('Article created!')->success()->send();
+            Notification::make()->title(__('Article created!'))->success()->send();
         } else {
             KnowledgeBase::find($this->selectedArticle)->update($data);
-            Notification::make()->title('Article saved!')->success()->send();
+            Notification::make()->title(__('Article saved!'))->success()->send();
         }
 
         $this->editing = false;
@@ -141,7 +143,7 @@ class KnowledgeBasePage extends Page
         if ($this->selectedArticle) {
             KnowledgeBase::find($this->selectedArticle)?->delete();
             $this->selectedArticle = null;
-            Notification::make()->title('Article deleted')->success()->send();
+            Notification::make()->title(__('Article deleted'))->success()->send();
         }
     }
 }

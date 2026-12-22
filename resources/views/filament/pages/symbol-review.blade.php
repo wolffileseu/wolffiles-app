@@ -1,7 +1,7 @@
 <x-filament-panels::page>
 <div x-data="{ big: null, bigName: '' }" x-on:keydown.escape.window="big = null">
     <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:.25rem">
-        @foreach (['pending' => 'Offen', 'flagged' => 'NS-Symbol', 'safe' => 'Harmlos'] as $key => $label)
+        @foreach (['pending' => __('Offen'), 'flagged' => __('NS-Symbol'), 'safe' => __('Harmlos')] as $key => $label)
             <button type="button" wire:click="setStatus('{{ $key }}')"
                     style="padding:.4rem .8rem;border-radius:.5rem;font-size:.85rem;font-weight:600;
                            {{ $status === $key ? 'background:#dc2626;color:#fff' : 'background:rgba(127,127,127,.15)' }}">
@@ -9,28 +9,28 @@
             </button>
         @endforeach
         <span style="margin-left:auto;font-size:.85rem;opacity:.75">
-            Markierte Dateien: <strong>{{ $flaggedFiles }}</strong>
+            {{ __('Markierte Dateien:') }} <strong>{{ $flaggedFiles }}</strong>
         </span>
     </div>
 
     <p style="font-size:.8rem;opacity:.7;margin:0">
-        Sortiert nach Trefferwahrscheinlichkeit. <strong>G</strong> = Geometrie-Detektor (Hakenkreuz-Form, ab ca. 0,15 auffällig),
-        <strong>K</strong> = Bildmodell. Die Entscheidung gilt für alle Dateien mit diesem Bild.
-        „Harmlos“ = kein verfassungswidriges Kennzeichen (z.&nbsp;B. ET-Achsen-Emblem, Eisernes Kreuz, Wehrmachtsbalkenkreuz).
+        {{ __('Sortiert nach Trefferwahrscheinlichkeit.') }} <strong>G</strong> {{ __('= Geometrie-Detektor (Hakenkreuz-Form, ab ca. 0,15 auffällig),') }}
+        <strong>K</strong> {{ __('= Bildmodell. Die Entscheidung gilt für alle Dateien mit diesem Bild.') }}
+        {{ __('„Harmlos“ = kein verfassungswidriges Kennzeichen (z. B. ET-Achsen-Emblem, Eisernes Kreuz, Wehrmachtsbalkenkreuz).') }}
     </p>
 
     @if ($status === 'pending' && $items->count())
         <div>
             <button type="button" wire:click="pageSafe"
-                    wire:confirm="Alle {{ $items->count() }} Bilder dieser Seite als harmlos markieren?"
+                    wire:confirm="{{ __('Alle :count Bilder dieser Seite als harmlos markieren?', ['count' => $items->count()]) }}"
                     style="padding:.4rem .8rem;border-radius:.5rem;font-size:.85rem;background:#16a34a;color:#fff;font-weight:600">
-                Ganze Seite harmlos
+                {{ __('Ganze Seite harmlos') }}
             </button>
         </div>
     @endif
 
     @if (! $items->count())
-        <div style="padding:2rem;text-align:center;opacity:.6">Keine Bilder in dieser Liste.</div>
+        <div style="padding:2rem;text-align:center;opacity:.6">{{ __('Keine Bilder in dieser Liste.') }}</div>
     @endif
 
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.75rem">
@@ -38,7 +38,7 @@
             <div wire:key="img-{{ $it->id }}"
                  style="border-radius:.6rem;overflow:hidden;background:rgba(127,127,127,.1);border:2px solid {{ $it->status === 'flagged' ? '#dc2626' : ($it->status === 'safe' ? '#16a34a' : 'transparent') }}">
                 <div style="aspect-ratio:1/1;background:#111;display:flex;align-items:center;justify-content:center;cursor:pointer"
-                     x-on:click="big = @js(route('symbol-review.preview', $it->id)); bigName = @js($it->sample_path)" title="Groß anzeigen">
+                     x-on:click="big = @js(route('symbol-review.preview', $it->id)); bigName = @js($it->sample_path)" title="{{ __('Groß anzeigen') }}">
                     @if ($it->thumb)
                         <img src="data:image/jpeg;base64,{{ base64_encode($it->thumb) }}" alt=""
                              style="max-width:100%;max-height:100%;object-fit:contain;image-rendering:auto">
@@ -50,28 +50,28 @@
                     <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="{{ $it->sample_path }}">{{ basename($it->sample_path) }}</div>
                     <div style="opacity:.7">
                         G {{ number_format($it->geo_score, 2, ',', '') }} · K {{ number_format($it->clip_score, 2, ',', '') }}
-                        · <a href="#" wire:click.prevent="toggleOpen({{ $it->id }})" style="text-decoration:underline">{{ $it->occurrences_count }} {{ $it->occurrences_count === 1 ? 'Datei' : 'Dateien' }}</a>
-                        @if ($it->source === 'name') · Name @endif
+                        · <a href="#" wire:click.prevent="toggleOpen({{ $it->id }})" style="text-decoration:underline">{{ $it->occurrences_count }} {{ $it->occurrences_count === 1 ? __('Datei') : __('Dateien') }}</a>
+                        @if ($it->source === 'name') · {{ __('Name') }} @endif
                     </div>
                 </div>
                 <div style="display:flex;gap:.25rem;padding:0 .5rem .5rem">
                     @if ($it->status !== 'flagged')
                         <button type="button" wire:click="decide({{ $it->id }}, 'flagged')"
-                                style="flex:1;padding:.3rem;border-radius:.4rem;font-size:.75rem;font-weight:600;background:#dc2626;color:#fff">NS-Symbol</button>
+                                style="flex:1;padding:.3rem;border-radius:.4rem;font-size:.75rem;font-weight:600;background:#dc2626;color:#fff">{{ __('NS-Symbol') }}</button>
                     @endif
                     @if ($it->status !== 'safe')
                         <button type="button" wire:click="decide({{ $it->id }}, 'safe')"
-                                style="flex:1;padding:.3rem;border-radius:.4rem;font-size:.75rem;font-weight:600;background:#16a34a;color:#fff">Harmlos</button>
+                                style="flex:1;padding:.3rem;border-radius:.4rem;font-size:.75rem;font-weight:600;background:#16a34a;color:#fff">{{ __('Harmlos') }}</button>
                     @endif
                     @if ($it->status !== 'pending')
                         <button type="button" wire:click="decide({{ $it->id }}, 'pending')"
-                                style="padding:.3rem .5rem;border-radius:.4rem;font-size:.75rem;background:rgba(127,127,127,.25)" title="Zurück auf offen">↺</button>
+                                style="padding:.3rem .5rem;border-radius:.4rem;font-size:.75rem;background:rgba(127,127,127,.25)" title="{{ __('Zurück auf offen') }}">↺</button>
                     @endif
                 </div>
             </div>
             @if ($openId === $it->id && $open)
                 <div style="grid-column:1/-1;padding:.75rem;border-radius:.6rem;background:rgba(127,127,127,.12);font-size:.8rem">
-                    <strong>Vorkommen ({{ $open->count() }}{{ $open->count() >= 200 ? '+' : '' }}):</strong>
+                    <strong>{{ __('Vorkommen') }} ({{ $open->count() }}{{ $open->count() >= 200 ? '+' : '' }}):</strong>
                     <ul style="margin:.4rem 0 0;padding-left:1rem;max-height:240px;overflow:auto">
                         @foreach ($open as $o)
                             <li>
@@ -89,7 +89,7 @@
         <div style="display:flex;gap:.5rem;align-items:center;justify-content:center;margin-top:.5rem">
             <button type="button" wire:click="goTo({{ $page - 1 }})" @disabled($page <= 1)
                     style="padding:.35rem .7rem;border-radius:.5rem;background:rgba(127,127,127,.15)">‹</button>
-            <span style="font-size:.85rem">Seite {{ $page }} / {{ $pages }} ({{ $total }} Bilder)</span>
+            <span style="font-size:.85rem">{{ __('Seite :page / :pages (:total Bilder)', ['page' => $page, 'pages' => $pages, 'total' => $total]) }}</span>
             <button type="button" wire:click="goTo({{ $page + 1 }})" @disabled($page >= $pages)
                     style="padding:.35rem .7rem;border-radius:.5rem;background:rgba(127,127,127,.15)">›</button>
         </div>

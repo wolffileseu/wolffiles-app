@@ -21,37 +21,37 @@ class ViewTrackerClaim extends ViewRecord
     {
         return [
             Action::make('approve')
-                ->label('Approve')
+                ->label(__('Approve'))
                 ->icon('heroicon-o-check-circle')
                 ->color('success')
                 ->requiresConfirmation()
-                ->modalHeading('Approve Claim')
+                ->modalHeading(__('Approve Claim'))
                 ->schema([
                     Textarea::make('review_note')
-                        ->label('Note (optional)')
+                        ->label(__('Note (optional)'))
                         ->rows(2),
                 ])
                 ->action(function (array $data): void {
                     $this->record->approve(auth()->id(), $data['review_note'] ?? null);
-                    Notification::make()->title('Claim approved!')->success()->send();
+                    Notification::make()->title(__('Claim approved!'))->success()->send();
                     $this->redirect(TrackerClaimResource::getUrl('index'));
                 })
                 ->visible(fn () => $this->record->status === 'pending'),
 
             Action::make('reject')
-                ->label('Reject')
+                ->label(__('Reject'))
                 ->icon('heroicon-o-x-circle')
                 ->color('danger')
                 ->requiresConfirmation()
                 ->schema([
                     Textarea::make('review_note')
-                        ->label('Reason (required)')
+                        ->label(__('Reason (required)'))
                         ->required()
                         ->rows(2),
                 ])
                 ->action(function (array $data): void {
                     $this->record->reject(auth()->id(), $data['review_note']);
-                    Notification::make()->title('Claim rejected.')->warning()->send();
+                    Notification::make()->title(__('Claim rejected.'))->warning()->send();
                     $this->redirect(TrackerClaimResource::getUrl('index'));
                 })
                 ->visible(fn () => $this->record->status === 'pending'),

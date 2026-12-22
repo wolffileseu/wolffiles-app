@@ -9,6 +9,8 @@ use Filament\Resources\Pages\ListRecords;
 
 class ListEvents extends ListRecords
 {
+    use \App\Filament\Concerns\TranslatesPageLabels;
+
     protected static string $resource = EventResource::class;
     protected static ?string $title = 'Events';
     protected function getHeaderActions(): array
