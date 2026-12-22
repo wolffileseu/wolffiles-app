@@ -133,3 +133,6 @@ Schedule::call(function () {
 
 // Spam-Prüfung neuer Profile (stopforumspam.com), stündlich nur ungeprüfte
 Schedule::command('users:spam-check --limit=300')->hourly()->runInBackground()->withoutOverlapping(60);
+
+// Wolffiles Wayback: Websites nach und nach archivieren
+Schedule::command('wayback:crawl --budget=50')->everyMinute()->runInBackground()->withoutOverlapping(30);

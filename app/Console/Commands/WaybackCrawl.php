@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\WaybackPage;
+use App\Models\WaybackSite;
+use App\Services\Wayback\WaybackArchive;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * Archiviert Websites für wayback.wolffiles.eu. Läuft minütlich mit Zeitbudget:
+ * neue Domains → Adressliste (CDX) holen, danach Seiten nach und nach laden.
+ */
+class WaybackCrawl extends Command
+{
+    protected $signature = 'wayback:crawl
+        {domain? : Nur diese Domain}
+        {--budget=50 : Sekunden Laufzeit}
+        {--delay=1000 : Pause zwischen Abrufen in ms}
+        {--parallel=4 : Gleichzeitige Downloads}';
+
+    protected $description = 'Websites aus der Wayback Machine ins Wolffiles-Archiv übernehmen';
+
+    public function handle(WaybackArchive $archive): int
+    {
+        $until = microtime(true) + (int) $this->option('budget');
+        if (Cache::get('wayback:throttled-until', 0) > time()) {
+            $this->line('archive.org drosselt gerade – später weiter.');
+
+            return self::SUCCESS;
+        }
+
+        $sites = WaybackSite::query()
+            ->when($this->argument('domain'), fn ($q, $d) => $q->where('domain', $d))
+            ->whereIn('status', ['queued', 'crawling'])
+            ->orderBy('updated_at')
+            ->get();
+
+        foreach ($sites as $site) {
+            if ($site->status === 'queued') {
+                try {
+                    $n = $archive->index($site, fn ($m) => $this->line("{$site->domain}: {$m}"));
+                    $site->forceFill(['status' => $n ? 'crawling' : 'done', 'last_error' => $n ? null : 'Keine Seiten bei archive.org gefunden'])->save();
+                } catch (\Throwable $e) {
+                    $site->forceFill(['status' => 'error', 'last_error' => mb_substr($e->getMessage(), 0, 1000)])->save();
+                    $this->error("{$site->domain}: {$e->getMessage()}");
+
+                    continue;
+                }
+            }
+
+            // HTML zuerst, damit die Seite schnell benutzbar ist
+            while (microtime(true) < $until) {
+                $pages = WaybackPage::with('site')->where('site_id', $site->id)->where('status', 'pending')
+                    ->orderByRaw("mime like '%html%' desc")->orderByRaw('length(path)')->orderBy('id')
+                    ->limit(max(1, (int) $this->option('parallel')))->get();
+                if ($pages->isEmpty()) {
+                    $archive->refreshStats($site);
+                    $site->forceFill(['status' => 'done', 'crawled_at' => now()])->save();
+                    Cache::forget('wayback:hosts');
+                    $this->info("{$site->domain}: fertig");
+                    break;
+                }
+                if (! $archive->fetchMany($pages)) {
+                    Cache::put('wayback:throttled-until', time() + 300, 600);
+                    $this->warn('archive.org drosselt – Pause 5 Minuten');
+                    $archive->refreshStats($site);
+
+                    return self::SUCCESS;
+                }
+                usleep((int) $this->option('delay') * 1000);
+            }
+            $archive->refreshStats($site);
+            Cache::forget('wayback:hosts');
+            if (microtime(true) >= $until) {
+                break;
+            }
+        }
+        Cache::forget('wayback:sites');
+
+        return self::SUCCESS;
+    }
+}

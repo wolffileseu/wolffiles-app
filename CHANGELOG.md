@@ -7,6 +7,17 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.0 – 2026-12-22
+
+### Wolffiles Wayback (wayback.wolffiles.eu)
+- Neues Archiv für alte Wolfenstein-/ET-/RtCW-Websites: `wayback.wolffiles.eu/<domain>/<pfad>`.
+- Im Admin unter „Inhalte › Wayback-Archiv“ Domain eintragen → alle bei archive.org gespeicherten Seiten und Dateien werden automatisch geholt (je Adresse der letzte Stand, alles zu einer Website zusammengefügt) und dauerhaft in unserem S3 gesichert.
+- Optional Zeitraum („Stände bis“), damit bei abgelaufenen Domains keine Parkseiten archiviert werden.
+- Links werden umgeschrieben (man bleibt im Archiv), Hinweis-Balken mit Datum, Link zu archive.org und „Entfernen lassen“.
+- Übersichtsseite mit Suche über Seitentitel und Adressen.
+- Sicherheit: archivierte Seiten laufen in einer Sandbox ohne Zugriff auf Wolffiles-Cookies.
+- Neuer Befehl `wayback:crawl` (läuft minütlich, 4 parallele Downloads, pausiert bei Drosselung durch archive.org).
+
 ## 2.0.4 – 2026-12-22
 
 ### Archiv-Import

@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\WaybackPage;
+use App\Models\WaybackSite;
+use App\Services\Wayback\HtmlRewriter;
+use App\Services\Wayback\WaybackUrl;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+
+class WaybackController extends Controller
+{
+    /** Archivierte Seiten dürfen kein JS mit Zugriff auf wolffiles.eu-Cookies ausführen. */
+    private const CSP = "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms; default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; form-action 'none'";
+
+    public function index(Request $request)
+    {
+        app()->setLocale($request->getPreferredLanguage(['en', 'de', 'fr', 'nl', 'pl', 'tr']) ?? 'en');
+        $q = trim((string) $request->query('q', ''));
+        $sites = WaybackSite::where('is_public', true)->where('pages_done', '>', 0)->orderBy('domain')->get();
+
+        $results = collect();
+        if (mb_strlen($q) >= 2) {
+            $results = WaybackPage::query()
+                ->whereIn('site_id', $sites->pluck('id'))
+                ->where('status', 'done')
+                ->where(fn ($w) => $w->where('title', 'like', '%' . $q . '%')->orWhere('path', 'like', '%' . $q . '%'))
+                ->orderByRaw("mime like '%html%' desc")
+                ->limit(100)
+                ->get();
+        }
+
+        return response()->view('wayback.index', compact('sites', 'q', 'results'));
+    }
+
+    public function show(Request $request, string $host, ?string $path = null)
+    {
+        app()->setLocale($request->getPreferredLanguage(['en', 'de', 'fr', 'nl', 'pl', 'tr']) ?? 'en');
+        $host = WaybackUrl::cleanDomain($host);
+        $site = $this->siteFor($host);
+        abort_unless($site, 404);
+
+        if ($path === null && ! str_ends_with($request->getPathInfo(), '/')) {
+            return redirect()->away(WaybackUrl::to($host, '/'), 301); // relative Links brauchen den Schrägstrich
+        }
+        $rawPath = '/' . ($path ?? '');
+        $qs = $request->server('QUERY_STRING');
+        $full = $rawPath . ($qs !== null && $qs !== '' ? '?' . $qs : '');
+
+        $page = $this->find($site, $host, $full);
+
+        if (! $page) {
+            // Verzeichnis ohne Schrägstrich, Startseiten-Varianten
+            foreach ($this->alternatives($rawPath) as $alt) {
+                if ($p = $this->find($site, $host, $alt . ($qs ? '?' . $qs : ''))) {
+                    return redirect()->away(WaybackUrl::to($host, $alt) . ($qs ? '?' . $qs : ''));
+                }
+            }
+
+            return response()->view('wayback.missing', [
+                'site' => $site, 'host' => $host, 'path' => $full,
+                'pages' => $site->pages()->where('status', 'done')->where('mime', 'like', '%html%')->orderBy('path')->limit(300)->get(),
+            ], 404)->header('Content-Security-Policy', self::CSP);
+        }
+
+        $mime = $page->mime ?: 'application/octet-stream';
+        $rewrite = $page->isHtml() || str_contains($mime, 'css');
+        $body = null;
+        if ($rewrite) {
+            $body = Storage::disk('s3')->get($page->s3_key);
+            abort_if($body === null, 404);
+            $rw = new HtmlRewriter($this->hosts());
+            $body = $page->isHtml() ? $rw->html($body, $page) : $rw->css($body, $page->host);
+        }
+
+        $headers = [
+            'Content-Type' => $mime === 'unk' ? 'application/octet-stream' : $mime,
+            'Content-Security-Policy' => self::CSP,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'public, max-age=86400',
+            'X-Robots-Tag' => 'noarchive',
+        ];
+        if (! $page->isHtml() && ! preg_match('#^(image|text)/#', $mime) && ! str_contains($mime, 'javascript')) {
+            $headers['Content-Disposition'] = 'attachment; filename="' . addslashes(basename(parse_url($page->path, PHP_URL_PATH) ?: 'download')) . '"';
+        }
+
+        if ($body !== null) {
+            return response($body, 200, $headers);
+        }
+
+        $stream = Storage::disk('s3')->readStream($page->s3_key);
+        abort_unless($stream, 404);
+        if ($page->size) {
+            $headers['Content-Length'] = $page->size;
+        }
+
+        return response()->stream(function () use ($stream) {
+            fpassthru($stream);
+            is_resource($stream) && fclose($stream);
+        }, 200, $headers);
+    }
+
+    private function find(WaybackSite $site, string $host, string $path): ?WaybackPage
+    {
+        $page = WaybackPage::where('url_hash', WaybackUrl::hash($host, $path))->where('site_id', $site->id)->first();
+
+        return $page && $page->status === 'done' ? $page : null;
+    }
+
+    private function alternatives(string $path): array
+    {
+        $alts = [];
+        if (! str_ends_with($path, '/')) {
+            $alts[] = $path . '/';
+        }
+        $dir = str_ends_with($path, '/') ? $path : $path . '/';
+        foreach (['index.html', 'index.htm', 'index.php', 'index.shtml', 'default.htm', 'default.asp', 'main.html', 'home.html', 'portal.php', 'forum/', 'forums/'] as $f) {
+            $alts[] = $dir . $f;
+        }
+
+        return $alts;
+    }
+
+    private function siteFor(string $host): ?WaybackSite
+    {
+        $sites = Cache::remember('wayback:sites', 300, fn () => WaybackSite::where('is_public', true)->get(['id', 'domain', 'include_subdomains', 'is_public', 'title']));
+
+        return $sites->first(fn ($s) => $s->domain === $host || ($s->include_subdomains && str_ends_with($host, '.' . $s->domain)));
+    }
+
+    private function hosts(): array
+    {
+        return Cache::remember('wayback:hosts', 300, fn () => WaybackPage::query()
+            ->whereIn('site_id', WaybackSite::where('is_public', true)->pluck('id'))
+            ->distinct()->pluck('host')->all());
+    }
+}

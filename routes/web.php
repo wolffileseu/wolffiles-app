@@ -2,6 +2,28 @@
 
 require __DIR__.'/wolfdos.php';
 
+// ===== Wolffiles Wayback (Archiv alter Websites) =====
+(function () {
+    $wb = \App\Http\Controllers\WaybackController::class;
+    $noSession = [
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+        \App\Http\Middleware\TrackUserActivity::class,
+        \App\Http\Middleware\SetLocale::class,
+    ];
+    $routes = function () use ($wb) {
+        Route::get('/', [$wb, 'index'])->name('index');
+        Route::get('/{host}/{path?}', [$wb, 'show'])->where('host', '[A-Za-z0-9.-]+\\.[A-Za-z]{2,}')->where('path', '.*')->name('show');
+    };
+    if ($domain = \App\Services\Wayback\WaybackUrl::domain()) {
+        Route::domain($domain)->name('wayback.')->withoutMiddleware($noSession)->group($routes);
+    } else {
+        Route::prefix('wayback')->name('wayback.')->withoutMiddleware($noSession)->group($routes);
+    }
+})();
+
 Route::domain('bug.wolffiles.eu')->name('bug.')->group(function () {
     $c = \App\Http\Controllers\BugTracker\BugTrackerController::class;
 
