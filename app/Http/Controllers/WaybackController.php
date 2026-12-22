@@ -42,10 +42,11 @@ class WaybackController extends Controller
         $site = $this->siteFor($host);
         abort_unless($site, 404);
 
+        // Laravel schneidet den Schrägstrich am Ende ab – für Verzeichnis-URLs brauchen wir ihn
+        $rawPath = '/' . ($path ?? '') . ($path !== null && str_ends_with($request->getPathInfo(), '/') ? '/' : '');
         if ($path === null && ! str_ends_with($request->getPathInfo(), '/')) {
             return redirect()->away(WaybackUrl::to($host, '/'), 301); // relative Links brauchen den Schrägstrich
         }
-        $rawPath = '/' . ($path ?? '');
         $qs = $request->server('QUERY_STRING');
         $full = $rawPath . ($qs !== null && $qs !== '' ? '?' . $qs : '');
 
