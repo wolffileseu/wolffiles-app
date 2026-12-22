@@ -17,8 +17,8 @@ class WaybackCrawl extends Command
     protected $signature = 'wayback:crawl
         {domain? : Nur diese Domain}
         {--budget=50 : Sekunden Laufzeit}
-        {--delay=1000 : Pause zwischen Abrufen in ms}
-        {--parallel=4 : Gleichzeitige Downloads}
+        {--delay=1500 : Pause zwischen Abrufen in ms}
+        {--parallel=3 : Gleichzeitige Downloads}
         {--discover : Bilder/Styles aus bereits geladenen Seiten nachträglich einsammeln}';
 
     protected $description = 'Websites aus der Wayback Machine ins Wolffiles-Archiv übernehmen';
@@ -81,8 +81,8 @@ class WaybackCrawl extends Command
                     break;
                 }
                 if (! $archive->fetchMany($pages)) {
-                    Cache::put('wayback:throttled-until', time() + 300, 600);
-                    $this->warn('archive.org drosselt – Pause 5 Minuten');
+                    Cache::put('wayback:throttled-until', time() + 180, 600);
+                    $this->warn('archive.org drosselt – Pause 3 Minuten');
                     $archive->refreshStats($site);
 
                     return self::SUCCESS;
