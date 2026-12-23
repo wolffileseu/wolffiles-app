@@ -26,6 +26,15 @@ require __DIR__.'/wolfdos.php';
     }
 })();
 
+// Online-Zähler: nur Browser, die JavaScript ausführen, zählen als Besucher
+Route::post('/online-ping', function (\Illuminate\Http\Request $request) {
+    if (! preg_match('/bot|crawl|spider|scrap|headless/i', (string) $request->userAgent())) {
+        \App\Http\Middleware\TrackUserActivity::markOnline($request);
+    }
+
+    return response()->noContent()->header('Cache-Control', 'no-store');
+})->middleware('throttle:20,1')->name('online.ping');
+
 Route::domain('bug.wolffiles.eu')->name('bug.')->group(function () {
     $c = \App\Http\Controllers\BugTracker\BugTrackerController::class;
 
