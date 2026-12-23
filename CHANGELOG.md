@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.26 – 2026-12-23
+
+### Geändert
+- Wayback: Bilder, die archive.org nie gespeichert hat, bleiben unsichtbar statt als Symbol für ein kaputtes Bild zu erscheinen.
+
 ## 2.1.25 – 2026-12-23
 
 ### Behoben
