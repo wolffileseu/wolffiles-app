@@ -113,7 +113,17 @@ class HtmlRewriter
             . '<a href="https://wolffiles.eu/contact" target="_blank" rel="noopener" style="' . $link . '">' . $a(__('wayback.removal')) . '</a>'
             // In Frames nur einmal anzeigen: nicht in winzigen/versteckten Frames und nicht unter einem vorhandenen Balken
             // Bilder, die archive.org nie gespeichert hat: unsichtbar statt Symbol für kaputtes Bild
-            . '<script>document.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="IMG"){t.style.visibility="hidden";}},true);</script>'
+            // Fehlt ein Menübild mit klickbaren Bereichen (usemap), zeigen wir dessen Links als Text an
+            . '<script>document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!=="IMG")return;'
+            . 'var u=(t.getAttribute("usemap")||"").replace("#",""),m=u&&document.querySelector("map[name=\\""+u+"\\"],map[id=\\""+u+"\\"]");'
+            . 'if(m&&!t.__wf){t.__wf=1;var d=document.createElement("div"),w=t.getAttribute("width"),h=t.getAttribute("height");'
+            . 'd.style.cssText="display:inline-block;vertical-align:top;text-align:left;padding:6px 8px;box-sizing:border-box;font:bold 14px/1.9 Arial,sans-serif;"+(w?"width:"+w+"px;":"")+(h?"min-height:"+h+"px;":"");'
+            . '[].forEach.call(m.querySelectorAll("area[href]"),function(a){var l=a.getAttribute("alt")||a.getAttribute("title")||"",x=a.getAttribute("href");'
+            . 'if(!l){var f=x.match(/([A-Za-z0-9_-]+)\\.[a-z]{2,5}[^\\/]*$/);l=f?f[1].replace(/[_-]+/g," "):x;}'
+            . 'var k=document.createElement("a");k.href=x;if(a.target)k.target=a.target;k.textContent=l.charAt(0).toUpperCase()+l.slice(1);'
+            . 'k.style.cssText="display:block;color:#7a3b00;text-decoration:underline;";d.appendChild(k);});'
+            . 't.parentNode.insertBefore(d,t);t.style.display="none";return;}'
+            . 't.style.visibility="hidden";},true);</script>'
             . '<script>(function(s){try{if(window.top===window.self)return;var b=s.parentNode,p=window.parent.document;'
             . 'if(window.innerHeight<150||p.getElementById("wolffiles-wayback-bar"))b.parentNode.removeChild(b);}catch(e){}})(document.currentScript);</script>'
             . '</div>';
