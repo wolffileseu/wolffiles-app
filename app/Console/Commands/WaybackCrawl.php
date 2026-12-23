@@ -139,12 +139,12 @@ class WaybackCrawl extends Command
                 }
             }
 
-            // HTML zuerst, damit die Seite schnell benutzbar ist
+            // Styles, Bilder und Skripte zuerst (wenige, aber jede Seite braucht sie), dann HTML
             while (microtime(true) < $until) {
                 $pages = WaybackPage::with('site')->where('site_id', $site->id)->where('status', 'pending')
                     // Wichtiges zuerst, Wiederholungen und Unwichtiges zum Schluss – aber alles kommt dran
                     ->orderBy('low_priority')->orderBy('attempts')
-                    ->orderByRaw("mime like '%html%' desc")->orderByRaw('length(path)')->orderBy('id')
+                    ->orderByRaw("CASE WHEN mime LIKE '%css%' THEN 0 WHEN mime LIKE 'image/%' THEN 1 WHEN mime LIKE '%javascript%' THEN 2 WHEN mime LIKE '%html%' THEN 3 ELSE 4 END")->orderByRaw('length(path)')->orderBy('id')
                     ->limit(max(1, (int) $this->option('parallel')))->get();
                 if ($pages->isEmpty()) {
                     $archive->refreshStats($site);
