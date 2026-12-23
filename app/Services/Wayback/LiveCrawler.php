@@ -72,6 +72,12 @@ class LiveCrawler
 
             return;
         }
+        // Host war mehrfach gar nicht erreichbar (DNS weg, Timeout) → nicht jede Seite einzeln abwarten
+        if (Cache::get('wayback:live-dead:' . $page->host, 0) >= 3) {
+            $this->miss($page, 'Server nicht erreichbar');
+
+            return;
+        }
         $this->pace($page->host);
         $tmp = tempnam(sys_get_temp_dir(), 'wl');
         try {
@@ -86,14 +92,18 @@ class LiveCrawler
 
                     return;
                 }
+                Cache::put('wayback:live-dead:' . $page->host, Cache::get('wayback:live-dead:' . $page->host, 0) + 1, 86400);
                 throw $e;
             }
+            Cache::forget('wayback:live-dead:' . $page->host);
 
             if (in_array($res->status(), [429, 503], true)) {
-                // Server möchte langsamer: Website 10 Minuten in Ruhe lassen
-                Cache::put("wayback:live-pause:{$site->id}", time() + 600, 660);
-
-                return;
+                if ($own) {
+                    // Eigener Server möchte langsamer: Website 10 Minuten in Ruhe lassen
+                    Cache::put("wayback:live-pause:{$site->id}", time() + 600, 660);
+                }
+                // Zählt als Versuch, sonst blockiert eine einzelne Adresse die Website für immer
+                throw new \RuntimeException('HTTP ' . $res->status());
             }
             if (in_array($res->status(), [404, 410], true)) {
                 $this->miss($page, 'HTTP ' . $res->status());
