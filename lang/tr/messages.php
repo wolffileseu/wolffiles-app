@@ -925,4 +925,8 @@ return [
     'tracker_force_poll_queued' => 'Sorgu gönderildi, yenileniyor…',
     'tracker_force_poll_cooldown' => 'Lütfen bekleyin (:sec sn)',
     'tracker_force_poll_error' => 'Hata – lütfen daha sonra tekrar deneyin',
+    'footer_members' => 'üye',
+    'footer_guests' => 'misafir',
+    'footer_visitors' => 'toplam ziyaretçi',
+    'footer_pageviews' => 'sayfa görüntüleme',
 ];

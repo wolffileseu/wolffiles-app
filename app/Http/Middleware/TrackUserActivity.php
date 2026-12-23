@@ -27,7 +27,8 @@ class TrackUserActivity
         if (auth()->check()) {
             $user = auth()->user();
             if (!$user->last_activity_at || $user->last_activity_at->diffInMinutes(now()) >= 5) {
-                $user->update(['last_activity_at' => now()]);
+                // last_activity_at steht nicht in $fillable → forceFill, sonst wird nie gespeichert
+                $user->forceFill(['last_activity_at' => now()])->saveQuietly();
             }
         }
 

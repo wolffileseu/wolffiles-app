@@ -925,4 +925,8 @@ return [
     'tracker_force_poll_queued' => 'Abfrage gestartet, lade neu…',
     'tracker_force_poll_cooldown' => 'Bitte warten (:sec s)',
     'tracker_force_poll_error' => 'Fehler – bitte später erneut versuchen',
+    'footer_members' => 'Mitglieder',
+    'footer_guests' => 'Gäste',
+    'footer_visitors' => 'Besucher insgesamt',
+    'footer_pageviews' => 'Seitenaufrufe',
 ];

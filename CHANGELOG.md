@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.17 – 2026-12-23
+
+### Behoben
+- Fußzeile: Eingeloggte Mitglieder wurden nie als online gezählt (immer „0“), weil die letzte Aktivität nicht gespeichert wurde. Die Beschriftung ist jetzt in allen Sprachen übersetzt („Mitglieder“, „Gäste“, „Besucher insgesamt“, „Seitenaufrufe“).
+
 ## 2.1.16 – 2026-12-23
 
 ### Behoben
