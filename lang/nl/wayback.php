@@ -24,4 +24,6 @@ return [
     'site_pages' => 'Gearchiveerde pagina\'s van :domain',
     'still_running' => 'Deze website wordt nog gearchiveerd. Kom later terug.',
     'how' => 'Elke pagina wordt getoond in de laatst gearchiveerde staat – de hele site samengevoegd, ook als delen op verschillende momenten zijn opgeslagen. De datum van elke pagina staat in de balk bovenaan.',
+    'blocked_title' => 'Bestand geblokkeerd',
+    'blocked_text' => 'Onze virusscanner heeft malware gevonden in :path. Dit bestand wordt daarom niet aangeboden.',
 ];

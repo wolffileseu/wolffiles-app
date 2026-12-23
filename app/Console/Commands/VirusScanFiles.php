@@ -156,8 +156,8 @@ class VirusScanFiles extends Command
                     escapeshellarg($tempFile)
                 );
             } else {
-                $cmd = sprintf('%s --no-summary --infected --max-filesize=500M --max-scansize=500M %s 2>&1',
-                    escapeshellarg($this->clamPath),
+                $cmd = sprintf('%s%s --no-summary --infected --max-filesize=500M --max-scansize=500M %s 2>&1',
+                    escapeshellarg($this->clamPath), \App\Support\ClamAv::dbArg(),
                     escapeshellarg($tempFile)
                 );
             }

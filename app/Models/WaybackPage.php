@@ -10,7 +10,7 @@ class WaybackPage extends Model
 {
     protected $fillable = [
         'site_id', 'url_hash', 'host', 'path', 'original', 'timestamp', 'mime', 'digest', 'sha256', 'file_id',
-        's3_key', 'size', 'title', 'status', 'attempts', 'error',
+        's3_key', 'size', 'title', 'status', 'attempts', 'error', 'scan_status', 'scanned_at',
     ];
 
     public function site(): BelongsTo
