@@ -2359,5 +2359,10 @@
     "Wolffiles-Datei, Wayback-Archiv oder Webseite": "Fichier Wolffiles, archive Wayback ou site web",
     "In Gedenken (verstorben)": "En mémoire (décédé)",
     "Zeigt eine Kerze und „In Gedenken“ auf der Tafel.": "Affiche une bougie et « En mémoire » sur la plaque.",
-    "Eintrag zur Hall of Fame hinzufügen": "Ajouter une entrée au Hall of Fame"
+    "Eintrag zur Hall of Fame hinzufügen": "Ajouter une entrée au Hall of Fame",
+    "Source": "Source",
+    "archive.org (Wayback Machine)": "archive.org (Wayback Machine)",
+    "Live website (own crawler)": "Site en ligne (robot maison)",
+    "Live: for sites that are still online – fetched directly from the site (respects robots.txt, max. 1 request per second). Much faster than archive.org.": "En ligne : pour les sites encore actifs – récupérés directement (respecte robots.txt, 1 requête par seconde max.). Bien plus rapide qu’archive.org.",
+    "Fetches the whole website again directly from the original server.": "Récupère à nouveau tout le site directement depuis le serveur d’origine."
 }

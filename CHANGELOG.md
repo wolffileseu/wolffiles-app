@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.35 – 2026-12-23
+
+### Neu
+- Wayback-Archiv: **Eigener Crawler für Websites, die noch online sind** (Quelle „Live-Website“). Holt die Seiten direkt vom Original-Server statt über archive.org – eine Website in Minuten bis Stunden statt Wochen und im heutigen Stand. Höflich: beachtet robots.txt (inkl. Crawl-delay), höchstens 1 Anfrage pro Sekunde, eigener User-Agent. Folgt Links und Frames der Website, sammelt Bilder, Styles und Skripte, Downloads wie gehabt in die Filebase. „Erneut archivieren“ holt die ganze Website frisch.
+- Archivbalken zeigt bei Live-Websites „Original-Website“ statt archive.org.
+
 ## 2.1.34 – 2026-12-23
 
 ### Geändert

@@ -1928,5 +1928,9 @@
     "Found": "Gefunden",
     "Release": "Freigeben",
     "Only release the file if you are sure it is a false alarm. Visitors can then download it again.": "Gib die Datei nur frei, wenn du sicher bist, dass es ein Fehlalarm ist. Besucher können sie dann wieder herunterladen.",
-    "Krypto-Miner": "Krypto-Miner"
+    "Krypto-Miner": "Krypto-Miner",
+    "archive.org (Wayback Machine)": "archive.org (Wayback Machine)",
+    "Live website (own crawler)": "Live-Website (eigener Crawler)",
+    "Live: for sites that are still online – fetched directly from the site (respects robots.txt, max. 1 request per second). Much faster than archive.org.": "Live: für Websites, die noch online sind – direkt von der Website geholt (beachtet robots.txt, höchstens 1 Anfrage pro Sekunde). Viel schneller als archive.org.",
+    "Fetches the whole website again directly from the original server.": "Holt die ganze Website erneut direkt vom Original-Server."
 }

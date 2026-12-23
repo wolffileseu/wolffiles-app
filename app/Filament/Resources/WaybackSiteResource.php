@@ -57,8 +57,12 @@ class WaybackSiteResource extends Resource
                             : [])
                         ->getOptionLabelUsing(fn ($value) => ($p = \App\Models\WaybackPage::find($value)) ? $p->host . $p->path : null)
                         ->visibleOn('edit'),
-                    DatePicker::make('snapshot_from')->label(__('Snapshots from'))->native(false),
-                    DatePicker::make('snapshot_to')->label(__('Snapshots until'))->native(false)
+                    \Filament\Forms\Components\Select::make('source')->label(__('Source'))->required()->default('archive.org')
+                        ->options(['archive.org' => __('archive.org (Wayback Machine)'), 'live' => __('Live website (own crawler)')])
+                        ->helperText(__('Live: for sites that are still online – fetched directly from the site (respects robots.txt, max. 1 request per second). Much faster than archive.org.'))
+                        ->live()->columnSpanFull(),
+                    DatePicker::make('snapshot_from')->label(__('Snapshots from'))->native(false)->visible(fn ($get) => $get('source') !== 'live'),
+                    DatePicker::make('snapshot_to')->label(__('Snapshots until'))->native(false)->visible(fn ($get) => $get('source') !== 'live')
                         ->helperText(__('Important for dead domains: choose a date before the domain expired, otherwise you archive parking pages.')),
                     Toggle::make('include_subdomains')->label(__('Include subdomains (forum., www. …)'))->default(true),
                     Toggle::make('is_public')->label(__('Publicly visible'))->default(true),
@@ -107,7 +111,9 @@ class WaybackSiteResource extends Resource
                     ->label(__('Archive again'))
                     ->icon('heroicon-o-arrow-path')
                     ->requiresConfirmation()
-                    ->modalDescription(__('Fetches the address list from archive.org again and downloads new or changed pages.'))
+                    ->modalDescription(fn (WaybackSite $record) => $record->source === 'live'
+                        ? __('Fetches the whole website again directly from the original server.')
+                        : __('Fetches the address list from archive.org again and downloads new or changed pages.'))
                     ->action(function (WaybackSite $record) {
                         $record->forceFill(['status' => 'queued', 'last_error' => null])->save();
                         $record->pages()->where('status', 'failed')->update(['status' => 'pending', 'attempts' => 0]);

@@ -26,4 +26,5 @@ return [
     'how' => 'Każda strona jest pokazana w ostatniej zarchiwizowanej wersji – cała witryna połączona w całość, nawet jeśli jej części zapisano w różnym czasie. Data każdej strony jest widoczna na pasku u góry.',
     'blocked_title' => 'Plik zablokowany',
     'blocked_text' => 'Nasz skaner antywirusowy wykrył złośliwe oprogramowanie w :path, dlatego ten plik nie jest udostępniany.',
+    'original' => 'Oryginalna strona',
 ];
