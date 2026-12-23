@@ -241,39 +241,16 @@
         <div class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
             @include('components.partner-sidebar')
 
-            <div class="flex flex-col md:flex-row justify-between items-center mt-6 pt-6 border-t border-gray-700">
-                <div class="text-gray-400 text-sm">
-                    &copy; {{ date('Y') }} Wolffiles.eu &mdash; {{ __('messages.footer_text') }}
-                </div>
-                <div class="flex flex-wrap justify-center gap-4 mt-4 md:mt-0">
-                    @php $footerMenu = \App\Models\Menu::where('location', 'footer')->with(['items' => function($q) { $q->where('is_active', true)->orderBy('sort_order'); }])->first(); @endphp
-                    @if($footerMenu)
-                        @foreach($footerMenu->items as $item)
-                            <a href="{{ $item->resolved_url }}" target="{{ $item->target ?? '_self' }}" class="text-gray-400 hover:text-gray-300 text-sm">
-                                {{ $item->title_translations[app()->getLocale()] ?? $item->title }}
-                            </a>
-                        @endforeach
-                    @endif
-                </div>
-            </div>
-
-            {{-- Online Counter --}}
-            <div class="text-center mt-4 text-gray-500 text-xs">
+            <div class="mt-8 pt-6 border-t border-gray-700">
                 @php
+                    $footerMenu = \App\Models\Menu::where('location', 'footer')->with(['items' => function($q) { $q->where('is_active', true)->orderBy('sort_order'); }])->first();
                     $onlineTotal = \Illuminate\Support\Facades\Cache::get('online_count', 0);
                     $onlineUsers = \App\Models\User::where('last_activity_at', '>=', now()->subMinutes(15))->count();
                     $onlineTotal = max($onlineTotal, $onlineUsers);
                     $onlineGuests = max(0, $onlineTotal - $onlineUsers);
                     $totalVisitors = \Illuminate\Support\Facades\DB::table('site_stats')->where('key', 'total_visitors')->value('value') ?? 0;
                     $totalPageviews = \Illuminate\Support\Facades\DB::table('site_stats')->where('key', 'total_pageviews')->value('value') ?? 0;
-                @endphp
-                👥 {{ $onlineTotal }} online ({{ $onlineUsers }} {{ __('messages.footer_members') }}, {{ $onlineGuests }} {{ __('messages.footer_guests') }})
-                · 👤 {{ number_format($totalVisitors) }} {{ __('messages.footer_visitors') }} · 📄 {{ number_format($totalPageviews) }} {{ __('messages.footer_pageviews') }}
-            </div>
-
-            {{-- ET Quote --}}
-            <div class="text-center mt-2 text-gray-600 text-xs italic">
-                @php
+                    $fmt = fn ($n) => number_format((int) $n, 0, ',', app()->getLocale() === 'en' ? ',' : '.');
                     $etQuotes = [
                         '"Enemy weakened!" — Announcer',
                         '"Dynamite planted!" — Engineer',
@@ -291,12 +268,50 @@
                         '"Great shot!" — Spotter',
                     ];
                 @endphp
-                {{ $etQuotes[array_rand($etQuotes)] }}
+
+                {{-- Links --}}
+                @if($footerMenu && $footerMenu->items->isNotEmpty())
+                    <nav class="flex flex-wrap justify-center items-center gap-x-1 gap-y-2 text-sm">
+                        @foreach($footerMenu->items as $item)
+                            @if(! $loop->first)<span class="text-gray-600 px-1" aria-hidden="true">•</span>@endif
+                            <a href="{{ $item->resolved_url }}" target="{{ $item->target ?? '_self' }}" class="text-gray-400 hover:text-amber-400 transition px-1 py-0.5">
+                                {{ $item->title_translations[app()->getLocale()] ?? $item->title }}
+                            </a>
+                        @endforeach
+                    </nav>
+                @endif
+
+                {{-- Zahlen --}}
+                <div class="mt-6 grid grid-cols-3 gap-2 sm:gap-4 max-w-2xl mx-auto text-center">
+                    <div class="bg-gray-900/60 border border-gray-700 rounded-lg px-2 py-3">
+                        <div class="text-lg sm:text-xl font-semibold text-white leading-tight">
+                            <span class="inline-block w-2 h-2 rounded-full bg-green-500 align-middle mr-1 -mt-0.5"></span>{{ $fmt($onlineTotal) }}
+                        </div>
+                        <div class="text-[11px] sm:text-xs text-gray-400 mt-0.5">online</div>
+                        <div class="text-[10px] sm:text-[11px] text-gray-500 mt-0.5">{{ $fmt($onlineUsers) }} {{ __('messages.footer_members') }} · {{ $fmt($onlineGuests) }} {{ __('messages.footer_guests') }}</div>
+                    </div>
+                    <div class="bg-gray-900/60 border border-gray-700 rounded-lg px-2 py-3">
+                        <div class="text-lg sm:text-xl font-semibold text-white leading-tight">{{ $fmt($totalVisitors) }}</div>
+                        <div class="text-[11px] sm:text-xs text-gray-400 mt-0.5">{{ __('messages.footer_visitors') }}</div>
+                    </div>
+                    <div class="bg-gray-900/60 border border-gray-700 rounded-lg px-2 py-3">
+                        <div class="text-lg sm:text-xl font-semibold text-white leading-tight">{{ $fmt($totalPageviews) }}</div>
+                        <div class="text-[11px] sm:text-xs text-gray-400 mt-0.5">{{ __('messages.footer_pageviews') }}</div>
+                    </div>
+                </div>
+
+                {{-- ET-Zitat --}}
+                <div class="text-center mt-5 text-gray-500 text-xs italic">{{ $etQuotes[array_rand($etQuotes)] }}</div>
+
+                {{-- Copyright + Version --}}
+                <div class="mt-6 pt-5 border-t border-gray-700/60 text-center space-y-1">
+                    <div class="text-gray-400 text-sm">&copy; {{ date('Y') }} Wolffiles.eu &mdash; {{ __('messages.footer_text') }}</div>
+                    <div class="text-xs text-gray-500">Wolffiles CMS &mdash; v.{{ config('app.version') }}</div>
+                </div>
             </div>
         </div>
-        <div class="mt-4 text-center text-xs text-slate-500">
-            Wolffiles CMS &mdash; v.{{ config('app.version') }}
-        </div>
+        {{-- Platz für den Effekte-Knopf unten links und die Browserleiste auf dem Handy --}}
+        <div class="h-20 sm:h-14" style="padding-bottom: env(safe-area-inset-bottom)"></div>
     </footer>
 
     {{-- Cookie Consent --}}
