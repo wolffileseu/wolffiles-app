@@ -20,6 +20,9 @@ class LiveCrawler
     /** Sicherheitsgrenze gegen endlose Kalender/Filter-Seiten */
     public const MAX_PAGES = 30000;
 
+    /** Live nicht (mehr) da, aber archive.org kennt die Adresse → der archive.org-Crawler übernimmt */
+    public const MISS = 'live-miss';
+
     private array $lastRequest = [];
 
     public function __construct(private WaybackArchive $archive) {}
@@ -27,8 +30,14 @@ class LiveCrawler
     /** Neu (oder erneut) archivieren: alles wieder einreihen und mit der Startseite beginnen. */
     public function start(WaybackSite $site): void
     {
-        $site->pages()->whereIn('status', ['done', 'failed'])->update(['status' => 'pending', 'attempts' => 0, 'error' => null]);
+        // Nur selbst Geholtes erneuern; Seiten aus archive.org bleiben, bis der Live-Abruf sie ersetzt
+        $site->pages()->where('s3_key', 'like', '%/live-%')->update(['status' => 'pending', 'attempts' => 0, 'error' => null]);
+        $site->pages()->where('status', 'failed')->where('error', 'not like', 'robots%')->update(['status' => 'pending', 'attempts' => 0, 'error' => null]);
         $this->enqueue($site, 'https://' . $site->domain . '/', false);
+        // Startseite immer frisch holen – von ihr aus wird die Website durchsucht
+        [$rh, $rp] = WaybackUrl::split('https://' . $site->domain . '/');
+        $site->pages()->where('url_hash', WaybackUrl::hash($rh, $rp))->update(['status' => 'pending', 'attempts' => 0, 'error' => null,
+            'original' => 'https://' . $site->domain . '/']);
         Cache::forget("wayback:live-robots:{$site->domain}");
         $site->forceFill(['status' => 'crawling', 'last_error' => null])->save();
     }
@@ -40,7 +49,8 @@ class LiveCrawler
             if (Cache::get("wayback:live-pause:{$site->id}", 0) > time()) {
                 return true;
             }
-            $page = WaybackPage::with('site')->where('site_id', $site->id)->where('status', 'pending')->crawlOrder()->first();
+            $page = WaybackPage::with('site')->where('site_id', $site->id)->where('status', 'pending')
+                ->where(fn ($q) => $q->whereNull('error')->orWhere('error', '!=', self::MISS))->crawlOrder()->first();
             if (! $page) {
                 $this->archive->refreshStats($site);
                 $site->forceFill(['status' => 'done', 'crawled_at' => now()])->save();
@@ -58,7 +68,7 @@ class LiveCrawler
     {
         $own = $this->isOwn($site, $page->host);
         if ($own && ! $this->allowed($page->host, $page->path)) {
-            $page->forceFill(['status' => 'failed', 'attempts' => WaybackArchive::MAX_ATTEMPTS, 'error' => 'robots.txt verbietet den Abruf'])->save();
+            $this->miss($page, 'robots.txt verbietet den Abruf');
 
             return;
         }
@@ -86,7 +96,7 @@ class LiveCrawler
                 return;
             }
             if (in_array($res->status(), [404, 410], true)) {
-                $page->forceFill(['status' => 'failed', 'attempts' => $page->attempts + 1, 'error' => 'HTTP ' . $res->status()])->save();
+                $this->miss($page, 'HTTP ' . $res->status());
 
                 return;
             }
@@ -150,9 +160,28 @@ class LiveCrawler
             }
         } catch (\Throwable $e) {
             $tries = $page->attempts + 1;
-            $page->forceFill(['attempts' => $tries, 'status' => $tries >= 4 ? 'failed' : 'pending', 'error' => mb_substr($e->getMessage(), 0, 300)])->save();
+            if ($tries >= 4) {
+                $this->miss($page->fresh() ?? $page, mb_substr($e->getMessage(), 0, 300));
+            } else {
+                $page->forceFill(['attempts' => $tries, 'error' => mb_substr($e->getMessage(), 0, 300)])->save();
+            }
         } finally {
             @unlink($tmp);
+        }
+    }
+
+    /**
+     * Live nicht zu bekommen: Kennt archive.org die Adresse, holt sie der archive.org-Crawler;
+     * gibt es schon einen archivierten Stand, bleibt der; sonst Fehler.
+     */
+    private function miss(WaybackPage $page, string $why): void
+    {
+        if ($page->digest) {
+            $page->forceFill(['status' => 'pending', 'attempts' => 0, 'error' => self::MISS])->save();
+        } elseif ($page->s3_key || $page->redirect_to) {
+            $page->forceFill(['status' => 'done', 'error' => 'live: ' . $why])->save();
+        } else {
+            $page->forceFill(['status' => 'failed', 'attempts' => $page->attempts + 1, 'error' => $why])->save();
         }
     }
 
