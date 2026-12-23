@@ -929,4 +929,12 @@ return [
     'footer_guests' => 'gasten',
     'footer_visitors' => 'bezoekers totaal',
     'footer_pageviews' => 'paginaweergaven',
+    'credits_hall_title' => 'Hall of Fame',
+    'credits_hall_desc' => 'De mods, maps en mensen die Enemy Territory en Return to Castle Wolfenstein hebben gevormd.',
+    'credits_hall_all' => 'Alle',
+    'credits_hall_other' => 'Overig',
+    'credits_hall_by' => 'door',
+    'credits_hall_and' => 'en',
+    'credits_in_memoriam' => 'In memoriam',
+    'credits_hall_visit' => 'Bekijken',
 ];

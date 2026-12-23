@@ -929,4 +929,12 @@ return [
     'footer_guests' => 'misafir',
     'footer_visitors' => 'toplam ziyaretçi',
     'footer_pageviews' => 'sayfa görüntüleme',
+    'credits_hall_title' => 'Şeref Listesi',
+    'credits_hall_desc' => 'Enemy Territory ve Return to Castle Wolfenstein\'ı şekillendiren modlar, haritalar ve insanlar.',
+    'credits_hall_all' => 'Tümü',
+    'credits_hall_other' => 'Diğer',
+    'credits_hall_by' => 'yapımcılar:',
+    'credits_hall_and' => 've',
+    'credits_in_memoriam' => 'Anısına',
+    'credits_hall_visit' => 'Görüntüle',
 ];

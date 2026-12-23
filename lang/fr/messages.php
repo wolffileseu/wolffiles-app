@@ -927,4 +927,12 @@ return [
     'footer_guests' => 'invités',
     'footer_visitors' => 'visiteurs au total',
     'footer_pageviews' => 'pages vues',
+    'credits_hall_title' => 'Hall of Fame',
+    'credits_hall_desc' => 'Les mods, maps et personnes qui ont marqué Enemy Territory et Return to Castle Wolfenstein.',
+    'credits_hall_all' => 'Tous',
+    'credits_hall_other' => 'Autres',
+    'credits_hall_by' => 'par',
+    'credits_hall_and' => 'et',
+    'credits_in_memoriam' => 'En mémoire',
+    'credits_hall_visit' => 'Voir',
 ];

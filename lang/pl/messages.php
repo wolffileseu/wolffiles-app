@@ -927,4 +927,12 @@ return [
     'footer_guests' => 'gości',
     'footer_visitors' => 'odwiedzających łącznie',
     'footer_pageviews' => 'odsłon',
+    'credits_hall_title' => 'Galeria sław',
+    'credits_hall_desc' => 'Mody, mapy i ludzie, którzy ukształtowali Enemy Territory i Return to Castle Wolfenstein.',
+    'credits_hall_all' => 'Wszystkie',
+    'credits_hall_other' => 'Inne',
+    'credits_hall_by' => 'autorzy:',
+    'credits_hall_and' => 'i',
+    'credits_in_memoriam' => 'Pamięci',
+    'credits_hall_visit' => 'Zobacz',
 ];
