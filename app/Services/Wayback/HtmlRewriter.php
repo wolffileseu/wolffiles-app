@@ -111,6 +111,9 @@ class HtmlRewriter
             . '<a href="' . $e(WaybackUrl::to($page->site->domain)) . '" style="' . $link . '">' . $a(__('wayback.start')) . '</a>'
             . '<a href="' . $e($orig) . '" target="_blank" rel="noopener" style="' . $link . '">archive.org</a>'
             . '<a href="https://wolffiles.eu/contact" target="_blank" rel="noopener" style="' . $link . '">' . $a(__('wayback.removal')) . '</a>'
+            // In Frames nur einmal anzeigen: nicht in winzigen/versteckten Frames und nicht unter einem vorhandenen Balken
+            . '<script>(function(s){try{if(window.top===window.self)return;var b=s.parentNode,p=window.parent.document;'
+            . 'if(window.innerHeight<150||p.getElementById("wolffiles-wayback-bar"))b.parentNode.removeChild(b);}catch(e){}})(document.currentScript);</script>'
             . '</div>';
     }
 }
