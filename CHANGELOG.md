@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.19 – 2026-12-23
+
+### Behoben
+- Wayback: Alte Frame-Seiten, deren Frames sich gegenseitig ansprechen (z. B. the-wildwest.co.uk), blieben bei „LOADING Page…“ hängen. Archivierte Seiten dürfen jetzt untereinander zugreifen; Service Worker sind gesperrt.
+
 ## 2.1.18 – 2026-12-23
 
 ### Behoben
