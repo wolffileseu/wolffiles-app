@@ -7,6 +7,14 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.33 – 2026-12-23
+
+### Behoben
+- Wayback-Archiv: Stylesheets, die mit `@import "/pfad.css"` (ohne `url()`) eingebunden sind, werden jetzt umgeschrieben – vorher fehlte bei solchen Seiten (z. B. Jaymod) das komplette Design.
+
+### Neu
+- Wayback-Archiv Jaymod: Design, Bilder, Handbücher (PDF 1.0–2.0) und das Jaymod-2.2.0-Paket aus dem vorhandenen Website-Backup übernommen.
+
 ## 2.1.32 – 2026-12-23
 
 ### Behoben
