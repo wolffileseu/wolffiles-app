@@ -925,4 +925,8 @@ return [
     'tracker_force_poll_queued' => 'Poll dispatched, reloading…',
     'tracker_force_poll_cooldown' => 'Please wait (:sec s)',
     'tracker_force_poll_error' => 'Error – please try again later',
+    'footer_members' => 'Members',
+    'footer_guests' => 'Guests',
+    'footer_visitors' => 'total visitors',
+    'footer_pageviews' => 'pageviews',
 ];

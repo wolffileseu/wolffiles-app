@@ -923,4 +923,8 @@ return [
     'tracker_force_poll_queued' => 'Requête envoyée, rechargement…',
     'tracker_force_poll_cooldown' => 'Veuillez patienter (:sec s)',
     'tracker_force_poll_error' => 'Erreur – veuillez réessayer plus tard',
+    'footer_members' => 'membres',
+    'footer_guests' => 'invités',
+    'footer_visitors' => 'visiteurs au total',
+    'footer_pageviews' => 'pages vues',
 ];

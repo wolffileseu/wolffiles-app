@@ -924,4 +924,8 @@ return [
     'tracker_force_poll_queued' => 'Tarkistus lähetetty, ladataan uudelleen…',
     'tracker_force_poll_cooldown' => 'Odota hetki (:sec s)',
     'tracker_force_poll_error' => 'Virhe – yritä myöhemmin uudelleen',
+    'footer_members' => 'jäsentä',
+    'footer_guests' => 'vierasta',
+    'footer_visitors' => 'kävijää yhteensä',
+    'footer_pageviews' => 'sivunäyttöä',
 ];

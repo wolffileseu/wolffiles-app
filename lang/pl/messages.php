@@ -923,4 +923,8 @@ return [
     'tracker_force_poll_queued' => 'Zlecono, przeładowywanie…',
     'tracker_force_poll_cooldown' => 'Proszę czekać (:sec s)',
     'tracker_force_poll_error' => 'Błąd – spróbuj ponownie później',
+    'footer_members' => 'członków',
+    'footer_guests' => 'gości',
+    'footer_visitors' => 'odwiedzających łącznie',
+    'footer_pageviews' => 'odsłon',
 ];
