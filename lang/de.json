@@ -1917,5 +1917,16 @@
     "🟢 Beginner": "🟢 Anfänger",
     "🟢 Idle": "🟢 Inaktiv",
     "Image from the archive shown on the overview. Empty = choose automatically.": "Bild aus dem Archiv, das in der Übersicht angezeigt wird. Leer = automatisch auswählen.",
-    "Automatic": "Automatisch"
+    "Automatic": "Automatisch",
+    "Wayback malware": "Wayback-Schadsoftware",
+    "malware finding": "Schadsoftware-Fund",
+    "malware findings": "Schadsoftware-Funde",
+    "Finding": "Fund",
+    "Blocked": "Gesperrt",
+    "Released": "Freigegeben",
+    "Removed when served": "Beim Ausliefern entfernt",
+    "Found": "Gefunden",
+    "Release": "Freigeben",
+    "Only release the file if you are sure it is a false alarm. Visitors can then download it again.": "Gib die Datei nur frei, wenn du sicher bist, dass es ein Fehlalarm ist. Besucher können sie dann wieder herunterladen.",
+    "Krypto-Miner": "Krypto-Miner"
 }

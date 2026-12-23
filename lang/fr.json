@@ -2330,5 +2330,15 @@
     "🟢 Beginner": "🟢 Débutant",
     "🟢 Idle": "🟢 Inactif",
     "Image from the archive shown on the overview. Empty = choose automatically.": "Image de l’archive affichée dans l’aperçu. Vide = choix automatique.",
-    "Automatic": "Automatique"
+    "Automatic": "Automatique",
+    "Wayback malware": "Wayback – logiciels malveillants",
+    "malware finding": "détection",
+    "malware findings": "détections",
+    "Finding": "Détection",
+    "Action": "Mesure",
+    "Blocked": "Bloqué",
+    "Released": "Débloqué",
+    "Removed when served": "Retiré à l’affichage",
+    "Found": "Trouvé",
+    "Only release the file if you are sure it is a false alarm. Visitors can then download it again.": "Ne débloque le fichier que si tu es sûr qu’il s’agit d’une fausse alerte. Les visiteurs pourront alors le télécharger à nouveau."
 }

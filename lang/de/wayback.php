@@ -24,4 +24,6 @@ return [
     'site_pages' => 'Archivierte Seiten von :domain',
     'still_running' => 'Diese Website wird gerade archiviert. Schau später noch einmal vorbei.',
     'how' => 'Jede Seite wird im letzten archivierten Stand gezeigt – die ganze Website zusammengefügt, auch wenn Teile zu verschiedenen Zeiten gespeichert wurden. Das Datum jeder Seite steht im Balken oben.',
+    'blocked_title' => 'Datei gesperrt',
+    'blocked_text' => 'Unser Virenscanner hat in :path Schadsoftware gefunden. Diese Datei wird deshalb nicht ausgeliefert.',
 ];

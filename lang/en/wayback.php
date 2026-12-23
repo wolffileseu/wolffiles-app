@@ -24,4 +24,6 @@ return [
     'site_pages' => 'Archived pages of :domain',
     'still_running' => 'This website is still being archived. Please check back later.',
     'how' => 'Every page is shown in its latest archived state – the whole site combined into one, even if parts were saved at different times. The date of each page is shown in the bar at the top.',
+    'blocked_title' => 'File blocked',
+    'blocked_text' => 'Our virus scanner found malware in :path, so this file is not served.',
 ];

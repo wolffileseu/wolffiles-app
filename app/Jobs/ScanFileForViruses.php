@@ -39,7 +39,7 @@ class ScanFileForViruses implements ShouldQueue
             $socket = config('services.clamav.socket', '/var/run/clamav/clamd.sock');
 
             // Use clamscan command line tool
-            exec("clamscan --no-summary " . escapeshellarg($tempPath) . " 2>&1", $output, $returnCode);
+            exec("clamscan" . \App\Support\ClamAv::dbArg() . " --no-summary " . escapeshellarg($tempPath) . " 2>&1", $output, $returnCode);
 
             $scanResult = implode("\n", $output);
 

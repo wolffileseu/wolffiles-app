@@ -24,4 +24,6 @@ return [
     'site_pages' => 'Pages archivées de :domain',
     'still_running' => 'Ce site est en cours d\'archivage. Revenez plus tard.',
     'how' => 'Chaque page est affichée dans son dernier état archivé – tout le site réuni, même si certaines parties ont été sauvegardées à des moments différents. La date de chaque page figure dans la barre en haut.',
+    'blocked_title' => 'Fichier bloqué',
+    'blocked_text' => 'Notre antivirus a détecté un logiciel malveillant dans :path. Ce fichier n’est donc pas proposé.',
 ];

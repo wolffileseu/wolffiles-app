@@ -24,4 +24,6 @@ return [
     'site_pages' => ':domain arşivlenmiş sayfaları',
     'still_running' => 'Bu site hâlâ arşivleniyor. Lütfen daha sonra tekrar bakın.',
     'how' => 'Her sayfa en son arşivlenmiş haliyle gösterilir – parçalar farklı zamanlarda kaydedilmiş olsa bile tüm site tek bir bütün halinde. Her sayfanın tarihi üstteki çubukta görünür.',
+    'blocked_title' => 'Dosya engellendi',
+    'blocked_text' => 'Virüs tarayıcımız :path içinde zararlı yazılım buldu, bu yüzden bu dosya sunulmuyor.',
 ];

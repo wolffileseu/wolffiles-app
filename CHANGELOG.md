@@ -7,6 +7,15 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.22 – 2026-12-23
+
+### Neu
+- Wayback: Schadsoftware-Scanner. Archivierte HTML- und JS-Dateien werden beim Ausliefern von typischem Schadcode gehackter Altseiten befreit: Krypto-Miner, verschleierter eval/unescape-Code, versteckte fremde iframes und Code nach `</html>`. Weiterleitungen auf nicht archivierte Domains führen zur archive.org-Kopie statt auf die heutige Domain.
+- Wayback: Downloads, Archive und Programme werden mit ClamAV geprüft; infizierte Dateien werden gesperrt. Funde stehen im Admin unter „Wayback-Schadsoftware“, Fehlalarme lassen sich freigeben. Die Prüfung läuft alle 5 Minuten (`wayback:scan`).
+
+### Behoben
+- Virenscanner: Die Signaturen auf dem Server waren seit Februar 2026 nicht mehr aktualisiert, weil der Dienst freshclam nicht läuft. `clamav:update` lädt sie jetzt täglich in eine eigene Datenbank; auch der Scan normaler Datei-Uploads nutzt diese.
+
 ## 2.1.21 – 2026-12-23
 
 ### Neu
