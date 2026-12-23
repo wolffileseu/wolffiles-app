@@ -47,6 +47,16 @@ class WaybackSiteResource extends Resource
                         ->helperText(__('Domain only, without http:// and www.')),
                     TextInput::make('title')->placeholder('No Quarter – ET Mod'),
                     Textarea::make('description')->rows(2)->columnSpanFull(),
+                    \Filament\Forms\Components\Select::make('logo_page_id')->label(__('Logo'))
+                        ->helperText(__('Image from the archive shown on the overview. Empty = choose automatically.'))
+                        ->searchable()->nullable()->columnSpanFull()
+                        ->placeholder(fn (?\App\Models\WaybackSite $record) => $record?->logoPage() ? __('Automatic') . ': ' . $record->logoPage()->path : __('Automatic'))
+                        ->getSearchResultsUsing(fn (string $search, ?\App\Models\WaybackSite $record) => $record
+                            ? $record->pages()->where('status', 'done')->where('mime', 'like', 'image/%')->where('path', 'like', '%' . $search . '%')
+                                ->orderByRaw('length(path)')->limit(50)->get()->mapWithKeys(fn ($p) => [$p->id => $p->host . $p->path])->all()
+                            : [])
+                        ->getOptionLabelUsing(fn ($value) => ($p = \App\Models\WaybackPage::find($value)) ? $p->host . $p->path : null)
+                        ->visibleOn('edit'),
                     DatePicker::make('snapshot_from')->label(__('Snapshots from'))->native(false),
                     DatePicker::make('snapshot_to')->label(__('Snapshots until'))->native(false)
                         ->helperText(__('Important for dead domains: choose a date before the domain expired, otherwise you archive parking pages.')),

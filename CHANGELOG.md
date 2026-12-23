@@ -7,6 +7,15 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.16 – 2026-12-23
+
+### Behoben
+- Admin › Benutzer: Die Filter „Spam-Verdacht“, „Nie eingeloggt“ und „Keine Uploads oder Kommentare“ führten zu „Fehler beim Laden der Seite“.
+- Wayback: Alte Seiten mit Frames (z. B. the-wildwest.co.uk/indexa.htm) blieben leer, weil die Frames durch `X-Frame-Options` blockiert wurden.
+
+### Neu
+- Wayback-Übersicht: Jede archivierte Website zeigt ihr Logo aus dem Archiv. Es wird automatisch ausgewählt und lässt sich im Admin unter „Logo“ ändern.
+
 ## 2.1.15 – 2026-12-22
 
 ### Wayback: archive.org-Ausfälle
