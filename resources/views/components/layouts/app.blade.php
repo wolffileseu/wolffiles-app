@@ -262,12 +262,13 @@
                 @php
                     $onlineTotal = \Illuminate\Support\Facades\Cache::get('online_count', 0);
                     $onlineUsers = \App\Models\User::where('last_activity_at', '>=', now()->subMinutes(15))->count();
+                    $onlineTotal = max($onlineTotal, $onlineUsers);
                     $onlineGuests = max(0, $onlineTotal - $onlineUsers);
                     $totalVisitors = \Illuminate\Support\Facades\DB::table('site_stats')->where('key', 'total_visitors')->value('value') ?? 0;
                     $totalPageviews = \Illuminate\Support\Facades\DB::table('site_stats')->where('key', 'total_pageviews')->value('value') ?? 0;
                 @endphp
-                👥 {{ $onlineTotal }} online ({{ $onlineUsers }} {{ trans_choice('messages.users_online', $onlineUsers) }}, {{ $onlineGuests }} Guests)
-                · 👤 {{ number_format($totalVisitors) }} total visitors · 📄 {{ number_format($totalPageviews) }} pageviews
+                👥 {{ $onlineTotal }} online ({{ $onlineUsers }} {{ __('messages.footer_members') }}, {{ $onlineGuests }} {{ __('messages.footer_guests') }})
+                · 👤 {{ number_format($totalVisitors) }} {{ __('messages.footer_visitors') }} · 📄 {{ number_format($totalPageviews) }} {{ __('messages.footer_pageviews') }}
             </div>
 
             {{-- ET Quote --}}

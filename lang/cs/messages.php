@@ -925,4 +925,8 @@ return [
     'tracker_force_poll_queued' => '[TODO:cze] Poll dispatched, reloading…',
     'tracker_force_poll_cooldown' => '[TODO:cze] Please wait (:sec s)',
     'tracker_force_poll_error' => '[TODO:cze] Error – please try again later',
+    'footer_members' => 'členů',
+    'footer_guests' => 'hostů',
+    'footer_visitors' => 'návštěvníků celkem',
+    'footer_pageviews' => 'zobrazení stránek',
 ];

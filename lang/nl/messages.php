@@ -925,4 +925,8 @@ return [
     'tracker_force_poll_queued' => 'Verzoek verstuurd, herladen…',
     'tracker_force_poll_cooldown' => 'Even wachten (:sec s)',
     'tracker_force_poll_error' => 'Fout – probeer het later opnieuw',
+    'footer_members' => 'leden',
+    'footer_guests' => 'gasten',
+    'footer_visitors' => 'bezoekers totaal',
+    'footer_pageviews' => 'paginaweergaven',
 ];
