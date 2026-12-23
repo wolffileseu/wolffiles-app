@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.27 – 2026-12-23
+
+### Neu
+- Wayback: Fehlt ein Menübild mit klickbaren Bereichen (Image-Map), weil archive.org es nie gespeichert hat, zeigt das Archiv dessen Links als Text an – so bleiben z. B. die Seitenleisten-Menüs alter Mod-Seiten bedienbar.
+
 ## 2.1.26 – 2026-12-23
 
 ### Geändert
