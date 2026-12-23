@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.36 – 2026-12-23
+
+### Geändert
+- Wayback-Archiv: Live-Crawler und archive.org arbeiten zusammen. Wird eine schon archivierte Website auf „Live“ umgestellt, bleiben die alten Seiten erhalten; was es auf der heutigen Website nicht mehr gibt (oder robots.txt sperrt), holt weiterhin der archive.org-Crawler.
+
 ## 2.1.35 – 2026-12-23
 
 ### Neu
