@@ -210,6 +210,32 @@ function q3bspCreateSpeaker(speaker) {
     speaker.audio.play();
 };
 
+// Eine Fläche zeichnen – im Wireframe-Modus als Kanten (jedes Dreieck → 3 Linien, Offsets doppelt so groß)
+q3bsp.prototype.drawSurface = function(gl, surface) {
+    if (this.wireframe && this.lineIndexBuffer) {
+        gl.drawElements(gl.LINES, surface.elementCount * 2, gl.UNSIGNED_INT, surface.indexOffset * 2);
+    } else {
+        gl.drawElements(gl.TRIANGLES, surface.elementCount, gl.UNSIGNED_INT, surface.indexOffset);
+    }
+};
+
+q3bsp.prototype.setWireframe = function(on) {
+    if (on && !this.lineIndexBuffer && this.triIndices) {
+        var t = this.triIndices, l = new Uint32Array(t.length * 2);
+        for (var i = 0, j = 0; i + 2 < t.length; i += 3) {
+            l[j++] = t[i]; l[j++] = t[i + 1];
+            l[j++] = t[i + 1]; l[j++] = t[i + 2];
+            l[j++] = t[i + 2]; l[j++] = t[i];
+        }
+        var gl = this.gl;
+        this.lineIndexBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.lineIndexBuffer);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, l, gl.STATIC_DRAW);
+    }
+    this.wireframe = !!on && !!this.lineIndexBuffer;
+    return this.wireframe;
+};
+
 q3bsp.prototype.buildBuffers = function(vertices, indices) {
     var gl = this.gl;
     
@@ -219,7 +245,8 @@ q3bsp.prototype.buildBuffers = function(vertices, indices) {
     
     this.indexBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indexBuffer);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(indices), gl.STATIC_DRAW);
+    this.triIndices = new Uint32Array(indices); // für Wireframe (Linien werden erst bei Bedarf gebaut)
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, this.triIndices, gl.STATIC_DRAW);
     
     this.indexCount = indices.length;
     
@@ -508,7 +535,7 @@ q3bsp.prototype.drawViews = function(views) {
         }
 
         // Map Geometry buffers
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indexBuffer);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.wireframe && this.lineIndexBuffer ? this.lineIndexBuffer : this.indexBuffer);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
         
         // Default shader surfaces (can bind shader once and draw all of them very quickly)
@@ -528,14 +555,14 @@ q3bsp.prototype.drawViews = function(views) {
                 gl.bindTexture(gl.TEXTURE_2D, q3glshader.defaultTexture);
                 for(i = 0; i < this.unshadedSurfaces.length; ++i) {
                     var surface = this.unshadedSurfaces[i];
-                    gl.drawElements(gl.TRIANGLES, surface.elementCount, gl.UNSIGNED_INT, surface.indexOffset);
+                    this.drawSurface(gl, surface);
                 }
 
                 for(i = 0; i < this.defaultSurfaces.length; ++i) {
                     var surface = this.defaultSurfaces[i];
                     var stage = surface.shader.stages[0];
                     gl.bindTexture(gl.TEXTURE_2D, stage.texture);
-                    gl.drawElements(gl.TRIANGLES, surface.elementCount, gl.UNSIGNED_INT, surface.indexOffset);
+                    this.drawSurface(gl, surface);
                 }
             }
         }
@@ -557,7 +584,7 @@ q3bsp.prototype.drawViews = function(views) {
                     var surface = this.modelSurfaces[i];
                     var stage = surface.shader.stages[0];
                     gl.bindTexture(gl.TEXTURE_2D, stage.texture);
-                    gl.drawElements(gl.TRIANGLES, surface.elementCount, gl.UNSIGNED_INT, surface.indexOffset);
+                    this.drawSurface(gl, surface);
                 }
             }
         }
@@ -588,7 +615,7 @@ q3bsp.prototype.drawViews = function(views) {
                         this.setViewport(views[v].viewport);
                     this.bindShaderMatrix(shaderProgram, views[v].viewMat, views[v].projMat);
                     // Draw all geometry that uses this textures
-                    gl.drawElements(gl.TRIANGLES, surface.elementCount, gl.UNSIGNED_INT, surface.indexOffset);
+                    this.drawSurface(gl, surface);
                 }
             }
         }
