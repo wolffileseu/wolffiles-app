@@ -357,5 +357,17 @@
     @stack('scripts')
     @include('components.heatmap-tracker')
     @livewireScriptConfig
+<script>
+(function () {
+    var t = document.querySelector('meta[name="csrf-token"]');
+    function ping() {
+        if (document.visibilityState !== 'visible') return;
+        fetch('{{ route('online.ping', [], false) }}', { method: 'POST', credentials: 'same-origin', keepalive: true,
+            headers: { 'X-CSRF-TOKEN': t ? t.content : '', 'X-Requested-With': 'XMLHttpRequest' } }).catch(function () {});
+    }
+    setTimeout(ping, 2000);
+    setInterval(ping, 5 * 60 * 1000);
+})();
+</script>
 </body>
 </html>

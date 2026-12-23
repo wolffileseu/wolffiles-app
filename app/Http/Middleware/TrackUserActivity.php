@@ -32,14 +32,8 @@ class TrackUserActivity
             }
         }
 
-        // Online tracking
-        $sessionId = $request->session()->getId() ?: md5($request->ip());
-        $keys = Cache::get('online_visitors', []);
-        $keys[$sessionId] = now()->timestamp;
-        $threshold = now()->subMinutes(15)->timestamp;
-        $keys = array_filter($keys, fn($time) => $time >= $threshold);
-        Cache::put('online_visitors', $keys, now()->addHours(1));
-        Cache::put('online_count', count($keys), now()->addHours(1));
+        // Online-Zählung läuft über den JS-Ping (/online-ping), siehe markOnline():
+        // getarnte Scraper ohne JavaScript tauchen so nicht als „Gäste“ auf.
 
         // All-Time Pageviews
         DB::table('site_stats')->where('key', 'total_pageviews')->increment('value');
@@ -102,8 +96,21 @@ class TrackUserActivity
         return null;
     }
 
+    /** Vom Browser per JavaScript bestätigter Besucher (siehe Route online.ping). */
+    public static function markOnline(Request $request): void
+    {
+        $sessionId = $request->session()->getId() ?: md5($request->ip());
+        $keys = Cache::get('online_visitors', []);
+        $keys[$sessionId] = now()->timestamp;
+        $threshold = now()->subMinutes(15)->timestamp;
+        $keys = array_filter($keys, fn ($time) => $time >= $threshold);
+        Cache::put('online_visitors', $keys, now()->addHours(1));
+        Cache::put('online_count', count($keys), now()->addHours(1));
+    }
+
     private function shouldSkip(string $path, Request $request): bool
     {
+        if ($path === 'online-ping') return true;
         // Skip assets, livewire, API, admin assets
         if (str_starts_with($path, 'livewire/')) return true;
         if (str_starts_with($path, '_debugbar/')) return true;
