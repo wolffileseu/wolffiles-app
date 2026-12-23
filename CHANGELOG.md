@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.40 – 2026-12-23
+
+### Behoben
+- Wayback: Fehlt eine Datei eines fremden Servers (z. B. in einem Frame), erscheint ein schlichter Hinweis statt der kompletten Wolffiles-404-Seite im Frame.
+
 ## 2.1.39 – 2026-12-23
 
 ### Behoben
