@@ -14,11 +14,12 @@ use Illuminate\Support\Facades\Storage;
 class WaybackController extends Controller
 {
     /**
-     * Archivierte Seiten laufen in einer Sandbox. allow-same-origin ist nötig, damit alte Framesets
-     * (parent.frameX.document …) funktionieren (vom Betreiber freigegeben). Das Session-Cookie ist HttpOnly;
-     * Laden/Senden nur zu wayback.wolffiles.eu selbst, Formulare und Service Worker gesperrt.
+     * Archivierte Seiten: keine CSP-Sandbox, weil alte Framesets Nachbar-Frames navigieren
+     * (parent.menuF.location = …), was in einer Sandbox nie erlaubt ist (vom Betreiber freigegeben, 23.12.2026).
+     * Schutz: MalwareScanner entfernt Schadcode beim Ausliefern, Session-Cookie ist HttpOnly,
+     * Laden/Senden nur zu wayback.wolffiles.eu selbst, Formulare, Plugins und Service Worker gesperrt.
      */
-    private const CSP = "sandbox allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms; default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; worker-src 'none'; form-action 'none'";
+    private const CSP = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; worker-src 'none'; object-src 'none'; form-action 'none'; base-uri 'self'";
 
     public function index(Request $request)
     {

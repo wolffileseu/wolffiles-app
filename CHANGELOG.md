@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.24 – 2026-12-23
+
+### Behoben
+- Wayback: Frame-Seiten, die einen Nachbar-Frame umschalten (z. B. das Menü von the-wildwest.co.uk), funktionieren jetzt. Die CSP-Sandbox entfällt; Schadcode entfernt der Scanner, Laden nur vom Archiv selbst, Formulare, Plugins und Service Worker bleiben gesperrt.
+
 ## 2.1.23 – 2026-12-23
 
 ### Behoben
