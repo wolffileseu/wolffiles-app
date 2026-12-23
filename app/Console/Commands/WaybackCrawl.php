@@ -109,7 +109,10 @@ class WaybackCrawl extends Command
 
         $sites = WaybackSite::query()
             ->when($this->argument('domain'), fn ($q, $d) => $q->where('domain', $d))
-            ->whereIn('status', ['queued', 'crawling'])
+            // Auch "fertige" Websites mit offenen Adressen: z. B. Live-Websites, deren alte Seiten archive.org holt,
+            // oder nachträglich neu einzureihende Startseiten
+            ->where(fn ($q) => $q->whereIn('status', ['queued', 'crawling'])
+                ->orWhere(fn ($q) => $q->where('status', 'done')->whereHas('pages', fn ($p) => $p->where('status', 'pending'))))
             ->withCount(['pages as done_count' => fn ($q) => $q->where('status', 'done')])
             ->get()
             // Neue zuerst, dann reihum: wer am wenigsten fertige Seiten hat, ist dran –
