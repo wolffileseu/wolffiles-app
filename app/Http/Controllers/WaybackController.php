@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\WaybackPage;
 use App\Models\WaybackSite;
 use App\Services\Wayback\HtmlRewriter;
+use App\Services\Wayback\MalwareScanner;
 use App\Services\Wayback\WaybackUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -102,14 +103,28 @@ class WaybackController extends Controller
         if (! $page->s3_key) {
             abort(404);
         }
+        // Virenscanner hat Schadsoftware gefunden → nicht ausliefern
+        if ($page->scan_status === 'blocked') {
+            return response()->view('wayback.blocked', ['page' => $page], 403)
+                ->header('Content-Security-Policy', self::CSP)->header('Cache-Control', 'no-cache');
+        }
         $mime = $page->mime ?: 'application/octet-stream';
-        $rewrite = $page->isHtml() || str_contains($mime, 'css');
+        $isJs = str_contains($mime, 'javascript') && ($page->size ?? 0) < 5 * 1024 * 1024;
+        $rewrite = $page->isHtml() || str_contains($mime, 'css') || $isJs;
         $body = null;
         if ($rewrite) {
             $body = Storage::disk('s3')->get($page->s3_key);
             abort_if($body === null, 404);
+            $scanner = new MalwareScanner($this->hosts(), (string) $page->timestamp);
             $rw = new HtmlRewriter($this->hosts());
-            $body = $page->isHtml() ? $rw->html($body, $page) : $rw->css($body, $page->host);
+            if ($page->isHtml()) {
+                [$body] = $scanner->cleanHtml($body);
+                $body = $rw->html($body, $page);
+            } elseif ($isJs) {
+                [$body] = $scanner->cleanJs($body);
+            } else {
+                $body = $rw->css($body, $page->host);
+            }
         }
 
         $headers = [
