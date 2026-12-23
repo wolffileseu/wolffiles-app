@@ -39,4 +39,14 @@ class WaybackPage extends Model
     {
         return str_contains((string) $this->mime, 'html');
     }
+
+    /** Abruf-Reihenfolge: Wichtiges zuerst, Startseite, Styles und Hauptseiten vor Skripten und Bildern. */
+    public function scopeCrawlOrder($query)
+    {
+        return $query->orderBy('low_priority')->orderBy('attempts')
+            ->orderByRaw("CASE WHEN path IN ('/', '/index.html', '/index.htm', '/index.php') THEN 0 WHEN mime LIKE '%css%' THEN 1"
+                . " WHEN mime LIKE '%html%' AND path NOT LIKE '/%/%' AND path NOT LIKE '%?%' THEN 2 WHEN mime LIKE '%javascript%' THEN 3"
+                . " WHEN mime LIKE 'image/%' THEN 4 WHEN mime LIKE '%html%' THEN 5 WHEN mime IS NULL THEN 5 ELSE 6 END")
+            ->orderByRaw('length(path)')->orderBy('id');
+    }
 }

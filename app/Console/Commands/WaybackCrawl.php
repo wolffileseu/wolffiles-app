@@ -110,6 +110,7 @@ class WaybackCrawl extends Command
         $sites = WaybackSite::query()
             ->when($this->argument('domain'), fn ($q, $d) => $q->where('domain', $d))
             ->whereIn('status', ['queued', 'crawling'])
+            ->where('source', '!=', 'live') // die holt wayback:live direkt von der Website
             ->withCount(['pages as done_count' => fn ($q) => $q->where('status', 'done')])
             ->get()
             // Neue zuerst, dann reihum: wer am wenigsten fertige Seiten hat, ist dran –
@@ -143,11 +144,7 @@ class WaybackCrawl extends Command
             // Startseite, Styles und Hauptseiten zuerst, dann Skripte und Bilder, dann der Rest
             while (microtime(true) < $until) {
                 $pages = WaybackPage::with('site')->where('site_id', $site->id)->where('status', 'pending')
-                    // Wichtiges zuerst, Wiederholungen und Unwichtiges zum Schluss – aber alles kommt dran
-                    ->orderBy('low_priority')->orderBy('attempts')
-                    ->orderByRaw("CASE WHEN path IN ('/', '/index.html', '/index.htm', '/index.php') THEN 0 WHEN mime LIKE '%css%' THEN 1"
-                        . " WHEN mime LIKE '%html%' AND path NOT LIKE '/%/%' AND path NOT LIKE '%?%' THEN 2 WHEN mime LIKE '%javascript%' THEN 3"
-                        . " WHEN mime LIKE 'image/%' THEN 4 WHEN mime LIKE '%html%' THEN 5 ELSE 6 END")->orderByRaw('length(path)')->orderBy('id')
+                    ->crawlOrder()
                     ->limit(max(1, (int) $this->option('parallel')))->get();
                 if ($pages->isEmpty()) {
                     $archive->refreshStats($site);
