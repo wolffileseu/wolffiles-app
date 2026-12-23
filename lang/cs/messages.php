@@ -929,4 +929,12 @@ return [
     'footer_guests' => 'hostů',
     'footer_visitors' => 'návštěvníků celkem',
     'footer_pageviews' => 'zobrazení stránek',
+    'credits_hall_title' => 'Síň slávy',
+    'credits_hall_desc' => 'Mody, mapy a lidé, kteří utvářeli Enemy Territory a Return to Castle Wolfenstein.',
+    'credits_hall_all' => 'Vše',
+    'credits_hall_other' => 'Ostatní',
+    'credits_hall_by' => 'od',
+    'credits_hall_and' => 'a',
+    'credits_in_memoriam' => 'Na památku',
+    'credits_hall_visit' => 'Zobrazit',
 ];

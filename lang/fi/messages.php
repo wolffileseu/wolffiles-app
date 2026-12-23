@@ -928,4 +928,12 @@ return [
     'footer_guests' => 'vierasta',
     'footer_visitors' => 'kävijää yhteensä',
     'footer_pageviews' => 'sivunäyttöä',
+    'credits_hall_title' => 'Hall of Fame',
+    'credits_hall_desc' => 'Modit, kartat ja ihmiset, jotka muovasivat Enemy Territorya ja Return to Castle Wolfensteinia.',
+    'credits_hall_all' => 'Kaikki',
+    'credits_hall_other' => 'Muut',
+    'credits_hall_by' => 'tekijät:',
+    'credits_hall_and' => 'ja',
+    'credits_in_memoriam' => 'Muistoissamme',
+    'credits_hall_visit' => 'Katso',
 ];
