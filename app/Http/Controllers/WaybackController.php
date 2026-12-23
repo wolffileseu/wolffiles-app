@@ -99,7 +99,9 @@ class WaybackController extends Controller
                 return redirect()->to(WaybackUrl::to($host, $path), 302)->header('Cache-Control', 'no-cache');
             }
 
-            return redirect()->away('https://web.archive.org/web/' . $page->timestamp . '/' . $page->redirect_to);
+            return redirect()->away($page->site?->source === 'live'
+                ? $page->redirect_to
+                : 'https://web.archive.org/web/' . $page->timestamp . '/' . $page->redirect_to);
         }
         if (! $page->s3_key) {
             abort(404);

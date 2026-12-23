@@ -108,7 +108,8 @@ class HtmlRewriter
         // Nur ASCII + Entities: der Balken muss in jeder Zeichenkodierung der Altseite funktionieren
         $a = fn ($s) => mb_encode_numericentity($e($s), [0x80, 0x10FFFF, 0, 0x1FFFFF], 'UTF-8');
         $date = $page->capturedAt()->format('d.m.Y');
-        $orig = 'https://web.archive.org/web/' . $page->timestamp . '/' . $page->original;
+        $live = $page->site?->source === 'live';
+        $orig = $live ? $page->original : 'https://web.archive.org/web/' . $page->timestamp . '/' . $page->original;
         $style = 'all:initial;display:block;position:relative;z-index:2147483647;background:#111827;border-bottom:2px solid #d97706;color:#e5e7eb;font:13px/1.4 Arial,Helvetica,sans-serif;padding:6px 12px;text-align:left';
         $link = 'all:initial;color:#fbbf24;font:inherit;text-decoration:underline;cursor:pointer;margin-left:12px';
 
@@ -116,7 +117,7 @@ class HtmlRewriter
             . '<a href="' . $e(WaybackUrl::home()) . '" style="' . $link . ';margin-left:0;font-weight:bold;text-decoration:none">Wolffiles Wayback</a>'
             . '<span style="all:initial;color:#e5e7eb;font:inherit;margin-left:12px">' . $a(__('wayback.banner', ['host' => $page->host, 'date' => $date])) . '</span>'
             . '<a href="' . $e(WaybackUrl::to($page->site->domain)) . '" style="' . $link . '">' . $a(__('wayback.start')) . '</a>'
-            . '<a href="' . $e($orig) . '" target="_blank" rel="noopener" style="' . $link . '">archive.org</a>'
+            . '<a href="' . $e($orig) . '" target="_blank" rel="noopener" style="' . $link . '">' . ($live ? $a(__('wayback.original')) : 'archive.org') . '</a>'
             . '<a href="https://wolffiles.eu/contact" target="_blank" rel="noopener" style="' . $link . '">' . $a(__('wayback.removal')) . '</a>'
             // In Frames nur einmal anzeigen: nicht in winzigen/versteckten Frames und nicht unter einem vorhandenen Balken
             // Bilder, die archive.org nie gespeichert hat: unsichtbar statt Symbol für kaputtes Bild
