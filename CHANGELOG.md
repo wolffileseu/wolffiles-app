@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.18 – 2026-12-23
+
+### Behoben
+- Online-Zähler: Besucher zählen erst, wenn ihr Browser JavaScript ausführt (kurzer Ping nach dem Laden, danach alle 5 Minuten). Getarnte Scraper, die sich als Chrome ausgeben und hunderte Spielerseiten abrufen, erscheinen nicht mehr als „Gäste“. Seitenaufrufe und Statistik bleiben unverändert.
+
 ## 2.1.17 – 2026-12-23
 
 ### Behoben
