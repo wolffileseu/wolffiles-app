@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.38 – 2026-12-23
+
+### Behoben
+- Live-Archiv: Ein fremder Bilder-Host, der mit 429 antwortet (z. B. imgur), pausiert nicht mehr die ganze Website (rtcwcoop.com stand deshalb still). 429/503 zählen jetzt als Fehlversuch.
+- Live-Archiv: Server, die dreimal gar nicht erreichbar waren (DNS weg, Timeout), werden übersprungen statt jede Adresse einzeln 15 Sekunden abzuwarten (fom.be).
+
 ## 2.1.37 – 2026-12-23
 
 ### Geändert
