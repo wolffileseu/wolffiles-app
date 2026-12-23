@@ -63,9 +63,16 @@ class HtmlRewriter
 
     private function rewriteCss(string $css, string $host): string
     {
-        return preg_replace_callback(
+        $css = preg_replace_callback(
             '/url\(\s*(["\']?)([^"\')]+)\1\s*\)/i',
             fn ($m) => 'url(' . $m[1] . $this->url($m[2], $host, false) . $m[1] . ')',
+            $css
+        );
+
+        // @import "datei.css" (ohne url())
+        return preg_replace_callback(
+            '/(@import\s+)(["\'])([^"\']+)\2/i',
+            fn ($m) => $m[1] . $m[2] . $this->url($m[3], $host, false) . $m[2],
             $css
         );
     }
