@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.25 – 2026-12-23
+
+### Behoben
+- Wayback: Der Archiv-Balken erscheint in Frame-Seiten nur noch einmal (nicht in winzigen oder versteckten Frames, deren Inhalt alte Seiten in den sichtbaren Bereich kopieren).
+
 ## 2.1.24 – 2026-12-23
 
 ### Behoben
