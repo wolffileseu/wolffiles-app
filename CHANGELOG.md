@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.41 – 2026-12-23
+
+### Behoben
+- Wayback: Alte Seiten von Live-Websites, die es nicht mehr gibt, wurden nie bei archive.org geholt, sobald die Live-Website fertig war (etpub, OSP, etpro). Der archive.org-Crawler bearbeitet jetzt auch fertige Websites mit offenen Adressen.
+
 ## 2.1.40 – 2026-12-23
 
 ### Behoben
