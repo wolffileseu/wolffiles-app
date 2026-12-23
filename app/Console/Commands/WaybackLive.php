@@ -27,6 +27,22 @@ class WaybackLive extends Command
             ->sortBy(fn ($s) => $s->status === 'queued' ? -1 : $s->done_count)
             ->values();
 
+        // Jede Website liegt auf einem eigenen Server → parallel (je Server weiter höchstens 1 Anfrage/s)
+        if (! $this->argument('domain') && $sites->count() > 1) {
+            $budget = (int) $this->option('budget');
+            $pool = \Illuminate\Support\Facades\Process::pool(function ($pool) use ($sites, $budget) {
+                foreach ($sites->take(12) as $site) {
+                    $pool->path(base_path())->timeout($budget + 120)
+                        ->command([PHP_BINARY, 'artisan', 'wayback:live', $site->domain, '--budget=' . $budget]);
+                }
+            })->start();
+            foreach ($pool->wait() as $result) {
+                $this->line(trim($result->output()));
+            }
+
+            return self::SUCCESS;
+        }
+
         foreach ($sites as $i => $site) {
             $left = $until - microtime(true);
             if ($left < 2) {

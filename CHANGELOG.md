@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.37 – 2026-12-23
+
+### Geändert
+- Wayback-Archiv: Der Live-Crawler holt mehrere Websites gleichzeitig (jede liegt auf einem eigenen Server, je Server weiterhin höchstens 1 Anfrage pro Sekunde) – rund achtmal schneller.
+
 ## 2.1.36 – 2026-12-23
 
 ### Geändert
