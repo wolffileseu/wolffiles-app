@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.31 – 2026-12-23
+
+### Geändert
+- Wayback-Archiv: Styles (CSS), Bilder und Skripte werden jetzt vor den HTML-Seiten geladen, damit archivierte Seiten schneller vollständig aussehen.
+- Wayback-Archiv: Download-Spiegel-Auswahlseiten (`?…&host=1`) gelten als unwichtig und kommen zum Schluss.
+
 ## 2.1.30 – 2026-12-23
 
 ### Behoben
