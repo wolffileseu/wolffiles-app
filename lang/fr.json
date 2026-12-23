@@ -2328,5 +2328,7 @@
     "🟡 Intermediate": "🟡 Intermédiaire",
     "🟡 Reserving": "🟡 Réservation",
     "🟢 Beginner": "🟢 Débutant",
-    "🟢 Idle": "🟢 Inactif"
+    "🟢 Idle": "🟢 Inactif",
+    "Image from the archive shown on the overview. Empty = choose automatically.": "Image de l’archive affichée dans l’aperçu. Vide = choix automatique.",
+    "Automatic": "Automatique"
 }
