@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.20 – 2026-12-23
+
+### Geändert
+- Fußzeile neu geordnet: Links als eine Zeile mit Trennpunkten, Online/Besucher/Seitenaufrufe als drei Kästchen, darunter Zitat, Copyright und Version. Unten ist jetzt Platz, damit der Effekte-Knopf und die Browserleiste auf dem Handy nichts verdecken.
+
 ## 2.1.19 – 2026-12-23
 
 ### Behoben
