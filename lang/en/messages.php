@@ -929,4 +929,12 @@ return [
     'footer_guests' => 'Guests',
     'footer_visitors' => 'total visitors',
     'footer_pageviews' => 'pageviews',
+    'credits_hall_title' => 'Hall of Fame',
+    'credits_hall_desc' => 'The mods, maps and people who shaped Enemy Territory and Return to Castle Wolfenstein.',
+    'credits_hall_all' => 'All',
+    'credits_hall_other' => 'Other',
+    'credits_hall_by' => 'by',
+    'credits_hall_and' => 'and',
+    'credits_in_memoriam' => 'In memoriam',
+    'credits_hall_visit' => 'Visit',
 ];

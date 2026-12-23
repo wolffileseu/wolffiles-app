@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.29 – 2026-12-23
+
+### Neu
+- Credits: **Hall of Fame** – eine Gedenktafel für Mods, Maps und Menschen aus ET und RtCW, mit Logo (Upload oder Adresse), Personen, Jahren, Würdigung, Link und optional „In Gedenken“. Filter nach ET/RtCW; erscheint oben auf der Credits-Seite. Pflege unter Admin › Einstellungen › Credits.
+- Credits: Alle Texte sind mehrsprachig (Deutsch, Englisch, Französisch, Niederländisch, Polnisch, Türkisch) – Einleitung, Abschlusstext, Rollen und Beschreibungen sowie Untertitel und Würdigungen der Hall of Fame. Fehlt eine Übersetzung, erscheint Englisch bzw. Deutsch. Bestehende Texte bleiben als Deutsch erhalten.
+
 ## 2.1.28 – 2026-12-23
 
 ### Behoben

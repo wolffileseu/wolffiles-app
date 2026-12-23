@@ -10,6 +10,89 @@
         @endif
     </div>
 
+    {{-- Hall of Fame: Gedenktafel --}}
+    @if($hall->isNotEmpty())
+        @php
+            $games = $hall->pluck('game')->unique()->values();
+            $gameLabel = ['et' => 'Enemy Territory', 'rtcw' => 'Return to Castle Wolfenstein', 'both' => 'ET & RtCW', 'other' => __('messages.credits_hall_other')];
+            $joinPeople = function (array $p) {
+                if (count($p) < 2) return implode('', $p);
+                return implode(', ', array_slice($p, 0, -1)) . ' ' . __('messages.credits_hall_and') . ' ' . end($p);
+            };
+        @endphp
+        <section class="mb-16" x-data="{ g: 'all' }">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center gap-3 mb-2">
+                    <span class="h-px w-10 bg-gradient-to-r from-transparent to-amber-500/70"></span>
+                    <h2 class="text-2xl sm:text-3xl font-bold tracking-[0.12em] sm:tracking-[0.2em] uppercase whitespace-nowrap" style="background:linear-gradient(180deg,#fde68a,#d97706);-webkit-background-clip:text;background-clip:text;color:transparent">{{ __('messages.credits_hall_title') }}</h2>
+                    <span class="h-px w-10 bg-gradient-to-l from-transparent to-amber-500/70"></span>
+                </div>
+                <p class="text-gray-400 max-w-2xl mx-auto">{{ $hallIntro ?: __('messages.credits_hall_desc') }}</p>
+
+                @if($games->count() > 1)
+                    <div class="mt-5 inline-flex flex-wrap justify-center gap-2 text-sm">
+                        <button type="button" @click="g = 'all'" :class="g === 'all' ? 'bg-amber-500 text-gray-900 border-amber-500' : 'text-gray-300 border-gray-600 hover:border-amber-500/60'" class="px-3 py-1 rounded-full border transition">{{ __('messages.credits_hall_all') }}</button>
+                        @foreach(['et' => 'ET', 'rtcw' => 'RtCW', 'other' => __('messages.credits_hall_other')] as $k => $lbl)
+                            @if($games->contains($k) || ($k !== 'other' && $games->contains('both')))
+                                <button type="button" @click="g = '{{ $k }}'" :class="g === '{{ $k }}' ? 'bg-amber-500 text-gray-900 border-amber-500' : 'text-gray-300 border-gray-600 hover:border-amber-500/60'" class="px-3 py-1 rounded-full border transition">{{ $lbl }}</button>
+                            @endif
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-6">
+                @foreach($hall as $h)
+                    @php $game = $h['game'] ?? 'other'; @endphp
+                    <article x-show="g === 'all' || g === '{{ $game }}' || ('{{ $game }}' === 'both' && (g === 'et' || g === 'rtcw'))"
+                             class="relative rounded-xl p-[2px] shadow-lg shadow-black/40"
+                             style="background:linear-gradient(135deg,#b45309,#fde68a 30%,#92400e 55%,#fbbf24 80%,#78350f)">
+                        <div class="h-full rounded-[10px] px-6 pt-6 pb-5 text-center" style="background:radial-gradient(ellipse at top,#2a2418 0%,#16130d 70%)">
+                            {{-- Nieten --}}
+                            @foreach(['top-3 left-3','top-3 right-3','bottom-3 left-3','bottom-3 right-3'] as $pos)
+                                <span class="absolute {{ $pos }} w-2 h-2 rounded-full" style="background:radial-gradient(circle at 30% 30%,#fde68a,#78350f)"></span>
+                            @endforeach
+
+                            @if(!empty($h['in_memoriam']))
+                                <div class="mb-3 inline-flex items-center gap-1.5 text-xs uppercase tracking-widest text-amber-200/90">🕯️ {{ __('messages.credits_in_memoriam') }}</div>
+                            @endif
+
+                            <div class="h-28 flex items-center justify-center mb-4">
+                                @if(!empty($h['logo_src']))
+                                    <img src="{{ $h['logo_src'] }}" alt="{{ $h['title'] }}" loading="lazy" class="max-h-28 max-w-full object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">
+                                @else
+                                    <span class="text-5xl">🏆</span>
+                                @endif
+                            </div>
+
+                            <h3 class="text-xl font-bold uppercase tracking-wider" style="color:#fde68a;text-shadow:0 1px 0 #000,0 0 12px rgba(251,191,36,0.25)">{{ $h['title'] }}</h3>
+                            @if(!empty($h['subtitle']))
+                                <p class="text-amber-100/70 text-sm italic mt-1">{{ $h['subtitle'] }}</p>
+                            @endif
+                            @if(!empty($h['people']))
+                                <p class="text-gray-200 mt-3">{{ __('messages.credits_hall_by') }} <span class="font-semibold text-amber-300">{{ $joinPeople($h['people']) }}</span></p>
+                            @endif
+
+                            <div class="mt-3 flex flex-wrap justify-center gap-2 text-xs">
+                                <span class="px-2 py-0.5 rounded border border-amber-700/60 text-amber-200/80">{{ $gameLabel[$game] ?? $game }}</span>
+                                @if(!empty($h['years']))
+                                    <span class="px-2 py-0.5 rounded border border-amber-700/60 text-amber-200/80">{{ $h['years'] }}</span>
+                                @endif
+                            </div>
+
+                            @if(!empty($h['text']))
+                                <p class="text-gray-400 text-sm mt-4 leading-relaxed">{{ $h['text'] }}</p>
+                            @endif
+                            @if(!empty($h['url']))
+                                <a href="{{ $h['url'] }}" @if(!str_contains($h['url'], 'wolffiles.eu')) target="_blank" rel="noopener" @endif class="inline-block mt-4 text-sm text-amber-400 hover:text-amber-300 underline underline-offset-4">{{ __('messages.credits_hall_visit') }} →</a>
+                            @endif
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     @foreach($grouped as $category => $people)
         @php
             $catLabels = [
