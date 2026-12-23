@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.30 – 2026-12-23
+
+### Behoben
+- Credits/Hall of Fame: Hochgeladene Logos wurden nicht angezeigt (CDN gab 403) und der Upload blieb bei „Laden“ hängen. Logos liegen jetzt in einem vom CDN ausgelieferten Ordner.
+
 ## 2.1.29 – 2026-12-23
 
 ### Neu

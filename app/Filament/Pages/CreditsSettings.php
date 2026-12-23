@@ -151,7 +151,7 @@ class CreditsSettings extends Page
                                 FileUpload::make('logo')
                                     ->label(__('Logo'))
                                     ->disk('s3')
-                                    ->directory('credits/hall-of-fame')->visibility('public')
+                                    ->directory('partners/hall-of-fame')->visibility('public')
                                     ->image()
                                     ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/gif', 'image/webp'])
                                     ->maxSize(2048)
