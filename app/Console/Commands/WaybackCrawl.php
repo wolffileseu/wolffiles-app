@@ -29,7 +29,7 @@ class WaybackCrawl extends Command
         if ($this->option('prune')) {
             // Alte Einträge mit Session-ID auf die bereinigte Adresse umstellen (Duplikate fallen weg)
             $fixed = 0;
-            WaybackPage::where(fn ($q) => $q->where('path', 'like', '%sid=%')->orWhere('path', 'like', '%PHPSESSID=%')->orWhere('path', 'like', '%s=%'))
+            WaybackPage::where(fn ($q) => $q->where('path', 'like', '%sid=%')->orWhere('path', 'like', '%PHPSESSID=%')->orWhere('path', 'like', '%s=%')->orWhere('path', 'like', '%&amp;%'))
                 ->select(['id', 'site_id', 'host', 'path', 'status'])->chunkById(1000, function ($pages) use (&$fixed) {
                     foreach ($pages as $p) {
                         $clean = \App\Services\Wayback\WaybackUrl::stripSession($p->path);

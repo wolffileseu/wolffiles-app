@@ -85,6 +85,8 @@ class WaybackUrl
             return $path;
         }
         [$base, $q] = explode('?', $path, 2);
+        // In HTML-Links steht oft &amp; – der Browser fragt aber mit & an
+        $q = str_ireplace('&amp;', '&', $q);
         $parts = array_filter(explode('&', $q), fn ($kv) => ! preg_match('/^(sid|phpsessid|s|sessionid|osCsid|jsessionid)=/i', $kv));
 
         return $base . ($parts ? '?' . implode('&', $parts) : '');

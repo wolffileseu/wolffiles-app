@@ -159,6 +159,10 @@ class WaybackController extends Controller
     private function find(WaybackSite $site, string $host, string $path): ?WaybackPage
     {
         $page = WaybackPage::where('url_hash', WaybackUrl::hash($host, $path))->where('site_id', $site->id)->first();
+        if (! $page && ($clean = WaybackUrl::stripSession($path)) !== $path) {
+            // Gespeichert wird ohne Session-ID und mit & statt &amp;
+            $page = WaybackPage::where('url_hash', WaybackUrl::hash($host, $clean))->where('site_id', $site->id)->first();
+        }
 
         return $page && $page->status === 'done' ? $page : null;
     }

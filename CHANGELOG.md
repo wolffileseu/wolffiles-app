@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.32 – 2026-12-23
+
+### Behoben
+- Wayback-Archiv: Adressen mit `&amp;` (z. B. Forenlinks `viewtopic.php?t=1&amp;sid=…`) wurden nicht von Session-IDs befreit – dadurch tausende doppelte Forenseiten. Werden jetzt zusammengeführt.
+- Wayback-Archiv: Links mit Session-ID finden jetzt die bereinigte archivierte Seite.
+
 ## 2.1.31 – 2026-12-23
 
 ### Geändert
