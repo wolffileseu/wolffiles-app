@@ -55,7 +55,12 @@ class WaybackController extends Controller
             $page = WaybackPage::where('url_hash', WaybackUrl::hash($host, $raw . ($qs ? '?' . $qs : '')))
                 ->where('status', 'done')->whereIn('site_id', $this->publicSites()->pluck('id'))->first();
             // HTML fremder Server nur, wenn es als Frame einer archivierten Seite geholt wurde
-            abort_unless($page, 404);
+            if (! $page) {
+                // Schlichte Antwort statt der Wolffiles-Fehlerseite (steckt oft in einem Frame oder ist ein Bild)
+                return response('<!DOCTYPE html><meta charset="utf-8"><body style="font:14px Arial,sans-serif;color:#888;padding:12px">'
+                    . e(__('wayback.missing', ['path' => $host . $raw])) . '</body>', 404)
+                    ->header('Content-Security-Policy', self::CSP)->header('Cache-Control', 'no-cache');
+            }
 
             return $this->serve($page);
         }
