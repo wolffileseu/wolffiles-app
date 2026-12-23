@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.21 – 2026-12-23
+
+### Neu
+- Partner-Banner (Clans, Links, Mods) lassen sich mit dem Finger wischen bzw. mit der Maus ziehen, am Rechner auch per seitlichem Scrollen. Die automatische Bewegung läuft zwei Sekunden nach dem Loslassen weiter; beim Wischen öffnet sich kein Banner versehentlich.
+
 ## 2.1.20 – 2026-12-23
 
 ### Geändert
