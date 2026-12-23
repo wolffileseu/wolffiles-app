@@ -124,7 +124,7 @@
                          @keydown.escape.window="bspOpen = false">
 
                         {{-- Top Bar --}}
-                        <div class="absolute top-0 left-0 right-0 z-10 bg-gradient-to-b from-black/80 to-transparent px-6 py-4">
+                        <div class="absolute top-0 left-0 right-0 bg-gradient-to-b from-black/80 to-transparent px-6 py-4" style="z-index:40">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center space-x-3">
                                     <div class="w-8 h-8 bg-amber-500/20 rounded-lg flex items-center justify-center">
@@ -624,7 +624,13 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
                     }
                     function toggleWireframe() {
                         var btn = document.getElementById('bsp-wire-btn');
-                        if (btn) btn.textContent = 'N/A';
+                        if (!bspViewer.map || typeof bspViewer.map.setWireframe !== 'function') return;
+                        var on = bspViewer.map.setWireframe(!bspViewer.map.wireframe);
+                        if (btn) {
+                            btn.classList.toggle('text-amber-400', on);
+                            btn.classList.toggle('border-amber-500', on);
+                            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                        }
                     }
 
                     function destroyBspViewer() {
