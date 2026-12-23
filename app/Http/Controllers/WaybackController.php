@@ -54,7 +54,8 @@ class WaybackController extends Controller
             $qs = $request->server('QUERY_STRING');
             $page = WaybackPage::where('url_hash', WaybackUrl::hash($host, $raw . ($qs ? '?' . $qs : '')))
                 ->where('status', 'done')->whereIn('site_id', $this->publicSites()->pluck('id'))->first();
-            abort_unless($page && ! $page->isHtml(), 404);
+            // HTML fremder Server nur, wenn es als Frame einer archivierten Seite geholt wurde
+            abort_unless($page, 404);
 
             return $this->serve($page);
         }
@@ -166,7 +167,8 @@ class WaybackController extends Controller
             $page = WaybackPage::where('url_hash', WaybackUrl::hash($host, $clean))->where('site_id', $site->id)->first();
         }
 
-        return $page && $page->status === 'done' ? $page : null;
+        // Wird gerade neu geholt, hat aber schon einen Stand → den zeigen
+        return $page && ($page->status === 'done' || ($page->s3_key && $page->status === 'pending')) ? $page : null;
     }
 
     private function alternatives(string $path): array
