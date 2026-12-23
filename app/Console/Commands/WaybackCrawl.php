@@ -110,7 +110,6 @@ class WaybackCrawl extends Command
         $sites = WaybackSite::query()
             ->when($this->argument('domain'), fn ($q, $d) => $q->where('domain', $d))
             ->whereIn('status', ['queued', 'crawling'])
-            ->where('source', '!=', 'live') // die holt wayback:live direkt von der Website
             ->withCount(['pages as done_count' => fn ($q) => $q->where('status', 'done')])
             ->get()
             // Neue zuerst, dann reihum: wer am wenigsten fertige Seiten hat, ist dran –
@@ -119,6 +118,9 @@ class WaybackCrawl extends Command
             ->values();
 
         foreach ($sites as $site) {
+            if ($site->source === 'live' && $site->status === 'queued') {
+                continue; // startet wayback:live
+            }
             if ($site->status === 'queued') {
                 try {
                     $n = $archive->index($site, fn ($m) => $this->line("{$site->domain}: {$m}"));
@@ -144,8 +146,13 @@ class WaybackCrawl extends Command
             // Startseite, Styles und Hauptseiten zuerst, dann Skripte und Bilder, dann der Rest
             while (microtime(true) < $until) {
                 $pages = WaybackPage::with('site')->where('site_id', $site->id)->where('status', 'pending')
+                    // Live-Websites: nur, was live nicht mehr zu bekommen ist (den Rest holt wayback:live)
+                    ->when($site->source === 'live', fn ($q) => $q->where('error', \App\Services\Wayback\LiveCrawler::MISS))
                     ->crawlOrder()
                     ->limit(max(1, (int) $this->option('parallel')))->get();
+                if ($pages->isEmpty() && $site->source === 'live') {
+                    break; // Status setzt wayback:live
+                }
                 if ($pages->isEmpty()) {
                     $archive->refreshStats($site);
                     $site->forceFill(['status' => 'done', 'crawled_at' => now()])->save();
