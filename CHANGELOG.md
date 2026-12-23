@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.23 – 2026-12-23
+
+### Behoben
+- 3D-Map-Viewer: „WIREFRAME“ war nicht umgesetzt (zeigte nur „N/A“). Die Map lässt sich jetzt als Gitternetz anzeigen und wieder zurückschalten.
+- 3D-Map-Viewer: Am Handy reagierten „WIREFRAME“ und das X zum Schließen nicht, weil die Touch-Steuerung über der oberen Leiste lag.
+
 ## 2.1.22 – 2026-12-23
 
 ### Neu
