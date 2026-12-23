@@ -15,6 +15,9 @@ class SecurityHeaders
     private const EMBEDDABLE_ROUTES = [
         'tracker.server.embed',
         // 'tracker.player.embed',  // reserve for later
+        // Wayback-Archiv: Seiten laufen in einer CSP-Sandbox (undurchsichtiger Ursprung),
+        // dadurch würde SAMEORIGIN jede <frame>/<iframe> alter Framesets blockieren.
+        'wayback.show',
     ];
 
     public function handle(Request $request, Closure $next): Response

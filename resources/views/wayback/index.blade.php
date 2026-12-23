@@ -36,7 +36,16 @@
         @else
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($sites as $s)
-                    <a href="{{ $s->url() }}" class="block bg-gray-800 border border-gray-700 hover:border-amber-500 rounded-lg p-5 transition">
+                    @php($logo = $s->logoUrl())
+                    <a href="{{ $s->url() }}" class="block bg-gray-800 border border-gray-700 hover:border-amber-500 rounded-lg overflow-hidden transition">
+                        <div class="h-28 bg-black/60 border-b border-gray-700 flex items-center justify-center overflow-hidden">
+                            @if ($logo)
+                                <img src="{{ $logo }}" alt="{{ $s->title ?: $s->domain }}" loading="lazy" class="max-h-24 max-w-[90%] object-contain" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'text-4xl font-bold text-gray-600',textContent:'{{ mb_strtoupper(mb_substr($s->domain, 0, 1)) }}'}))">
+                            @else
+                                <span class="text-4xl font-bold text-gray-600">{{ mb_strtoupper(mb_substr($s->domain, 0, 1)) }}</span>
+                            @endif
+                        </div>
+                        <div class="p-5 pt-4">
                         <div class="text-white font-semibold text-lg">{{ $s->domain }}</div>
                         <div class="text-gray-400 text-sm mt-0.5 min-h-[1.25rem]">{{ $s->title }}</div>
                         <div class="text-gray-500 text-xs mt-3 flex flex-wrap gap-3">
@@ -45,6 +54,7 @@
                             @if ($s->status === 'crawling' || $s->status === 'queued')
                                 <span class="text-amber-500">● {{ __('wayback.in_progress') }}</span>
                             @endif
+                        </div>
                         </div>
                     </a>
                 @endforeach

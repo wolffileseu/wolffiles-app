@@ -121,13 +121,13 @@ class UserResource extends Resource
             ->filters([
                 \Filament\Tables\Filters\Filter::make('spam_suspect')
                     ->label(__('Spam suspect (stopforumspam.com)'))
-                    ->query(fn ($q) => $q->where('spam_score', '>=', $threshold)),
+                    ->query(fn ($query) => $query->where('spam_score', '>=', $threshold)),
                 \Filament\Tables\Filters\Filter::make('never_logged_in')
                     ->label(__('Never logged in'))
-                    ->query(fn ($q) => $q->whereNull('last_login_at')),
+                    ->query(fn ($query) => $query->whereNull('last_login_at')),
                 \Filament\Tables\Filters\Filter::make('no_content')
                     ->label(__('No uploads or comments'))
-                    ->query(fn ($q) => $q->where('total_uploads', 0)
+                    ->query(fn ($query) => $query->where('total_uploads', 0)
                         ->whereDoesntHave('comments')),
                 \Filament\Tables\Filters\TernaryFilter::make('is_active')->label(__('Active')),
             ])

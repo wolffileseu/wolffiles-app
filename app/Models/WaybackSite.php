@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class WaybackSite extends Model
 {
     protected $fillable = [
-        'domain', 'title', 'description', 'source', 'snapshot_from', 'snapshot_to', 'include_subdomains', 'import_category_id', 'import_files',
+        'domain', 'title', 'description', 'logo_page_id', 'source', 'snapshot_from', 'snapshot_to', 'include_subdomains', 'import_category_id', 'import_files',
         'status', 'is_public', 'pages_total', 'pages_done', 'pages_failed', 'bytes',
         'first_capture', 'last_capture', 'last_error', 'crawled_at',
     ];
@@ -49,5 +49,44 @@ class WaybackSite extends Model
         $b = substr((string) $this->last_capture, 0, 4);
 
         return $a === $b || ! $b ? $a : "{$a}–{$b}";
+    }
+
+    public function logoPage(): ?WaybackPage
+    {
+        if ($this->logo_page_id) {
+            return WaybackPage::find($this->logo_page_id);
+        }
+        // automatisch – stündlich neu, damit es mit dem Archivieren besser wird
+        $id = \Illuminate\Support\Facades\Cache::remember("wayback:logo:{$this->id}", 3600, fn () => $this->findLogo()?->id ?? 0);
+
+        return $id ? WaybackPage::find($id) : null;
+    }
+
+    public function logoUrl(): ?string
+    {
+        $p = $this->logoPage();
+
+        return $p && $p->status === 'done' ? \App\Services\Wayback\WaybackUrl::to($p->host, $p->path) : null;
+    }
+
+    /** Bestes Logo aus den archivierten Bildern raten: "logo" im Namen, sonst Banner/Header. */
+    public function findLogo(): ?WaybackPage
+    {
+        $hosts = [$this->domain, 'www.' . $this->domain];
+
+        return $this->pages()
+            ->where('status', 'done')
+            ->where('mime', 'like', 'image/%')
+            ->where('mime', 'not like', '%icon%')
+            ->whereBetween('size', [1500, 600000])
+            ->where(fn ($w) => $w->where('path', 'like', '%logo%')->orWhere('path', 'like', '%banner%')->orWhere('path', 'like', '%header%'))
+            ->where('path', 'not like', '%sponsor%')
+            ->where('path', 'not like', '%button%')
+            ->orderByRaw("path like '%logo%' desc")
+            ->orderByRaw('host in (?, ?) desc', $hosts)
+            ->orderByRaw("path not like '%/forum%' desc")
+            ->orderByDesc('timestamp')
+            ->orderByRaw('length(path)')
+            ->first();
     }
 }

@@ -1915,5 +1915,7 @@
     "🟡 Intermediate": "🟡 Mittel",
     "🟡 Reserving": "🟡 Wird reserviert",
     "🟢 Beginner": "🟢 Anfänger",
-    "🟢 Idle": "🟢 Inaktiv"
+    "🟢 Idle": "🟢 Inaktiv",
+    "Image from the archive shown on the overview. Empty = choose automatically.": "Bild aus dem Archiv, das in der Übersicht angezeigt wird. Leer = automatisch auswählen.",
+    "Automatic": "Automatisch"
 }
