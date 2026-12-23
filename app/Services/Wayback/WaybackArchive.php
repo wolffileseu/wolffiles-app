@@ -142,7 +142,8 @@ class WaybackArchive
         $todo = [];
         foreach ($pages as $page) {
             $key = 'wayback/' . $page->site->domain . '/' . strtolower($page->digest ?: sha1($page->original . $page->timestamp));
-            if ($disk->exists($key)) {
+            // Weiterleitungen haben alle denselben Digest (leerer Inhalt) → nie aus vorhandener Datei übernehmen
+            if ($page->mime !== 'redirect' && $disk->exists($key)) {
                 $page->forceFill(['s3_key' => $key, 'size' => $disk->size($key), 'status' => 'done', 'error' => null])->save();
                 if ($page->isHtml() && ! $page->title) {
                     $page->forceFill(['title' => self::titleOf((string) $disk->get($key))])->save();
@@ -281,6 +282,10 @@ class WaybackArchive
             if (WaybackUrl::hash($th, $tp) === $page->url_hash || ! preg_match('#^https?://#i', $target) || WaybackUrl::isJunk($tp)) {
                 $target = null;
             }
+            // Ziel ist eine fremde Website (Umzug, Domain verkauft) → lieber den letzten eigenen Inhalt zeigen
+            if ($target && $page->fallback_timestamp && ! self::ownHost($page->site, $th)) {
+                $target = null;
+            }
         }
         if ($target) {
             $page->forceFill(['status' => 'done', 'redirect_to' => mb_substr($target, 0, 4000), 'error' => null, 'size' => 0])->save();
@@ -339,11 +344,22 @@ class WaybackArchive
      * Bilder, Styles und Skripte einer Seite einsammeln – auch von fremden Servern
      * (Bilder-Hoster usw.), damit die Seite vollständig aussieht.
      */
+    /** Gehört der Host zur Website (Domain, www, ggf. Subdomains)? */
+    public static function ownHost(?WaybackSite $site, string $host): bool
+    {
+        if (! $site) {
+            return true;
+        }
+        $host = WaybackUrl::cleanDomain($host);
+
+        return $host === $site->domain || ($site->include_subdomains && str_ends_with($host, '.' . $site->domain));
+    }
+
     public function discover(WaybackPage $page, string $body, bool $isHtml): void
     {
         $urls = [];
         if ($isHtml) {
-            preg_match_all('/<(?:img|input|embed|script|source|video|audio)\b[^>]*?\bsrc\s*=\s*["\']?([^"\'\s>]+)/i', $body, $m1);
+            preg_match_all('/<(?:img|input|embed|script|source|video|audio|frame)\b[^>]*?\bsrc\s*=\s*["\']?([^"\'\s>]+)/i', $body, $m1);
             preg_match_all('/\bbackground\s*=\s*["\']?([^"\'\s>]+)/i', $body, $m2);
             preg_match_all('/<link\b[^>]*?\bhref\s*=\s*["\']?([^"\'\s>]+)[^>]*>/i', $body, $m3, PREG_SET_ORDER);
             $urls = array_merge($m1[1], $m2[1]);

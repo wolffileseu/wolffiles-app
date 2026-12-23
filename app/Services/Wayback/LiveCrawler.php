@@ -88,7 +88,10 @@ class LiveCrawler
             } catch (\Illuminate\Http\Client\ConnectionException $e) {
                 // https geht nicht (altes Zertifikat, kein TLS) → einmal mit http versuchen
                 if (str_starts_with($page->original, 'https://') && $page->attempts === 0) {
-                    $page->forceFill(['original' => 'http://' . substr($page->original, 8), 'attempts' => 1, 'error' => 'https nicht erreichbar'])->save();
+                    // Gleich erneut versuchen, nicht erst nach allen anderen Adressen (Startseite!)
+                    $page->forceFill(['original' => 'http://' . substr($page->original, 8), 'error' => 'https nicht erreichbar'])->save();
+                    $page->attempts = 1;
+                    $this->fetch($site, $page);
 
                     return;
                 }

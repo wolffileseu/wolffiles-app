@@ -7,6 +7,16 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.39 – 2026-12-23
+
+### Behoben
+- Wayback: Startseiten, die zuletzt auf eine fremde Website weitergeleitet haben (z. B. wolfmap.de, github.io), zeigen jetzt den letzten eigenen Stand statt 404.
+- Wayback: Weiterleitungen wurden fälschlich als leere Seite übernommen (gleicher Digest), z. B. usef-et.org.
+- Wayback: Frames von fremden Servern (z. B. dot.tk → freewebs.com) werden mit archiviert und angezeigt.
+- Wayback: Seiten, die gerade neu geholt werden, zeigen ihren bisherigen Stand statt „nicht im Archiv“.
+- Archiv-Reihenfolge: Bilder und Skripte vor weiteren Unterseiten, damit Seiten schneller vollständig aussehen.
+- Live-Archiv: Fällt https aus, wird sofort per http erneut versucht (Startseite von games.chruker.dk).
+
 ## 2.1.38 – 2026-12-23
 
 ### Behoben
