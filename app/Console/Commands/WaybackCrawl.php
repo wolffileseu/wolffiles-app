@@ -110,10 +110,11 @@ class WaybackCrawl extends Command
         $sites = WaybackSite::query()
             ->when($this->argument('domain'), fn ($q, $d) => $q->where('domain', $d))
             ->whereIn('status', ['queued', 'crawling'])
-            ->withCount(['pages as pending_count' => fn ($q) => $q->where('status', 'pending')])
+            ->withCount(['pages as done_count' => fn ($q) => $q->where('status', 'done')])
             ->get()
-            // Neue und fast fertige Websites zuerst, große laufen danach weiter
-            ->sortBy(fn ($s) => $s->status === 'queued' ? -1 : $s->pending_count)
+            // Neue zuerst, dann reihum: wer am wenigsten fertige Seiten hat, ist dran –
+            // so bekommt jede Website schnell Startseite und Design, große laufen nebenher weiter
+            ->sortBy(fn ($s) => $s->status === 'queued' ? -1 : $s->done_count)
             ->values();
 
         foreach ($sites as $site) {
@@ -139,12 +140,14 @@ class WaybackCrawl extends Command
                 }
             }
 
-            // Styles, Bilder und Skripte zuerst (wenige, aber jede Seite braucht sie), dann HTML
+            // Startseite, Styles und Hauptseiten zuerst, dann Skripte und Bilder, dann der Rest
             while (microtime(true) < $until) {
                 $pages = WaybackPage::with('site')->where('site_id', $site->id)->where('status', 'pending')
                     // Wichtiges zuerst, Wiederholungen und Unwichtiges zum Schluss – aber alles kommt dran
                     ->orderBy('low_priority')->orderBy('attempts')
-                    ->orderByRaw("CASE WHEN mime LIKE '%css%' THEN 0 WHEN mime LIKE 'image/%' THEN 1 WHEN mime LIKE '%javascript%' THEN 2 WHEN mime LIKE '%html%' THEN 3 ELSE 4 END")->orderByRaw('length(path)')->orderBy('id')
+                    ->orderByRaw("CASE WHEN path IN ('/', '/index.html', '/index.htm', '/index.php') THEN 0 WHEN mime LIKE '%css%' THEN 1"
+                        . " WHEN mime LIKE '%html%' AND path NOT LIKE '/%/%' AND path NOT LIKE '%?%' THEN 2 WHEN mime LIKE '%javascript%' THEN 3"
+                        . " WHEN mime LIKE 'image/%' THEN 4 WHEN mime LIKE '%html%' THEN 5 ELSE 6 END")->orderByRaw('length(path)')->orderBy('id')
                     ->limit(max(1, (int) $this->option('parallel')))->get();
                 if ($pages->isEmpty()) {
                     $archive->refreshStats($site);

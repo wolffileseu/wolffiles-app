@@ -7,6 +7,13 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.34 – 2026-12-23
+
+### Geändert
+- Wayback-Archiv: Die Websites werden jetzt reihum geladen – wer am wenigsten fertige Seiten hat, ist zuerst dran. Vorher warteten große Websites, bis alle kleinen fertig waren, und blieben leer.
+- Wayback-Archiv: Innerhalb einer Website kommen Startseite, Styles und Hauptseiten zuerst, danach Skripte und Bilder.
+- Wayback-Archiv: srcgaming.com, neuro-lab.net und dotgef.mnprojects.com auf die Zeit vor der Übernahme durch Parkseiten/Spam begrenzt.
+
 ## 2.1.33 – 2026-12-23
 
 ### Behoben
