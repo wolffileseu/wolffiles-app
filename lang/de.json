@@ -1932,5 +1932,17 @@
     "archive.org (Wayback Machine)": "archive.org (Wayback Machine)",
     "Live website (own crawler)": "Live-Website (eigener Crawler)",
     "Live: for sites that are still online – fetched directly from the site (respects robots.txt, max. 1 request per second). Much faster than archive.org.": "Live: für Websites, die noch online sind – direkt von der Website geholt (beachtet robots.txt, höchstens 1 Anfrage pro Sekunde). Viel schneller als archive.org.",
-    "Fetches the whole website again directly from the original server.": "Holt die ganze Website erneut direkt vom Original-Server."
+    "Fetches the whole website again directly from the original server.": "Holt die ganze Website erneut direkt vom Original-Server.",
+    "Wayback suggestions": "Wayback-Vorschläge",
+    "website suggestion": "Website-Vorschlag",
+    "website suggestions": "Website-Vorschläge",
+    "Available at archive.org": "Bei archive.org vorhanden",
+    "Not at archive.org": "Nicht bei archive.org",
+    "In the archive": "Im Archiv",
+    "Ignored": "Ignoriert",
+    "Add to archive": "Ins Archiv aufnehmen",
+    "Last date before the site was closed, parked or taken over by someone else.": "Letzter Tag, bevor die Seite geschlossen, geparkt oder von jemand anderem übernommen wurde.",
+    "Added to archive": "Ins Archiv aufgenommen",
+    "Ignore": "Ignorieren",
+    "Status": "Status"
 }

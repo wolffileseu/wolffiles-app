@@ -133,12 +133,18 @@ class WaybackArchive
     /** Wartet, bis die nächste Anfrage an archive.org erlaubt ist (gilt für alle Crawler-Prozesse). */
     public static function pace(int $requests = 1): void
     {
-        $next = (float) \Illuminate\Support\Facades\Cache::get('wayback:next-request', 0);
-        $now = microtime(true);
-        if ($next > $now) {
-            usleep((int) (($next - $now) * 1e6));
+        // Zeitfenster unter Sperre reservieren (mehrere Crawler-Prozesse), dann außerhalb der Sperre warten
+        $slot = \Illuminate\Support\Facades\Cache::lock('wayback:pace-lock', 5)->block(10, function () use ($requests) {
+            $next = (float) \Illuminate\Support\Facades\Cache::get('wayback:next-request', 0);
+            $slot = max(microtime(true), $next);
+            \Illuminate\Support\Facades\Cache::put('wayback:next-request', $slot + self::MIN_GAP * $requests, 600);
+
+            return $slot;
+        });
+        $wait = $slot - microtime(true);
+        if ($wait > 0) {
+            usleep((int) ($wait * 1e6));
         }
-        \Illuminate\Support\Facades\Cache::put('wayback:next-request', max($now, $next) + self::MIN_GAP * $requests, 600);
     }
 
     public function fetchMany($pages): bool
