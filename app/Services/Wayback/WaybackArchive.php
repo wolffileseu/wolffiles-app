@@ -44,7 +44,12 @@ class WaybackArchive
             $q = $params + ($resume ? ['resumeKey' => $resume] : []);
             $res = Http::withUserAgent(self::UA)->timeout(180)->retry(4, 15000)
                 ->get('https://web.archive.org/cdx/search/cdx', $q);
-            $rows = $res->json() ?? [];
+            $body = trim($res->body());
+            $rows = $body === '' ? [] : json_decode($body, true);
+            if (! $res->successful() || ! is_array($rows)) {
+                // Ausfall-/Wartungsseite statt Liste → abbrechen statt unvollständigen Index speichern
+                throw new \Illuminate\Http\Client\ConnectionException('archive.org CDX nicht verfügbar (HTTP ' . $res->status() . ')');
+            }
             $resume = null;
             foreach ($rows as $i => $row) {
                 if ($i === 0 && ($row[0] ?? null) === 'urlkey') {
@@ -409,10 +414,16 @@ class WaybackArchive
     {
         try {
             self::pace();
-            $rows = Http::withUserAgent(self::UA)->timeout(60)->get('https://web.archive.org/cdx/search/cdx', [
+            $res = Http::withUserAgent(self::UA)->timeout(60)->get('https://web.archive.org/cdx/search/cdx', [
                 'url' => preg_replace('#^https?://#i', '', $page->original), 'output' => 'json',
                 'fl' => 'timestamp,digest,statuscode', 'collapse' => 'digest', 'limit' => 200,
-            ])->json() ?? [];
+            ]);
+            // Ausfall-/Wartungsseite (HTML, 5xx) ist kein "keine Stände" → später nochmal
+            if (! $res->successful()) {
+                return false;
+            }
+            $body = trim($res->body());
+            $rows = $body === '' ? [] : json_decode($body, true);
         } catch (\Throwable) {
             return false; // archive.org nicht erreichbar → später nochmal
         }

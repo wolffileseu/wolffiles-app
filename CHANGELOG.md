@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.42 – 2026-12-24
+
+### Behoben
+- Wayback: War archive.org gerade offline („Temporarily Offline“), wurde die Wartungsseite als „keine Speicherstände“ gelesen und Dateien endgültig als fehlend markiert. Jetzt wird es später erneut versucht; auch der Adress-Index bricht in dem Fall ab, statt unvollständig gespeichert zu werden.
+
 ## 2.1.41 – 2026-12-23
 
 ### Behoben
