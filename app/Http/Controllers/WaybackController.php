@@ -74,6 +74,16 @@ class WaybackController extends Controller
         $full = $rawPath . ($qs !== null && $qs !== '' ? '?' . $qs : '');
 
         $page = $this->find($site, $host, $full);
+        // "datei.php?" ohne Parameter: so gespeichert, PHP liefert aber einen leeren Query-String
+        if (! $page && ($qs === null || $qs === '') && str_ends_with((string) $request->server('REQUEST_URI'), '?')) {
+            $page = $this->find($site, $host, $rawPath . '?');
+        }
+        if (! $page) {
+            // Datei dieses Hosts, die als Teil einer anderen archivierten Website geholt wurde
+            // (z. B. Logos von wolfmap.de in den Unterseiten hdet/european-style)
+            $page = WaybackPage::where('url_hash', WaybackUrl::hash($host, $full))->where('status', 'done')
+                ->whereIn('site_id', $this->publicSites()->pluck('id'))->first();
+        }
 
         if (! $page) {
             // Verzeichnis ohne Schrägstrich, Startseiten-Varianten
