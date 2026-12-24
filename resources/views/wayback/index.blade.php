@@ -34,8 +34,18 @@
         @if ($sites->isEmpty())
             <p class="text-gray-500">{{ __('wayback.empty') }}</p>
         @else
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                @foreach ($sites as $s)
+            <div class="flex flex-wrap gap-2 mb-6">
+                <a href="{{ \App\Services\Wayback\WaybackUrl::home() }}" class="px-3 py-1.5 rounded-full text-sm border {{ $cat ? 'border-gray-700 text-gray-300 hover:border-amber-500' : 'border-amber-500 bg-amber-600 text-gray-900 font-semibold' }}">{{ __('wayback.all') }} <span class="opacity-70">{{ $sites->count() }}</span></a>
+                @foreach (\App\Services\Wayback\SiteClassifier::CATEGORIES as $c)
+                    @if ($counts->get($c))
+                        <a href="{{ \App\Services\Wayback\WaybackUrl::home() }}?cat={{ $c }}" class="px-3 py-1.5 rounded-full text-sm border {{ $cat === $c ? 'border-amber-500 bg-amber-600 text-gray-900 font-semibold' : 'border-gray-700 text-gray-300 hover:border-amber-500' }}">{{ __('wayback.cat_' . $c) }} <span class="opacity-70">{{ $counts->get($c) }}</span></a>
+                    @endif
+                @endforeach
+            </div>
+            @foreach ($groups as $c => $group)
+                <h3 class="text-base font-semibold text-amber-400 mt-8 mb-3">{{ __('wayback.cat_' . $c) }} <span class="text-gray-500 font-normal">({{ $group->count() }})</span></h3>
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($group as $s)
                     @php($logo = $s->logoUrl())
                     <a href="{{ $s->url() }}" class="block bg-gray-800 border border-gray-700 hover:border-amber-500 rounded-lg overflow-hidden transition">
                         <div class="h-28 bg-black/60 border-b border-gray-700 flex items-center justify-center overflow-hidden">
@@ -57,8 +67,9 @@
                         </div>
                         </div>
                     </a>
-                @endforeach
-            </div>
+                    @endforeach
+                </div>
+            @endforeach
         @endif
 
         <p class="text-gray-500 text-sm mt-10 border-t border-gray-800 pt-5">

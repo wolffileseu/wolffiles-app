@@ -75,17 +75,20 @@ class WaybackCandidateResource extends Resource
                     ->visible(fn (WaybackCandidate $r) => $r->status === 'checked' && ! str_contains($r->domain, '/'))
                     ->schema([
                         TextInput::make('title')->label(__('Title'))->required()->maxLength(191),
+                        \Filament\Forms\Components\Select::make('category')->label(__('Website category'))->required()
+                            ->options(fn () => collect(\App\Services\Wayback\SiteClassifier::CATEGORIES)->mapWithKeys(fn ($c) => [$c => __('wayback.cat_' . $c)])->all()),
                         DatePicker::make('snapshot_to')->label(__('Snapshots until'))->native(false)
                             ->helperText(__('Last date before the site was closed, parked or taken over by someone else.')),
                         Toggle::make('include_subdomains')->label(__('Include subdomains (forum., www. …)'))->default(true),
                     ])
                     ->fillForm(fn (WaybackCandidate $r) => [
                         'title' => $r->domain,
+                        'category' => $r->category ?: \App\Services\Wayback\SiteClassifier::guessCategory($r->domain),
                         'snapshot_to' => $r->last_capture ? substr($r->last_capture, 0, 4) . '-12-31' : null,
                     ])
                     ->action(function (WaybackCandidate $r, array $data) {
                         $site = WaybackSite::firstOrCreate(['domain' => $r->domain], [
-                            'title' => $data['title'], 'source' => 'archive.org', 'snapshot_to' => $data['snapshot_to'] ?? null,
+                            'title' => $data['title'], 'category' => $data['category'] ?? null, 'source' => 'archive.org', 'snapshot_to' => $data['snapshot_to'] ?? null,
                             'include_subdomains' => (bool) $data['include_subdomains'], 'import_files' => false,
                             'status' => 'queued', 'is_public' => true,
                         ]);

@@ -27,4 +27,11 @@ return [
     'blocked_title' => 'Bestand geblokkeerd',
     'blocked_text' => 'Onze virusscanner heeft malware gevonden in :path. Dit bestand wordt daarom niet aangeboden.',
     'original' => 'Originele website',
+    'all' => 'Alle',
+    'cat_mod' => 'Mods',
+    'cat_clan' => 'Clans',
+    'cat_mapping' => 'Mapping & tools',
+    'cat_community' => 'Community\'s & nieuws',
+    'cat_server' => 'Servers & statistieken',
+    'cat_other' => 'Overig',
 ];

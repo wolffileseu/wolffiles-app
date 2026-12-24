@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\WaybackCandidate;
 use App\Models\WaybackSite;
+use App\Services\Wayback\SiteClassifier;
 use App\Services\Wayback\WaybackArchive;
 use App\Services\Wayback\WaybackUrl;
 use Illuminate\Console\Command;
@@ -20,6 +21,7 @@ class WaybackFindSites extends Command
     protected $signature = 'wayback:find-sites
         {--scan : Dateien nach Adressen durchsuchen}
         {--check=0 : so viele neue Vorschläge bei archive.org prüfen}
+        {--auto=0 : so viele geprüfte Vorschläge automatisch (mit erkannter Zeitgrenze) ins Archiv aufnehmen}
         {--budget=50 : Sekunden für die Prüfung}';
 
     protected $description = 'Websites aus Datei-Readmes als Vorschläge fürs Wayback-Archiv sammeln';
@@ -36,6 +38,12 @@ class WaybackFindSites extends Command
         'creativecommons.org', 'bit.ly', 'tinyurl.com', 'reddit.com', 'linkedin.com', 'blogspot.com', 'wordpress.com', 'nvidia.com', 'ati.com', 'amd.com',
     ];
 
+    /** Riesige Portale/Netzwerke: nicht automatisch, nur von Hand (sonst Millionen Adressen) */
+    public const AUTO_SKIP = [
+        'splashdamage.com', 'planetquake.com', 'gamespy.com', 'filefront.com', 'fileplanet.com', 'gamefront.com', 'ign.com',
+        'gamespot.com', 'pcgamer.com', 'etlegacy.com', 'quakeworld.nu', 'warchest.com', 'freeforums.org', 'forumotion.com',
+    ];
+
     /** Gratis-Webspace: die eigentliche Seite steckt im ersten Verzeichnis (geocities.com/xyz/) */
     public const FREEHOSTS = [
         'geocities.com', 'members.lycos.co.uk', 'members.lycos.de', 'members.lycos.fr', 'home.arcor.de', 'freewebs.com', 'angelfire.com',
@@ -48,8 +56,12 @@ class WaybackFindSites extends Command
         if ($this->option('scan')) {
             $this->scan();
         }
+        $until = microtime(true) + (int) $this->option('budget');
         if ((int) $this->option('check') > 0) {
-            $this->check((int) $this->option('check'), microtime(true) + (int) $this->option('budget'));
+            $this->check((int) $this->option('check'), $until);
+        }
+        if ((int) $this->option('auto') > 0) {
+            $this->auto((int) $this->option('auto'), $until);
         }
 
         return self::SUCCESS;
@@ -188,5 +200,138 @@ class WaybackFindSites extends Command
             ])->save();
             $this->line("{$c->domain}: " . ($ts ? substr($ts[0], 0, 4) . '–' . substr(end($ts), 0, 4) : 'nicht bei archive.org'));
         }
+    }
+
+    /**
+     * Geprüfte Vorschläge selbst aufnehmen: Startseite Jahr für Jahr von hinten prüfen,
+     * bis die echte Seite kommt; was danach kam (Parkseite, Verkauf, Spam, leer) bleibt draußen.
+     */
+    private function auto(int $limit, float $until): void
+    {
+        $todo = WaybackCandidate::where('status', 'checked')->whereNull('note')->where('domain', 'not like', '%/%')
+            ->orderByDesc('mentions')->limit($limit)->get();
+        foreach ($todo as $c) {
+            if (microtime(true) > $until || Cache::get('wayback:throttled-until', 0) > time()) {
+                break;
+            }
+            foreach (self::AUTO_SKIP as $big) {
+                if ($c->domain === $big || str_ends_with($c->domain, '.' . $big)) {
+                    $c->update(['note' => 'sehr groß/allgemein – bitte von Hand entscheiden']);
+
+                    continue 2;
+                }
+            }
+            if ($site = WaybackSite::where('domain', $c->domain)->first()) {
+                $c->update(['status' => 'added', 'site_id' => $site->id]);
+
+                continue;
+            }
+
+            $years = $this->yearlyRoots($c->domain);
+            if ($years === null) {
+                break; // archive.org gerade nicht erreichbar
+            }
+            if (! $years) {
+                $c->update(['status' => 'missing', 'note' => 'keine Startseite bei archive.org']);
+
+                continue;
+            }
+
+            $good = null;
+            $endAfter = null; // frühester schlechter/leerer Stand nach dem letzten guten
+            $html = '';
+            $foreign = false;
+            $tries = 0;
+            foreach (array_reverse($years) as $ts) {
+                if (microtime(true) > $until) {
+                    continue 2; // Zeit um → dieser Vorschlag im nächsten Lauf von vorn
+                }
+                if (++$tries > 12) {
+                    break;
+                }
+                $body = $this->root($c->domain, $ts);
+                if ($body === null) {
+                    return; // gedrosselt
+                }
+                $verdict = SiteClassifier::classify($body);
+                if ($verdict === 'good' && SiteClassifier::relevant($body, $c->domain)) {
+                    $good = $ts;
+                    $html = $body;
+                    break;
+                }
+                // echte Seite, aber ohne Spiele-Bezug: übernommene Domain (oder gar keine Community-Seite)
+                $foreign = $foreign || $verdict === 'good';
+                $endAfter = $ts;
+            }
+            if (! $good) {
+                $c->update($foreign
+                    ? ['note' => 'automatisch: kein Wolfenstein-/Spiele-Bezug erkannt – bitte prüfen']
+                    : ['status' => 'ignored', 'note' => 'automatisch: nur Parkseiten, Spam oder leere Seiten gefunden']);
+                $this->line("{$c->domain}: " . ($foreign ? 'kein Bezug erkannt' : 'nichts Echtes'));
+
+                continue;
+            }
+            $title = SiteClassifier::title($html);
+
+            // Grenze: Ende des letzten guten Jahres, spätestens der Tag vor dem ersten schlechten Stand
+            $cap = null;
+            if ($endAfter) {
+                $cap = min(substr($good, 0, 4) . '-12-31', \Carbon\Carbon::createFromFormat('YmdHis', $endAfter)->subDay()->toDateString());
+            }
+            $category = SiteClassifier::guessCategory($c->domain, $title);
+            $site = WaybackSite::create([
+                'domain' => $c->domain, 'title' => $title ?: $c->domain, 'category' => $category, 'source' => 'archive.org',
+                'status' => 'queued', 'snapshot_to' => $cap ? $cap . ' 23:59:59' : null, 'is_public' => true,
+                'include_subdomains' => true, 'import_files' => false,
+            ]);
+            $c->update(['status' => 'added', 'site_id' => $site->id, 'category' => $category,
+                'note' => 'automatisch aufgenommen' . ($cap ? ', bis ' . $cap : ', ohne Grenze')]);
+            Cache::forget('wayback:sites');
+            $this->info("{$c->domain}: aufgenommen ({$category}" . ($cap ? ", bis {$cap}" : '') . ')');
+        }
+    }
+
+    /** Ein Stand der Startseite je Jahr (aufsteigend); [] = nichts/gesperrt, null = archive.org nicht erreichbar */
+    private function yearlyRoots(string $domain): ?array
+    {
+        WaybackArchive::pace();
+        try {
+            $res = Http::withUserAgent(WaybackArchive::UA)->timeout(60)->get('https://web.archive.org/cdx/search/cdx', [
+                'url' => $domain . '/', 'fl' => 'timestamp', 'filter' => 'statuscode:200', 'collapse' => 'timestamp:4', 'output' => 'json',
+            ]);
+        } catch (\Throwable) {
+            return null;
+        }
+        if (in_array($res->status(), [403, 451], true)) {
+            return [];
+        }
+        $rows = json_decode(trim($res->body()) ?: '[]', true);
+        if (! $res->successful() || ! is_array($rows)) {
+            return null;
+        }
+
+        return array_values(array_filter(array_map(fn ($r) => $r[0] ?? null, array_slice($rows, 1))));
+    }
+
+    /** Startseite in einem Stand; '' = fehlt, null = gedrosselt/offline */
+    private function root(string $domain, string $ts): ?string
+    {
+        WaybackArchive::pace();
+        try {
+            $res = Http::withUserAgent(WaybackArchive::UA)->timeout(60)->withOptions(['allow_redirects' => ['max' => 5]])
+                ->get('https://web.archive.org/web/' . $ts . 'id_/http://' . $domain . '/');
+        } catch (\Throwable) {
+            return null;
+        }
+        if ($res->status() === 429 || $res->serverError()) {
+            return null;
+        }
+
+        if (! $res->successful()) {
+            return '';
+        }
+        $body = mb_strcut($res->body(), 0, 2_000_000);
+
+        return SiteClassifier::isArchiveError($body) ? null : $body;
     }
 }

@@ -7,6 +7,13 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.49 – 2026-12-24
+
+### Neu
+- **Wayback-Kategorien:** Jede archivierte Website hat eine Kategorie (Mods, Clans, Mapping & Tools, Communities & News, Server & Statistiken, Sonstiges). Die Übersicht ist danach gruppiert und lässt sich per Auswahl filtern; im Admin als Feld, Spalte und Filter.
+- **Vorschläge automatisch aufnehmen** (`wayback:find-sites --auto`, alle 10 Minuten): Für geprüfte Vorschläge wird die Startseite Jahr für Jahr von hinten geprüft, bis die echte Seite kommt. Parkseiten, Verkaufsangebote, Hoster-Platzhalter, Fehlerseiten, Spam und Seiten ohne Spiele-Bezug (übernommene Domains) bleiben über die automatisch gesetzte Zeitgrenze draußen. Kategorie und Titel werden geraten. Riesige Portale (z. B. splashdamage.com, planetquake.com) und Seiten ohne erkennbaren Bezug bleiben als Vorschlag zur Entscheidung von Hand.
+- `SiteClassifier` mit Tests.
+
 ## 2.1.48 – 2026-12-24
 
 ### Behoben

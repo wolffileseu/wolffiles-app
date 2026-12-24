@@ -27,4 +27,11 @@ return [
     'blocked_title' => 'Dosya engellendi',
     'blocked_text' => 'Virüs tarayıcımız :path içinde zararlı yazılım buldu, bu yüzden bu dosya sunulmuyor.',
     'original' => 'Orijinal site',
+    'all' => 'Tümü',
+    'cat_mod' => 'Modlar',
+    'cat_clan' => 'Klanlar',
+    'cat_mapping' => 'Harita yapımı ve araçlar',
+    'cat_community' => 'Topluluklar ve haberler',
+    'cat_server' => 'Sunucular ve istatistikler',
+    'cat_other' => 'Diğer',
 ];
