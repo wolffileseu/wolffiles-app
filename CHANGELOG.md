@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.47 – 2026-12-24
+
+### Behoben
+- **Wayback:** Adressen mit leerem „?“ am Ende werden jetzt auch gefunden, wenn der Webserver das „?“ nicht weitergibt.
+
 ## 2.1.46 – 2026-12-24
 
 ### Behoben
