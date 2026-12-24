@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.45 – 2026-12-24
+
+### Verbessert
+- **Wayback:** Websites, deren Startseite noch fehlt (neu oder nach geänderter Zeitgrenze neu eingelesen), holt der Crawler zuerst – vorher stand dort lange eine 404, bis alle anderen Websites gleich viele Seiten hatten.
+
 ## 2.1.44 – 2026-12-24
 
 ### Behoben
