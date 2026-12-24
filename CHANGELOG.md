@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.46 – 2026-12-24
+
+### Behoben
+- **Wayback:** Dateien eines Hosts, die als Teil einer anderen archivierten Website geholt wurden (z. B. Logos von wolfmap.de in den WolfMap-Unterseiten), werden wieder gefunden, seit der Host eine eigene Archivseite hat.
+- **Wayback:** Adressen mit leerem „?“ am Ende (z. B. `newthread.php?`) werden gefunden.
+
 ## 2.1.45 – 2026-12-24
 
 ### Verbessert
