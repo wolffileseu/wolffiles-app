@@ -7,6 +7,14 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.43 – 2026-12-24
+
+### Neu
+- Wayback: Neue Admin-Seite „Wayback-Vorschläge“. Alle Webadressen aus Readmes und Beschreibungen der Dateien (Clans, Mapper, Mods) werden gesammelt, bei archive.org geprüft und lassen sich mit einem Klick und Enddatum ins Archiv aufnehmen. Gratis-Webspace (GeoCities, Lycos, Arcor …) wird je Unterverzeichnis erkannt.
+
+### Verbessert
+- Wayback: Drei Crawler holen jetzt gleichzeitig von archive.org (gemeinsame Taktung, jeder eigene Dateien). archive.org antwortet oft erst nach Sekunden, dadurch kommt deutlich mehr pro Stunde an, ohne das Limit zu überschreiten.
+
 ## 2.1.42 – 2026-12-24
 
 ### Behoben

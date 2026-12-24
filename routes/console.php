@@ -135,8 +135,12 @@ Schedule::call(function () {
 Schedule::command('users:spam-check --limit=300')->hourly()->runInBackground()->withoutOverlapping(60);
 
 // Wolffiles Wayback: Websites nach und nach archivieren
-Schedule::command('wayback:crawl --budget=55')->everyMinute()->runInBackground()->withoutOverlapping(30);
+foreach (range(0, 2) as $w) {
+    Schedule::command("wayback:crawl --budget=55 --workers=3 --worker={$w}")->everyMinute()->runInBackground()->withoutOverlapping(30);
+}
 Schedule::command('wayback:live --budget=55')->everyMinute()->runInBackground()->withoutOverlapping(15);
 // Schadsoftware-Prüfung des Archivs + tägliches Update der Virensignaturen (eigene DB, freshclam-Dienst läuft nicht)
+Schedule::command('wayback:find-sites --scan')->dailyAt('05:10')->runInBackground()->withoutOverlapping(60);
+Schedule::command('wayback:find-sites --check=30 --budget=50')->everyTenMinutes()->runInBackground()->withoutOverlapping(15);
 Schedule::command('wayback:scan --budget=50')->everyFiveMinutes()->runInBackground()->withoutOverlapping(15);
 Schedule::command('clamav:update')->dailyAt('04:40')->runInBackground()->withoutOverlapping(60);

@@ -19,6 +19,8 @@ class WaybackCrawl extends Command
         {--budget=50 : Sekunden Laufzeit}
         {--delay=0 : Pause zwischen Abrufen in ms}
         {--parallel=1 : Gleichzeitige Downloads}
+        {--workers=1 : Anzahl paralleler Crawler (teilen sich die archive.org-Taktung)}
+        {--worker=0 : Nummer dieses Crawlers (0 … workers-1)}
         {--discover : Bilder/Styles aus bereits geladenen Seiten nachträglich einsammeln}
         {--prune : Adressen bereinigen und Übersprungenes/Fehlgeschlagenes wieder einreihen}';
 
@@ -120,9 +122,17 @@ class WaybackCrawl extends Command
             ->sortBy(fn ($s) => $s->status === 'queued' ? -1 : $s->done_count)
             ->values();
 
+        // Mehrere Crawler: jeder nimmt nur "seine" Adressen (id modulo workers), Index macht nur Crawler 0.
+        // archive.org antwortet oft erst nach Sekunden – so laufen Downloads überlappend, die Taktung (pace) bleibt global.
+        $workers = max(1, (int) $this->option('workers'));
+        $worker = (int) $this->option('worker') % $workers;
+
         foreach ($sites as $site) {
             if ($site->source === 'live' && $site->status === 'queued') {
                 continue; // startet wayback:live
+            }
+            if ($site->status === 'queued' && $worker !== 0) {
+                continue;
             }
             if ($site->status === 'queued') {
                 try {
@@ -148,13 +158,20 @@ class WaybackCrawl extends Command
 
             // Startseite, Styles und Hauptseiten zuerst, dann Skripte und Bilder, dann der Rest
             while (microtime(true) < $until) {
+                if (Cache::get('wayback:throttled-until', 0) > time()) {
+                    return self::SUCCESS; // ein anderer Crawler wurde gebremst → alle pausieren
+                }
                 $pages = WaybackPage::with('site')->where('site_id', $site->id)->where('status', 'pending')
                     // Live-Websites: nur, was live nicht mehr zu bekommen ist (den Rest holt wayback:live)
                     ->when($site->source === 'live', fn ($q) => $q->where('error', \App\Services\Wayback\LiveCrawler::MISS))
+                    ->when($workers > 1, fn ($q) => $q->whereRaw('id % ? = ?', [$workers, $worker]))
                     ->crawlOrder()
                     ->limit(max(1, (int) $this->option('parallel')))->get();
                 if ($pages->isEmpty() && $site->source === 'live') {
                     break; // Status setzt wayback:live
+                }
+                if ($pages->isEmpty() && $workers > 1 && $site->pages()->where('status', 'pending')->exists()) {
+                    break; // Rest gehört anderen Crawlern
                 }
                 if ($pages->isEmpty()) {
                     $archive->refreshStats($site);
