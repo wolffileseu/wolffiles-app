@@ -27,4 +27,11 @@ return [
     'blocked_title' => 'File blocked',
     'blocked_text' => 'Our virus scanner found malware in :path, so this file is not served.',
     'original' => 'Original website',
+    'all' => 'All',
+    'cat_mod' => 'Mods',
+    'cat_clan' => 'Clans',
+    'cat_mapping' => 'Mapping & tools',
+    'cat_community' => 'Communities & news',
+    'cat_server' => 'Servers & stats',
+    'cat_other' => 'Other',
 ];

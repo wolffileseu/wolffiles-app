@@ -27,4 +27,11 @@ return [
     'blocked_title' => 'Fichier bloqué',
     'blocked_text' => 'Notre antivirus a détecté un logiciel malveillant dans :path. Ce fichier n’est donc pas proposé.',
     'original' => 'Site original',
+    'all' => 'Tous',
+    'cat_mod' => 'Mods',
+    'cat_clan' => 'Clans',
+    'cat_mapping' => 'Mapping & outils',
+    'cat_community' => 'Communautés & actualités',
+    'cat_server' => 'Serveurs & statistiques',
+    'cat_other' => 'Autres',
 ];
