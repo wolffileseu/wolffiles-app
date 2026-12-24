@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.48 – 2026-12-24
+
+### Behoben
+- **Wayback-Vorschläge:** Die Prüfung blieb dauerhaft an einer Domain hängen, die bei archive.org vom Inhaber gesperrt ist (HTTP 403). Gesperrte und unbrauchbare Antworten werden jetzt beim Vorschlag vermerkt, und die Prüfung geht mit dem nächsten weiter; nur bei Überlastung (429/5xx) wird bis zum nächsten Lauf pausiert.
+
 ## 2.1.47 – 2026-12-24
 
 ### Behoben
