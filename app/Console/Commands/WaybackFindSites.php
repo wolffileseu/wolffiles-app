@@ -159,10 +159,26 @@ class WaybackFindSites extends Command
             } catch (\Throwable) {
                 break; // archive.org nicht erreichbar → nächster Lauf
             }
+            if (in_array($res->status(), [403, 451], true)) {
+                // Vom Inhaber bei archive.org gesperrt → nichts zu holen, nicht ewig wiederholen
+                $c->fill(['status' => 'missing', 'note' => 'bei archive.org gesperrt (HTTP ' . $res->status() . ')', 'checked_at' => now()])->save();
+                $this->line("{$c->domain}: bei archive.org gesperrt");
+
+                continue;
+            }
             $body = trim($res->body());
             $rows = $body === '' ? [] : json_decode($body, true);
             if (! $res->successful() || ! is_array($rows)) {
-                break;
+                if ($res->status() === 429 || $res->serverError()) {
+                    $this->warn('archive.org überlastet (HTTP ' . $res->status() . ') – nächster Lauf');
+
+                    break;
+                }
+                // Unerwartete Antwort nur für diesen Vorschlag: vermerken, weiter mit dem nächsten
+                $c->fill(['status' => 'missing', 'note' => 'CDX-Antwort unbrauchbar (HTTP ' . $res->status() . ')', 'checked_at' => now()])->save();
+                $this->warn("{$c->domain}: HTTP {$res->status()}");
+
+                continue;
             }
             $ts = array_values(array_filter(array_map(fn ($r) => $r[0] ?? null, array_slice($rows, 1))));
             $c->fill([
