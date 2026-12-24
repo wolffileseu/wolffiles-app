@@ -74,8 +74,8 @@ class WaybackController extends Controller
         $full = $rawPath . ($qs !== null && $qs !== '' ? '?' . $qs : '');
 
         $page = $this->find($site, $host, $full);
-        // "datei.php?" ohne Parameter: so gespeichert, PHP liefert aber einen leeren Query-String
-        if (! $page && ($qs === null || $qs === '') && str_ends_with((string) $request->server('REQUEST_URI'), '?')) {
+        // "datei.php?" ohne Parameter: so gespeichert, das "?" kommt aber beim Server nicht immer an
+        if (! $page && ($qs === null || $qs === '')) {
             $page = $this->find($site, $host, $rawPath . '?');
         }
         if (! $page) {
