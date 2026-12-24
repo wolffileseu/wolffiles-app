@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class WaybackSite extends Model
 {
     protected $fillable = [
-        'domain', 'title', 'description', 'logo_page_id', 'source', 'snapshot_from', 'snapshot_to', 'include_subdomains', 'import_category_id', 'import_files',
+        'domain', 'title', 'category', 'description', 'logo_page_id', 'source', 'snapshot_from', 'snapshot_to', 'include_subdomains', 'import_category_id', 'import_files',
         'status', 'is_public', 'pages_total', 'pages_done', 'pages_failed', 'bytes',
         'first_capture', 'last_capture', 'last_error', 'crawled_at',
     ];
@@ -33,6 +33,11 @@ class WaybackSite extends Model
     public function setDomainAttribute($value): void
     {
         $this->attributes['domain'] = \App\Services\Wayback\WaybackUrl::cleanDomain((string) $value);
+    }
+
+    public function categoryLabel(): string
+    {
+        return __('wayback.cat_' . ($this->category ?: 'other'));
     }
 
     public function url(string $path = ''): string

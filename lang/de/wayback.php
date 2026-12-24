@@ -27,4 +27,11 @@ return [
     'blocked_title' => 'Datei gesperrt',
     'blocked_text' => 'Unser Virenscanner hat in :path Schadsoftware gefunden. Diese Datei wird deshalb nicht ausgeliefert.',
     'original' => 'Original-Website',
+    'all' => 'Alle',
+    'cat_mod' => 'Mods',
+    'cat_clan' => 'Clans',
+    'cat_mapping' => 'Mapping & Tools',
+    'cat_community' => 'Communities & News',
+    'cat_server' => 'Server & Statistiken',
+    'cat_other' => 'Sonstiges',
 ];

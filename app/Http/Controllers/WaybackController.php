@@ -37,7 +37,14 @@ class WaybackController extends Controller
                 ->get();
         }
 
-        return response()->view('wayback.index', compact('sites', 'q', 'results'));
+        // Kategorien: Zähler für die Auswahl, ohne Auswahl nach Kategorie gruppiert
+        $categories = collect(\App\Services\Wayback\SiteClassifier::CATEGORIES);
+        $counts = $sites->countBy(fn ($s) => $s->category ?: 'other');
+        $cat = $categories->contains($request->query('cat')) ? $request->query('cat') : null;
+        $groups = $categories->mapWithKeys(fn ($c) => [$c => $sites->filter(fn ($s) => ($s->category ?: 'other') === $c)->values()])
+            ->filter(fn ($g, $c) => $g->isNotEmpty() && (! $cat || $c === $cat));
+
+        return response()->view('wayback.index', compact('sites', 'q', 'results', 'counts', 'cat', 'groups'));
     }
 
     public function show(Request $request, string $host, ?string $path = null)

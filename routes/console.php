@@ -142,5 +142,7 @@ Schedule::command('wayback:live --budget=55')->everyMinute()->runInBackground()-
 // Schadsoftware-Prüfung des Archivs + tägliches Update der Virensignaturen (eigene DB, freshclam-Dienst läuft nicht)
 Schedule::command('wayback:find-sites --scan')->dailyAt('05:10')->runInBackground()->withoutOverlapping(60);
 Schedule::command('wayback:find-sites --check=30 --budget=50')->everyTenMinutes()->runInBackground()->withoutOverlapping(15);
+// Geprüfte Vorschläge selbst aufnehmen (Zeitgrenze automatisch: Parkseiten, Verkauf, Spam bleiben draußen)
+Schedule::command('wayback:find-sites --auto=5 --budget=50')->everyTenMinutes()->runInBackground()->withoutOverlapping(15);
 Schedule::command('wayback:scan --budget=50')->everyFiveMinutes()->runInBackground()->withoutOverlapping(15);
 Schedule::command('clamav:update')->dailyAt('04:40')->runInBackground()->withoutOverlapping(60);

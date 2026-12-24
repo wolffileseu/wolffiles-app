@@ -27,4 +27,11 @@ return [
     'blocked_title' => 'Plik zablokowany',
     'blocked_text' => 'Nasz skaner antywirusowy wykrył złośliwe oprogramowanie w :path, dlatego ten plik nie jest udostępniany.',
     'original' => 'Oryginalna strona',
+    'all' => 'Wszystkie',
+    'cat_mod' => 'Mody',
+    'cat_clan' => 'Klany',
+    'cat_mapping' => 'Mapowanie i narzędzia',
+    'cat_community' => 'Społeczności i wiadomości',
+    'cat_server' => 'Serwery i statystyki',
+    'cat_other' => 'Inne',
 ];

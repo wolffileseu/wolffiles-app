@@ -46,6 +46,9 @@ class WaybackSiteResource extends Resource
                         ->placeholder('noquarter.org')
                         ->helperText(__('Domain only, without http:// and www.')),
                     TextInput::make('title')->placeholder('No Quarter – ET Mod'),
+                    \Filament\Forms\Components\Select::make('category')->label(__('Website category'))
+                        ->options(fn () => collect(\App\Services\Wayback\SiteClassifier::CATEGORIES)->mapWithKeys(fn ($c) => [$c => __('wayback.cat_' . $c)])->all())
+                        ->placeholder(__('wayback.cat_other')),
                     Textarea::make('description')->rows(2)->columnSpanFull(),
                     \Filament\Forms\Components\Select::make('logo_page_id')->label(__('Logo'))
                         ->helperText(__('Image from the archive shown on the overview. Empty = choose automatically.'))
@@ -92,6 +95,8 @@ class WaybackSiteResource extends Resource
                 TextColumn::make('domain')->searchable()->sortable()->weight('bold')
                     ->description(fn (WaybackSite $r) => $r->title)
                     ->url(fn (WaybackSite $r) => $r->url(), true),
+                TextColumn::make('category')->label(__('Website category'))->badge()->sortable()
+                    ->formatStateUsing(fn ($state) => __('wayback.cat_' . ($state ?: 'other'))),
                 TextColumn::make('status')->badge()->sortable()
                     ->formatStateUsing(fn ($state) => __(ucfirst($state)))
                     ->color(fn ($state) => match ($state) {
@@ -105,6 +110,10 @@ class WaybackSiteResource extends Resource
                 TextColumn::make('crawled_at')->label(__('Archived'))->since()->sortable(),
             ])
             ->defaultSort('domain')
+            ->filters([
+                \Filament\Tables\Filters\SelectFilter::make('category')->label(__('Website category'))
+                    ->options(fn () => collect(\App\Services\Wayback\SiteClassifier::CATEGORIES)->mapWithKeys(fn ($c) => [$c => __('wayback.cat_' . $c)])->all()),
+            ])
             ->poll('15s')
             ->recordActions([
                 Action::make('recrawl')
