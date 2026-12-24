@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.44 – 2026-12-24
+
+### Behoben
+- **Wayback:** Wird eine Seite neu geholt und ist ihr neuer Stand eine Weiterleitung, wurde bis dahin der alte Eintrag als Datei vom Typ „redirect“ ausgeliefert – Safari bot ihn zum Herunterladen an (z. B. omni-bot.com). Solche Einträge werden jetzt übersprungen (Startseiten-Alternativen greifen), eine Weiterleitung ohne Ziel wird nie als Datei gesendet.
+
 ## 2.1.43 – 2026-12-24
 
 ### Neu
