@@ -14,7 +14,7 @@ return [
     */
 
     'name' => env('APP_NAME', 'Laravel'),
-    'version' => '2.1.42',
+    'version' => '2.1.43',
 
     // Admin-Bereich auf eigener Subdomain (z.B. admin.wolffiles.eu). Leer = /admin
     'admin_domain' => env('ADMIN_DOMAIN'),
