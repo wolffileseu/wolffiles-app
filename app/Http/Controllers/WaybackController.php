@@ -109,8 +109,8 @@ class WaybackController extends Controller
                 ? $page->redirect_to
                 : 'https://web.archive.org/web/' . $page->timestamp . '/' . $page->redirect_to);
         }
-        if (! $page->s3_key) {
-            abort(404);
+        if (! $page->s3_key || $page->mime === 'redirect') {
+            abort(404); // Weiterleitung ohne Ziel nie als Datei ausliefern
         }
         // Virenscanner hat Schadsoftware gefunden → nicht ausliefern
         if ($page->scan_status === 'blocked') {
@@ -173,7 +173,8 @@ class WaybackController extends Controller
         }
 
         // Wird gerade neu geholt, hat aber schon einen Stand → den zeigen
-        return $page && ($page->status === 'done' || ($page->s3_key && $page->status === 'pending')) ? $page : null;
+        // (nicht, wenn der neue Stand eine Weiterleitung ist: der alte Inhalt passt nicht mehr dazu)
+        return $page && ($page->status === 'done' || ($page->s3_key && $page->status === 'pending' && $page->mime !== 'redirect')) ? $page : null;
     }
 
     private function alternatives(string $path): array
