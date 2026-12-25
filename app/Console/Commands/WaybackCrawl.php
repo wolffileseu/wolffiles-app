@@ -115,17 +115,16 @@ class WaybackCrawl extends Command
             // oder nachträglich neu einzureihende Startseiten
             ->where(fn ($q) => $q->whereIn('status', ['queued', 'crawling'])
                 ->orWhere(fn ($q) => $q->where('status', 'done')->whereHas('pages', fn ($p) => $p->where('status', 'pending'))))
-            ->withCount(['pages as done_count' => fn ($q) => $q->where('status', 'done')])
+            ->withCount(['pages as pending_count' => fn ($q) => $q->where('status', 'pending')])
             ->get()
-            // Neue zuerst, dann reihum: wer am wenigsten fertige Seiten hat, ist dran –
-            // so bekommt jede Website schnell Startseite und Design, große laufen nebenher weiter
             ->values();
         // Websites ohne fertige Startseite (neu oder nach geänderter Grenze neu eingelesen) zuerst –
         // sonst zeigt die Übersicht dort eine 404, bis alle anderen aufgeholt haben
         $rootless = WaybackPage::where('status', 'pending')->whereIn('site_id', $sites->pluck('id'))
             ->whereIn('path', ['/', '/index.html', '/index.htm', '/index.php'])
             ->distinct()->pluck('site_id')->flip();
-        $sites = $sites->sortBy(fn ($s) => $s->status === 'queued' ? -2 : (isset($rootless[$s->id]) ? -1 : $s->done_count))
+        // Danach die kleinen zuerst: wer am wenigsten offene Seiten hat, wird zuerst fertig, die großen kommen danach
+        $sites = $sites->sortBy(fn ($s) => $s->status === 'queued' ? -2 : (isset($rootless[$s->id]) ? -1 : $s->pending_count))
             ->values();
 
         // Mehrere Crawler: jeder nimmt nur "seine" Adressen (id modulo workers), Index macht nur Crawler 0.

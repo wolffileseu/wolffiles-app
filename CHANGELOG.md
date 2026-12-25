@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.51 – 2026-12-25
+
+### Geändert
+- Wayback-Crawler: Die kleinen Websites werden zuerst fertig archiviert (wenigste offene Seiten zuerst), die großen kommen danach. Neue Websites und fehlende Startseiten haben weiterhin Vorrang.
+
 ## 2.1.50 – 2026-12-25
 
 ### Behoben
