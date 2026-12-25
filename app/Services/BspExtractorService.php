@@ -345,8 +345,10 @@ class BspExtractorService
         $srcDir = $tempDir . '/asset_sources';
         @mkdir($srcDir, 0755, true);
 
+        $pk3Roots = []; // Quellen, deren Wurzel die Spiel-Wurzel ist (echte pk3s)
         if (in_array($ext, ['pk3', 'zip'])) {
             $sources[] = $archivePath;
+            if ($ext === 'pk3') $pk3Roots[$archivePath] = true;
             $zip = new ZipArchive();
             if ($zip->open($archivePath) === true) {
                 $names = [];
@@ -364,6 +366,7 @@ class BspExtractorService
                         fclose($out);
                         fclose($stream);
                         $sources[] = $target;
+                        $pk3Roots[$target] = true;
                     }
                 }
                 $zip->close();
@@ -401,6 +404,7 @@ class BspExtractorService
                     uksort($pk3s, fn ($a, $b) => strnatcasecmp($a, $b));
                     foreach (array_values($pk3s) as $path) {
                         $sources[] = $path;
+                        $pk3Roots[$path] = true;
                     }
                 }
             } catch (Throwable $e) {
@@ -420,7 +424,7 @@ class BspExtractorService
 
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $name = str_replace('\\', '/', $zip->getNameIndex($i));
-                $rel = self::assetRelativePath($name);
+                $rel = self::assetRelativePath($name, isset($pk3Roots[$source]));
                 if ($rel === null) continue;
 
                 $stat = $zip->statIndex($i);
@@ -471,12 +475,17 @@ class BspExtractorService
 
     /**
      * "etmain/textures/foo/bar.jpg" -> "textures/foo/bar.jpg"; Shader aus scripts/.
+     * In einer echten pk3 ($pk3Root) ist die Wurzel die Spiel-Wurzel: dort zählt jedes Bild,
+     * auch in eigenen Ordnern wie "eu_textures/" oder "levelshots/", auf die Shader verweisen.
      * null = kein Asset für den Viewer.
      */
-    public static function assetRelativePath(string $name): ?string
+    public static function assetRelativePath(string $name, bool $pk3Root = false): ?string
     {
         if ($name === '' || str_ends_with($name, '/') || str_contains($name, '__MACOSX/') || str_contains($name, '..')) {
             return null;
+        }
+        if ($pk3Root && str_contains(ltrim($name, '/'), '/') && preg_match('/\.(jpe?g|png|tga)$/i', $name)) {
+            return ltrim($name, '/');
         }
         $lower = strtolower($name);
         foreach (self::ASSET_DIRS as $dir) {

@@ -40,3 +40,15 @@ it('strips image extensions for lookup', function () {
         ->and(MapAssetIndex::stem('textures/a/b'))->toBe('textures/a/b')
         ->and(MapAssetIndex::stem('scripts/x.shader'))->toBe('scripts/x.shader');
 });
+
+it('takes images from any folder inside a real pk3', function (string $entry, ?string $expected) {
+    expect(BspExtractorService::assetRelativePath($entry, true))->toBe($expected);
+})->with([
+    ['eu_textures/egypt_walls_sd/wall1.jpg', 'eu_textures/egypt_walls_sd/wall1.jpg'],
+    ['eu_models/mapobjects/tree_desert_sd/palm_leaf1.tga', 'eu_models/mapobjects/tree_desert_sd/palm_leaf1.tga'],
+    ['textures/foo/bar.jpg', 'textures/foo/bar.jpg'],
+    ['levelshots/mymap_cc.jpg', 'levelshots/mymap_cc.jpg'],
+    ['maps/mymap.bsp', null],
+    ['readme.jpg', null],
+    ['eu_textures/../../x.jpg', null],
+]);
