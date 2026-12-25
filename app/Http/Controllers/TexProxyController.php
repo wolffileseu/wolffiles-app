@@ -331,6 +331,9 @@ class TexProxyController extends Controller
         if (!$resolvedStem) return null;
 
         $resolvedStem = ltrim($resolvedStem, '/');
+        if (self::isToolTexture($resolvedStem)) {
+            return $this->transparent(); // z. B. Nebel- oder nodraw-Shader
+        }
         $requestStem  = preg_replace('/\.[^.\/]+$/', '', $path);
         $isSelfRef    = (strtolower($resolvedStem) === strtolower($requestStem));
 
