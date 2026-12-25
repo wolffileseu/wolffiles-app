@@ -42,6 +42,7 @@ class WaybackFindSites extends Command
     public const AUTO_SKIP = [
         'splashdamage.com', 'planetquake.com', 'gamespy.com', 'filefront.com', 'fileplanet.com', 'gamefront.com', 'ign.com',
         'gamespot.com', 'pcgamer.com', 'etlegacy.com', 'quakeworld.nu', 'warchest.com', 'freeforums.org', 'forumotion.com',
+        'fearless-assassins.com', 'mygamingtalk.com', 'theburrow.com', 'moddb.com', 'gamebanana.com', 'steamcommunity.com',
     ];
 
     /** Gratis-Webspace: die eigentliche Seite steckt im ersten Verzeichnis (geocities.com/xyz/) */
