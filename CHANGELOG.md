@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.50 – 2026-12-25
+
+### Behoben
+- Automatische Wayback-Aufnahme: Große aktive Communities (fearless-assassins.com, mygamingtalk.com u. a.) werden nicht mehr automatisch aufgenommen, sondern bleiben zur Entscheidung von Hand – fearless-assassins allein hätte über 250.000 Seiten in die Warteschlange gestellt.
+
 ## 2.1.49 – 2026-12-24
 
 ### Neu
