@@ -80,7 +80,7 @@ class ShaderResolver
     private function loadMapShaders(int $fileId): array
     {
         return Cache::remember(
-            "shaders:map:{$fileId}:v2",
+            "shaders:map:{$fileId}:v3",
             self::MAP_CACHE_TTL,
             function () use ($fileId) {
                 try {
@@ -119,7 +119,7 @@ class ShaderResolver
     private function loadFolderShaders(string $folder): array
     {
         return Cache::remember(
-            "shaders:pool:{$folder}:v2",
+            "shaders:pool:{$folder}:v3",
             self::POOL_CACHE_TTL,
             function () use ($folder) {
                 $dir = public_path($folder . '/scripts');
@@ -155,8 +155,13 @@ class ShaderResolver
      *
      * Klammern dürfen auch in derselben Zeile stehen ("name {", "{ map x }").
      * Erste Stage-Textur gewinnt; $lightmap/$whiteimage und externe Lightmaps
-     * (maps/<map>/lm_0001) zählen nicht. Sonst qer_editorimage bzw. skyparms.
+     * (maps/<map>/lm_0001) zählen nicht. Dann implicitMap/-Mask/-Blend (q3map2/ET, "-" = eigener Name),
+     * dann Shader ohne Stage mit "surfaceparm nodraw" bzw. "fog" (im Spiel unsichtbar → NODRAW),
+     * sonst qer_editorimage bzw. skyparms.
      */
+    /** Auflösung für Shader, die im Spiel nie gezeichnet werden (gilt als Werkzeugtextur). */
+    public const NODRAW = 'textures/common/nodraw';
+
     public static function parseShaderFile(string $content): array
     {
         $content = preg_replace('!/\*.*?\*/!s', '', $content);
@@ -170,6 +175,8 @@ class ShaderResolver
         $prev = null;
         $editorImage = null;
         $stageMap = null;
+        $implicit = null;
+        $nodraw = false;
 
         foreach (preg_split('/\r\n|\r|\n/', $content) as $raw) {
             $l = trim($raw);
@@ -180,6 +187,8 @@ class ShaderResolver
                     $name = $prev;
                     $editorImage = null;
                     $stageMap = null;
+                    $implicit = null;
+                    $nodraw = false;
                 }
                 $depth++;
                 continue;
@@ -187,7 +196,7 @@ class ShaderResolver
             if ($l === '}') {
                 $depth = max(0, $depth - 1);
                 if ($depth === 0 && $name !== null) {
-                    $resolved = $stageMap ?? $editorImage;
+                    $resolved = $stageMap ?? $implicit ?? ($nodraw ? self::NODRAW : null) ?? $editorImage;
                     $key = strtolower(preg_replace('/\.[^.\/]+$/', '', $name));
                     if ($resolved !== null && $key !== '' && ! isset($shaders[$key])) {
                         $shaders[$key] = preg_replace('/\.[^.\/]+$/', '', $resolved);
@@ -206,6 +215,13 @@ class ShaderResolver
             if ($depth === 1 && $editorImage === null && isset($t[1]) && $t[1] !== '-'
                 && ($kw === 'qer_editorimage' || $kw === 'skyparms')) {
                 $editorImage = $t[1];
+            }
+            if ($depth === 1 && $implicit === null && isset($t[1])
+                && in_array($kw, ['implicitmap', 'implicitmask', 'implicitblend'], true)) {
+                $implicit = $t[1] === '-' ? $name : $t[1];
+            }
+            if ($depth === 1 && $kw === 'surfaceparm' && isset($t[1]) && in_array(strtolower($t[1]), ['nodraw', 'fog'], true)) {
+                $nodraw = true;
             }
             if ($depth === 2 && $stageMap === null) {
                 $tex = null;

@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.52 – 2026-12-25
+
+### 3D-Viewer: fehlende Texturen
+- Shader mit `implicitMap`/`implicitMask`/`implicitBlend` (ET/q3map2) werden aufgelöst, z. B. `textures/metal_misc/ametal_m03_slick` → `ametal_m03`, `props_sd/snowrock_clip` → `rocks_sd/rock_snow_big`. Bisher galten sie als fehlend.
+- Shader ohne Stage mit `surfaceparm nodraw` oder `fog` (Wasser-/Nebel-Volumen, Terrain-Hilfen) sind im Spiel unsichtbar und werden jetzt transparent dargestellt statt als Platzhalter und nicht mehr als fehlend gezählt.
+
 ## 2.1.51 – 2026-12-25
 
 ### Geändert
