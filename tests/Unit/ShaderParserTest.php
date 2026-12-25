@@ -48,7 +48,7 @@ SH;
         $this->assertSame('textures/foo/bar_diffuse', $r['textures/foo/bar']); // erste Definition gewinnt, klein
         $this->assertSame('textures/foo/inline_img', $r['textures/foo/inline']); // Lightmap übersprungen
         $this->assertSame('textures/foo/a1', $r['textures/foo/anim']);
-        $this->assertSame('textures/foo/ed', $r['textures/foo/editoronly']);
+        $this->assertSame(ShaderResolver::NODRAW, $r['textures/foo/editoronly']); // nodraw ohne Stage: im Spiel unsichtbar
         $this->assertCount(4, $r);
     }
 }

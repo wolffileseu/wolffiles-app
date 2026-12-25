@@ -34,6 +34,7 @@ class TextureResolutionChecker
         if ($this->skybox->resolve($fileId, $path, $game)) return "skybox";
 
         $shaderStem = $this->shader->resolve($fileId, $path, $game);
+        if ($shaderStem && \App\Http\Controllers\TexProxyController::isToolTexture(ltrim($shaderStem, '/'))) return "shader-nodraw";
         if ($shaderStem) {
             // verify it actually points to existing file
             foreach (["jpg","jpeg","png","tga"] as $ext) {
