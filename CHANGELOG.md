@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.53 – 2026-12-25
+
+### 3D-Viewer: fehlende Texturen
+- Map-Texturen aus eigenen Ordnern in der pk3 (z. B. `eu_textures/`, `eu_models/`, `levelshots/`) wurden beim Extrahieren übergangen, weil nur `textures/`, `models/` usw. übernommen wurden. In echten pk3s wird jetzt jedes Bild mit seinem Pfad übernommen – betrifft u. a. alle „eu b2“-Maps.
+
 ## 2.1.52 – 2026-12-25
 
 ### 3D-Viewer: fehlende Texturen
