@@ -47,6 +47,9 @@ class TextureResolutionChecker
         // Letzte Stufe: gleicher Dateiname in einem anderen Ordner
         if (\App\Services\PoolAssetIndex::findByName($game, $path)) return "name-pool";
         if (SharedAssetIndex::findByName($path)) return "name-shared";
+        $alias = \App\Http\Controllers\TexProxyController::aliasPath($path);
+        if ($alias !== null && $this->canResolve($fileId, $alias, $game) !== null) return "alias";
+        if (\App\Http\Controllers\TexProxyController::isRootlessSkyFace($path)) return "sky-none";
         return null;
     }
 
