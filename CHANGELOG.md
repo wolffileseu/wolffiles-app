@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.54 – 2026-12-26
+
+### 3D-Viewer: fehlende Texturen
+- Shadernamen mit falschem Präfix (`textures/models/…`, `textures/env/…`) werden unter `models/…` bzw. `env/…` gesucht.
+- Himmel-Seiten ohne Ordner (z. B. `skyparms full 512 -` → `full_ft`) gibt es auch im Spiel nicht: transparent statt Platzhalter, nicht mehr als fehlend gezählt (25 Maps).
+
 ## 2.1.53 – 2026-12-25
 
 ### 3D-Viewer: fehlende Texturen

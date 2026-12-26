@@ -98,6 +98,22 @@ class TexProxyController extends Controller
             return $response;
         }
 
+        // 7b. Shadername mit falschem Präfix ("textures/models/…" → "models/…")
+        if (($alias = self::aliasPath($path)) !== null) {
+            $response = $this->tryS3($fileId, $alias) ?? $this->tryGamePool($fileId, $alias)
+                ?? $this->tryShared($fileId, $alias, $game) ?? $this->tryNameMatch($fileId, $alias, $game);
+            if ($response) {
+                $this->autoResolveMiss($fileId, $path, 'alias');
+                return $response;
+            }
+        }
+
+        // 7c. Skybox-Seite ohne Ordner (z. B. "skyparms full 512 -"): gibt es auch im Spiel
+        //     nicht – der Himmel bleibt dort leer, also transparent statt Platzhalter
+        if (self::isRootlessSkyFace($path)) {
+            return $this->transparent();
+        }
+
         // 8. Placeholder + log
         $this->logMissing($fileId, $path, $game);
         return $this->placeholder();
@@ -379,6 +395,23 @@ class TexProxyController extends Controller
     }
 
     /** Werkzeugtexturen aus textures/common/ bzw. Platzhalter-Shader, die nie sichtbar sind. */
+    /** "textures/models/mapobjects/x" → "models/mapobjects/x" (Mapper-Fehler, im Spiel per Shader gelöst). */
+    public static function aliasPath(string $path): ?string
+    {
+        $p = ltrim($path, '/');
+        if (preg_match('#^textures/((models|env|gfx)/.+)$#i', $p, $m)) {
+            return $m[1];
+        }
+
+        return null;
+    }
+
+    /** "full_ft.jpg": Himmel-Seite ohne Ordner. */
+    public static function isRootlessSkyFace(string $path): bool
+    {
+        return (bool) preg_match('#^[^/]+_(ft|bk|lf|rt|up|dn)(\.[a-z]+)?$#i', ltrim($path, '/'));
+    }
+
     public static function isToolTexture(string $path): bool
     {
         $p = strtolower(MapAssetIndex::stem(ltrim($path, '/')));
