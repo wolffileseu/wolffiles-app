@@ -52,3 +52,11 @@ it('takes images from any folder inside a real pk3', function (string $entry, ?s
     ['readme.jpg', null],
     ['eu_textures/../../x.jpg', null],
 ]);
+
+it('maps misprefixed shader names and rootless sky faces', function () {
+    expect(TexProxyController::aliasPath('textures/models/mapobjects/rocks_sd/rock.jpg'))->toBe('models/mapobjects/rocks_sd/rock.jpg')
+        ->and(TexProxyController::aliasPath('textures/foo/bar.jpg'))->toBeNull()
+        ->and(TexProxyController::isRootlessSkyFace('full_ft.jpg'))->toBeTrue()
+        ->and(TexProxyController::isRootlessSkyFace('env/sky/full_ft.jpg'))->toBeFalse()
+        ->and(TexProxyController::isRootlessSkyFace('textures.jpg'))->toBeFalse();
+});
