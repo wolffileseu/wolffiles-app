@@ -49,6 +49,18 @@ class BotApiController extends Controller
         $file = $c['file'];
         abort_if(($file->file_size ?? 0) > self::MAX_ARCHIVE, 413);
 
+        $data = \Illuminate\Support\Facades\Cache::remember("bots:zip:{$file->id}:{$name}", 86400, fn () => base64_encode($this->extract($file, $c['entries'])));
+
+        return response(base64_decode($data), 200, [
+            'Content-Type' => 'application/zip',
+            'Content-Disposition' => "attachment; filename=\"{$name}_waypoints.zip\"",
+            'X-Wolffiles-File' => (string) $file->id,
+        ]);
+    }
+
+    /** Nur die Wegpunkt-Dateien aus dem Archiv als zip. */
+    private function extract(File $file, array $entries): string
+    {
         $tmp = sys_get_temp_dir() . '/bots_' . $file->id . '_' . bin2hex(random_bytes(4));
         @mkdir($tmp, 0700, true);
         try {
@@ -56,7 +68,7 @@ class BotApiController extends Controller
             file_put_contents($archive, Storage::disk('s3')->get($file->file_path));
             $helper = new ArchiveHelper($archive);
             abort_unless($helper->open(), 422, 'Archiv nicht lesbar');
-            $wanted = array_map('strtolower', $c['entries']);
+            $wanted = array_map('strtolower', $entries);
             $zipPath = $tmp . '/out.zip';
             $zip = new ZipArchive();
             $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
@@ -71,19 +83,14 @@ class BotApiController extends Controller
             $zip->close();
             $helper->close();
             abort_if($added === 0, 404, 'Wegpunkte im Archiv nicht gefunden');
-            $data = file_get_contents($zipPath);
+
+            return file_get_contents($zipPath);
         } finally {
             foreach (glob($tmp . '/*') ?: [] as $f) {
                 @unlink($f);
             }
             @rmdir($tmp);
         }
-
-        return response($data, 200, [
-            'Content-Type' => 'application/zip',
-            'Content-Disposition' => "attachment; filename=\"{$name}_waypoints.zip\"",
-            'X-Wolffiles-File' => (string) $file->id,
-        ]);
     }
 
     private function name(string $mapName): string
@@ -112,11 +119,11 @@ class BotApiController extends Controller
                 return isset($entries["{$name}.way"]) ? ['file' => $f, 'entries' => array_values($entries)] : null;
             })
             ->filter()
-            // Bot-Kategorie zuerst, dann mit Ziel-Datei, dann neueste
+            // Bot-Kategorie zuerst, dann mit Ziel-Datei, dann kleinstes Archiv (Einzel-Map statt Komplettpaket)
             ->sortBy(fn ($c) => [
                 str_contains(strtolower($c['file']->category?->slug ?? ''), 'bots') ? 0 : 1,
                 count($c['entries']) > 1 ? 0 : 1,
-                -$c['file']->updated_at?->timestamp,
+                (int) $c['file']->file_size,
             ])
             ->values();
     }
