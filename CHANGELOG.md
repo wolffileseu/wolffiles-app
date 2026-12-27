@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.57 – 2026-12-27
+
+### Neu
+- API für Omni-Bot-Wegpunkte: `GET /api/v1/bots/{mapname}` listet Uploads, deren Archiv `<mapname>.way` enthält (Bots-Kategorie zuerst); `GET /api/v1/bots/{mapname}/download` liefert nur die Wegpunkt-Dateien (`.way`, `_goals.gm`, `.gm`) als zip – auch aus RAR/7z, serverseitig entpackt. Für das Map-Video-Tool.
+
 ## 2.1.56 – 2026-12-27
 
 ### Neu
