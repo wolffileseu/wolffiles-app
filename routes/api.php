@@ -12,6 +12,7 @@ Route::prefix('v1')->middleware('throttle:1200,1')->group(function () {
     Route::get('/files/top', [FileApiController::class, 'top']);
     Route::get('/files/trending', [FileApiController::class, 'trending']);
     Route::get('/files/featured', [FileApiController::class, 'featured']);
+    Route::get('/bots/{mapName}', [\App\Http\Controllers\Api\BotApiController::class, 'index'])->where('mapName', '[A-Za-z0-9_\-\.\(\)\[\]]+');
     Route::get('/files/by-map/{mapName}', [FileApiController::class, 'byMap'])->where('mapName', '[A-Za-z0-9_\-\.\(\)\[\]]+');
     Route::get('/files/{file}', [FileApiController::class, 'show']);
     Route::get('/stats', [FileApiController::class, 'stats']);
@@ -19,6 +20,9 @@ Route::prefix('v1')->middleware('throttle:1200,1')->group(function () {
     Route::get('/tutorials/search', [FileApiController::class, 'tutorialSearch']);
 });
 
+
+Route::get('/v1/bots/{mapName}/download', [\App\Http\Controllers\Api\BotApiController::class, 'download'])
+    ->where('mapName', '[A-Za-z0-9_\-\.\(\)\[\]]+')->middleware('throttle:30,1');
 
 Route::post('/heatmap', [\App\Http\Controllers\Api\HeatmapController::class, 'store'])->middleware('throttle:60,1');
 
