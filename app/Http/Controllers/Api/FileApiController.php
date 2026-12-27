@@ -264,6 +264,8 @@ class FileApiController extends Controller
             'download_url' => route('files.download', $file),
             'thumbnail' => $file->thumbnail_url ?? ($file->screenshots && $file->screenshots->first() ? Storage::disk('s3')->url($file->screenshots->first()->path) : null),
             'author' => $file->original_author ?? $file->user?->name,
+            'original_author' => $file->original_author,
+            'uploader' => $file->user?->name,
             'published_at' => ($file->published_at ? Carbon::parse($file->published_at)->toIso8601String() : null),
             'mod_compatibility' => $file->mod_compatibility,
             'readme_content' => $file->readme_content,

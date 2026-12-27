@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.59 – 2026-12-27
+
+### Neu
+- Datei-API liefert zusätzlich `original_author` und `uploader` getrennt (bisher nur `author` = Autor oder ersatzweise Uploader).
+
 ## 2.1.58 – 2026-12-27
 
 ### Geändert
