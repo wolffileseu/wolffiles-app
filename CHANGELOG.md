@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.58 – 2026-12-27
+
+### Geändert
+- Wegpunkt-API: Einzel-Map-Uploads vor großen Omni-Bot-Komplettpaketen (kleinstes Archiv zuerst); ausgepackte Wegpunkte werden einen Tag zwischengespeichert.
+
 ## 2.1.57 – 2026-12-27
 
 ### Neu
