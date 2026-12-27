@@ -12,6 +12,7 @@ Route::prefix('v1')->middleware('throttle:1200,1')->group(function () {
     Route::get('/files/top', [FileApiController::class, 'top']);
     Route::get('/files/trending', [FileApiController::class, 'trending']);
     Route::get('/files/featured', [FileApiController::class, 'featured']);
+    Route::get('/files/by-map/{mapName}', [FileApiController::class, 'byMap'])->where('mapName', '[A-Za-z0-9_\-\.\(\)\[\]]+');
     Route::get('/files/{file}', [FileApiController::class, 'show']);
     Route::get('/stats', [FileApiController::class, 'stats']);
     Route::get('/wiki/search', [FileApiController::class, 'wikiSearch']);

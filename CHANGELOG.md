@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.56 – 2026-12-27
+
+### Neu
+- API: `GET /api/v1/files/by-map/{mapname}` liefert die Dateien zu einem BSP-Mapnamen (genau, Groß/klein egal, beliebteste zuerst) – für das Map-Video-Tool, das zu jeder pk3 den Wolffiles-Link ins Video und die YouTube-Beschreibung setzt.
+
 ## 2.1.55 – 2026-12-27
 
 ### Geändert
