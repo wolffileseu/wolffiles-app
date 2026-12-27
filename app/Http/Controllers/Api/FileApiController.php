@@ -146,6 +146,24 @@ class FileApiController extends Controller
         ]);
     }
 
+    /**
+     * Dateien zu einem BSP-Mapnamen (genau, Groß/klein egal) – z. B. für Tools, die zu einer
+     * pk3 die Wolffiles-Seite suchen. Beliebteste zuerst.
+     */
+    public function byMap(string $mapName): JsonResponse
+    {
+        $name = strtolower(preg_replace('/\.bsp$/i', '', $mapName));
+        $files = File::approved()->with(['category'])
+            ->where(fn ($q) => $q->whereRaw('LOWER(map_name) = ?', [$name])
+                ->orWhere('bsp_path', 'like', '%/' . str_replace(['%', '_'], ['\\%', '\\_'], $name) . '.bsp'))
+            ->orderByDesc('download_count')->limit(10)->get();
+
+        return response()->json([
+            'count' => $files->count(),
+            'results' => $files->map(fn (File $file) => $this->formatFile($file)),
+        ]);
+    }
+
     public function show(File $file): JsonResponse
     {
         abort_unless($file->isApproved(), 404);
