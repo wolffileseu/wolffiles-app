@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.55 – 2026-12-27
+
+### Geändert
+- Wayback: Die automatische Aufnahme geprüfter Vorschläge läuft alle 2 statt alle 10 Minuten – neue kleine Websites kommen damit vor den großen Portalen dran (gleiche archive.org-Taktung, kein Mehr an Anfragen insgesamt).
+
 ## 2.1.54 – 2026-12-26
 
 ### 3D-Viewer: fehlende Texturen
