@@ -350,6 +350,15 @@ class TexProxyController extends Controller
         if (self::isToolTexture($resolvedStem)) {
             return $this->transparent(); // z. B. Nebel- oder nodraw-Shader
         }
+        if ($rgb = ShaderResolver::colorOf($resolvedStem)) {
+            $this->autoResolveMiss($fileId, $path, 'shader-color');
+
+            return response(self::solidPng(...$rgb), 200, [
+                'Content-Type'     => 'image/png',
+                'Cache-Control'    => 'public, max-age=' . self::HIT_CACHE_TTL,
+                'X-Texture-Source' => 'shader-color',
+            ]);
+        }
         $requestStem  = preg_replace('/\.[^.\/]+$/', '', $path);
         $isSelfRef    = (strtolower($resolvedStem) === strtolower($requestStem));
 
@@ -420,6 +429,18 @@ class TexProxyController extends Controller
         }
 
         return (bool) preg_match('#^textures/common/(caulk|nodraw|nodrawnonsolid|nodrawwater|clip|clipmissile|clipweap|clipshot|full_clip|playerclip|botclip|weapclip|monsterclip|nonsolid|trigger|hint|hintskip|skip|origin|areaportal|clusterportal|donotenter|donotenter_large|nodrop|lightgrid|invisible|slick|ladder|nodamage|noimpact|nomarks|nolightmap|metalsteps|woodsteps|roofsteps|grasssteps|gravelsteps|snowsteps|glasssteps|carpetsteps|splashsteps)$#', $p);
+    }
+
+    /** Einfarbiges 4x4-PNG (für Farb-Shader ohne Bild), ohne GD. */
+    public static function solidPng(int $r, int $g, int $b): string
+    {
+        $chunk = fn (string $type, string $data) => pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data));
+        $row = "\0" . str_repeat(chr($r) . chr($g) . chr($b), 4);
+
+        return "\x89PNG\r\n\x1a\n"
+            . $chunk('IHDR', pack('NNCCCCC', 4, 4, 8, 2, 0, 0, 0))
+            . $chunk('IDAT', gzcompress(str_repeat($row, 4)))
+            . $chunk('IEND', '');
     }
 
     private function transparent(): SymfonyResponse
