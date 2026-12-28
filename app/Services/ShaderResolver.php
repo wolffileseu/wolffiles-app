@@ -74,18 +74,31 @@ class ShaderResolver
         }
     }
 
+    private static function mapKey(int $fileId): string { return "shaders:map:{$fileId}:v5"; }
+
+    private static function poolKey(string $folder): string { return "shaders:pool:{$folder}:v5"; }
+
+    /** Nach Datei-Austausch / Upload: geparste Shader der Map neu einlesen. */
+    public static function forgetMap(int $fileId): void { Cache::forget(self::mapKey($fileId)); }
+
+    public static function forgetPool(string $folder): void { Cache::forget(self::poolKey($folder)); }
+
     /**
      * Load and parse all shader files in S3 for a given file.
      */
     private function loadMapShaders(int $fileId): array
     {
         return Cache::remember(
-            "shaders:map:{$fileId}:v4",
+            self::mapKey($fileId),
             self::MAP_CACHE_TTL,
             function () use ($fileId) {
                 try {
                     $s3 = Storage::disk('s3');
-                    $files = $s3->allFiles("bsp/{$fileId}/assets/scripts");
+                    // S3 unterscheidet Groß/klein: manche Maps liefern "Scripts/" oder "SCRIPTS/"
+                    $files = [];
+                    foreach ($s3->directories("bsp/{$fileId}/assets") as $dir) {
+                        if (strtolower(basename($dir)) === 'scripts') $files = array_merge($files, $s3->allFiles($dir));
+                    }
                     $merged = [];
                     foreach ($files as $f) {
                         if (!str_ends_with(strtolower($f), '.shader')) continue;
@@ -119,7 +132,7 @@ class ShaderResolver
     private function loadFolderShaders(string $folder): array
     {
         return Cache::remember(
-            "shaders:pool:{$folder}:v4",
+            self::poolKey($folder),
             self::POOL_CACHE_TTL,
             function () use ($folder) {
                 $dir = public_path($folder . '/scripts');
@@ -173,6 +186,12 @@ class ShaderResolver
         return array_map('hexdec', str_split($m[1], 2));
     }
 
+    /** [0.5, 1, 0] -> "80ff00" */
+    private static function hexColor(array $rgb): string
+    {
+        return vsprintf('%02x%02x%02x', array_map(fn ($v) => (int) round(min(1, max(0, (float) $v)) * 255), $rgb));
+    }
+
     public static function parseShaderFile(string $content): array
     {
         // Beide Kommentarformen in EINEM Durchgang (wie COM_Parse im Spiel): sonst gilt das "/*"
@@ -191,6 +210,7 @@ class ShaderResolver
         $nodraw = false;
         $sky = null;
         $color = null;
+        $q3Color = null;
         $stageWhite = false;
         $stageConst = null;
 
@@ -207,6 +227,7 @@ class ShaderResolver
                     $nodraw = false;
                     $sky = null;
                     $color = null;
+                    $q3Color = null;
                 }
                 if ($depth === 1) {
                     $stageWhite = false;
@@ -223,8 +244,11 @@ class ShaderResolver
                 if ($depth === 0 && $name !== null) {
                     // Himmel: im Spiel zählt die Skybox (skyparms), nicht das Editorbild.
                     // Farb-Shader: im Spiel nur Farbe, das Editorbild fehlt meist in der Map.
-                    $resolved = $stageMap ?? $implicit ?? ($nodraw ? self::NODRAW : null) ?? $sky ?? $color ?? $editorImage;
+                    $resolved = $stageMap ?? $implicit ?? ($nodraw ? self::NODRAW : null) ?? $sky ?? $color ?? $q3Color ?? $editorImage;
                     $key = strtolower(preg_replace('/\.[^.\/]+$/', '', $name));
+                    // Manche Shader schreiben Windows-Pfade ("textures\\foo\\bar"); das Spiel nimmt beides
+                    if ($resolved !== null) $resolved = str_replace('\\', '/', $resolved);
+                    $key = str_replace('\\', '/', $key);
                     if ($resolved !== null && $key !== '' && ! isset($shaders[$key])) {
                         $shaders[$key] = str_starts_with($resolved, self::COLOR_PREFIX) ? $resolved : preg_replace('/\.[^.\/]+$/', '', $resolved);
                     }
@@ -252,12 +276,17 @@ class ShaderResolver
             if ($depth === 1 && $kw === 'surfaceparm' && isset($t[1]) && in_array(strtolower($t[1]), ['nodraw', 'fog'], true)) {
                 $nodraw = true;
             }
+            // q3map2 brennt die Farbe in die Vertices ("q3map_rgbGen const"), Stages fehlen dann oft ganz
+            if ($depth === 1 && $q3Color === null && $kw === 'q3map_rgbgen' && isset($t[1]) && strtolower($t[1]) === 'const'
+                && preg_match('/\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/', $l, $c)) {
+                $q3Color = self::COLOR_PREFIX . self::hexColor(array_slice($c, 1, 3));
+            }
             if ($depth === 2 && ($kw === 'map' || $kw === 'clampmap') && isset($t[1]) && strtolower($t[1]) === '$whiteimage') {
                 $stageWhite = true;
             }
             if ($depth === 2 && $kw === 'rgbgen' && isset($t[1]) && strtolower($t[1]) === 'const'
                 && preg_match('/\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/', $l, $c)) {
-                $stageConst = vsprintf('%02x%02x%02x', array_map(fn ($v) => (int) round(min(1, max(0, (float) $v)) * 255), array_slice($c, 1, 3)));
+                $stageConst = self::hexColor(array_slice($c, 1, 3));
             }
             if ($depth === 2 && $stageMap === null) {
                 $tex = null;
