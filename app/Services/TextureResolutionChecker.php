@@ -35,6 +35,7 @@ class TextureResolutionChecker
 
         $shaderStem = $this->shader->resolve($fileId, $path, $game);
         if ($shaderStem && \App\Http\Controllers\TexProxyController::isToolTexture(ltrim($shaderStem, '/'))) return "shader-nodraw";
+        if (ShaderResolver::colorOf($shaderStem)) return "shader-color";
         if ($shaderStem) {
             // verify it actually points to existing file
             foreach (["jpg","jpeg","png","tga"] as $ext) {

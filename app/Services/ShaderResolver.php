@@ -80,7 +80,7 @@ class ShaderResolver
     private function loadMapShaders(int $fileId): array
     {
         return Cache::remember(
-            "shaders:map:{$fileId}:v3",
+            "shaders:map:{$fileId}:v4",
             self::MAP_CACHE_TTL,
             function () use ($fileId) {
                 try {
@@ -119,7 +119,7 @@ class ShaderResolver
     private function loadFolderShaders(string $folder): array
     {
         return Cache::remember(
-            "shaders:pool:{$folder}:v3",
+            "shaders:pool:{$folder}:v4",
             self::POOL_CACHE_TTL,
             function () use ($folder) {
                 $dir = public_path($folder . '/scripts');
@@ -162,10 +162,22 @@ class ShaderResolver
     /** Auflösung für Shader, die im Spiel nie gezeichnet werden (gilt als Werkzeugtextur). */
     public const NODRAW = 'textures/common/nodraw';
 
+    /** Auflösung für reine Farb-Shader ("map $whiteimage" + "rgbGen const"): "color:rrggbb". */
+    public const COLOR_PREFIX = 'color:';
+
+    /** "color:2a4e82" -> [42, 78, 130], sonst null. */
+    public static function colorOf(?string $resolved): ?array
+    {
+        if ($resolved === null || ! preg_match('/^color:([0-9a-f]{6})$/', $resolved, $m)) return null;
+
+        return array_map('hexdec', str_split($m[1], 2));
+    }
+
     public static function parseShaderFile(string $content): array
     {
-        $content = preg_replace('!/\*.*?\*/!s', '', $content);
-        $content = preg_replace('!//[^\n]*!', '', $content);
+        // Beide Kommentarformen in EINEM Durchgang (wie COM_Parse im Spiel): sonst gilt das "/*"
+        // in Trennzeilen wie "//*****" als Blockanfang und verschluckt alles bis zum nächsten "*/".
+        $content = preg_replace('!//[^\n]*|/\*.*?(\*/|$)!s', '', $content);
         // Jede Klammer in eine eigene Zeile
         $content = preg_replace('/([{}])/', "\n$1\n", $content);
 
@@ -177,6 +189,10 @@ class ShaderResolver
         $stageMap = null;
         $implicit = null;
         $nodraw = false;
+        $sky = null;
+        $color = null;
+        $stageWhite = false;
+        $stageConst = null;
 
         foreach (preg_split('/\r\n|\r|\n/', $content) as $raw) {
             $l = trim($raw);
@@ -189,17 +205,28 @@ class ShaderResolver
                     $stageMap = null;
                     $implicit = null;
                     $nodraw = false;
+                    $sky = null;
+                    $color = null;
+                }
+                if ($depth === 1) {
+                    $stageWhite = false;
+                    $stageConst = null;
                 }
                 $depth++;
                 continue;
             }
             if ($l === '}') {
                 $depth = max(0, $depth - 1);
+                if ($depth === 1 && $color === null && $stageWhite && $stageConst !== null) {
+                    $color = self::COLOR_PREFIX . $stageConst;
+                }
                 if ($depth === 0 && $name !== null) {
-                    $resolved = $stageMap ?? $implicit ?? ($nodraw ? self::NODRAW : null) ?? $editorImage;
+                    // Himmel: im Spiel zählt die Skybox (skyparms), nicht das Editorbild.
+                    // Farb-Shader: im Spiel nur Farbe, das Editorbild fehlt meist in der Map.
+                    $resolved = $stageMap ?? $implicit ?? ($nodraw ? self::NODRAW : null) ?? $sky ?? $color ?? $editorImage;
                     $key = strtolower(preg_replace('/\.[^.\/]+$/', '', $name));
                     if ($resolved !== null && $key !== '' && ! isset($shaders[$key])) {
-                        $shaders[$key] = preg_replace('/\.[^.\/]+$/', '', $resolved);
+                        $shaders[$key] = str_starts_with($resolved, self::COLOR_PREFIX) ? $resolved : preg_replace('/\.[^.\/]+$/', '', $resolved);
                     }
                     $name = null;
                 }
@@ -212,9 +239,11 @@ class ShaderResolver
 
             $t = preg_split('/\s+/', $l);
             $kw = strtolower($t[0]);
-            if ($depth === 1 && $editorImage === null && isset($t[1]) && $t[1] !== '-'
-                && ($kw === 'qer_editorimage' || $kw === 'skyparms')) {
+            if ($depth === 1 && $editorImage === null && isset($t[1]) && $t[1] !== '-' && $kw === 'qer_editorimage') {
                 $editorImage = $t[1];
+            }
+            if ($depth === 1 && $sky === null && isset($t[1]) && $t[1] !== '-' && $kw === 'skyparms') {
+                $sky = $t[1] . '_ft'; // vordere Seite des Skybox-Würfels
             }
             if ($depth === 1 && $implicit === null && isset($t[1])
                 && in_array($kw, ['implicitmap', 'implicitmask', 'implicitblend'], true)) {
@@ -222,6 +251,13 @@ class ShaderResolver
             }
             if ($depth === 1 && $kw === 'surfaceparm' && isset($t[1]) && in_array(strtolower($t[1]), ['nodraw', 'fog'], true)) {
                 $nodraw = true;
+            }
+            if ($depth === 2 && ($kw === 'map' || $kw === 'clampmap') && isset($t[1]) && strtolower($t[1]) === '$whiteimage') {
+                $stageWhite = true;
+            }
+            if ($depth === 2 && $kw === 'rgbgen' && isset($t[1]) && strtolower($t[1]) === 'const'
+                && preg_match('/\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/', $l, $c)) {
+                $stageConst = vsprintf('%02x%02x%02x', array_map(fn ($v) => (int) round(min(1, max(0, (float) $v)) * 255), array_slice($c, 1, 3)));
             }
             if ($depth === 2 && $stageMap === null) {
                 $tex = null;
