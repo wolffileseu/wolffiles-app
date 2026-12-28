@@ -117,7 +117,7 @@ class FileReplaceService
         DB::table('shared_shaders')->where('file_id', $id)->delete();
         SharedAssetIndex::bumpCache();
         SharedShaderIndex::bumpCache();
-        Cache::forget("shaders:map:{$id}:v2");
+        \App\Services\ShaderResolver::forgetMap($id);
         Cache::forget("file-game:{$id}");
 
         // Fehlende Texturen gehören zur alten Map; der Textur-Scan prüft die neue erneut

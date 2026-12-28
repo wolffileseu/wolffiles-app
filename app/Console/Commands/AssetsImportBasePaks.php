@@ -64,7 +64,8 @@ class AssetsImportBasePaks extends Command
             }
             $this->info(basename($pak) . ": {$zip->numFiles} Einträge");
             for ($i = 0; $i < $zip->numFiles; $i++) {
-                $rel = BspExtractorService::assetRelativePath(str_replace('\\', '/', $zip->getNameIndex($i)));
+                // pk3-Wurzel: alle Ordner (auch ui/, levelshots/), wie bei Map-pk3s
+                $rel = BspExtractorService::assetRelativePath(str_replace('\\', '/', $zip->getNameIndex($i)), true);
                 if ($rel === null || ! preg_match('/\.(jpe?g|png|tga|shader)$/i', $rel)) continue;
 
                 $target = $poolDir . '/' . $rel;
@@ -85,7 +86,7 @@ class AssetsImportBasePaks extends Command
         if ($folder !== GameAssetMapper::DEFAULT_FOLDER) {
             $this->buildAllShaders($poolDir);
         }
-        Cache::forget("shaders:pool:{$folder}:v2");
+        \App\Services\ShaderResolver::forgetPool($folder);
         \App\Services\PoolAssetIndex::forget($folder);
 
         if (! $this->option('no-recheck')) {

@@ -79,6 +79,21 @@ SH;
         $this->assertNull(ShaderResolver::colorOf('textures/foo/bar'));
     }
 
+    public function test_q3map_rgbgen_const_without_stages(): void
+    {
+        // Simpsons q3: nur Editorbild + q3map_rgbGen, keine Stage
+        $src = "textures/simpsons_house2/bankblockup02\n{\nqer_editorimage\ttextures/simpsonscolors/bankblockup02.jpg\nq3map_remapShader\ttextures/simpsons/generic_white\nq3map_rgbGen\tconst\t(\t0.486274508\t0.423529412\t0.42745098\t)\n}\n";
+
+        $this->assertSame('color:7c6c6d', ShaderResolver::parseShaderFile($src)['textures/simpsons_house2/bankblockup02']);
+    }
+
+    public function test_backslash_paths_are_normalised(): void
+    {
+        $src = "textures/mydiv/plastic1\n{\nqer_editorimage textures\\atex_metal\\metal_1(bright-50).tga\n}\n";
+
+        $this->assertSame('textures/atex_metal/metal_1(bright-50)', ShaderResolver::parseShaderFile($src)['textures/mydiv/plastic1']);
+    }
+
     public function test_solid_png_is_valid(): void
     {
         $png = \App\Http\Controllers\TexProxyController::solidPng(42, 78, 130);
