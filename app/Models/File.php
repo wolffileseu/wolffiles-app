@@ -41,7 +41,7 @@ class File extends Model
     protected $fillable = [
         'user_id', 'category_id', 'reviewed_by', 'title', 'slug',
         'description', 'description_html', 'title_translations',
-        'description_translations', 'file_path', 'file_name',
+        'description_translations', 'notice_translations', 'file_path', 'file_name',
         'file_extension', 'file_size', 'file_hash', 'mime_type',
         'map_name', 'game', 'mod_compatibility', 'version',
         'original_author', 'readme_content', 'readme_path', 'readme_locked', 'extracted_metadata',
@@ -60,6 +60,7 @@ class File extends Model
         return [
             'title_translations' => 'array',
             'description_translations' => 'array',
+            'notice_translations' => 'array',
             'extracted_metadata' => 'array',
             'readme_locked' => 'boolean',
             'mod_compatibility' => 'array',
@@ -79,6 +80,23 @@ class File extends Model
             'playable_size' => 'integer',
             'playable_duration_seconds' => 'integer',
         ];
+    }
+
+    /** Hinweis der Redaktion in der aktuellen Sprache (Rückfall: Englisch, dann Deutsch), oder null. */
+    public function notice(): ?string
+    {
+        return self::pickNotice($this->notice_translations ?? [], app()->getLocale());
+    }
+
+    public static function pickNotice(array $n, string $locale): ?string
+    {
+        foreach ([$locale, 'en', 'de'] as $locale) {
+            if (filled($n[$locale] ?? null)) {
+                return $n[$locale];
+            }
+        }
+
+        return null;
     }
 
     public function getFilenameAttribute(): ?string

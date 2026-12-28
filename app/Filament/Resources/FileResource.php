@@ -90,6 +90,13 @@ class FileResource extends Resource
                     RichEditor::make('description_html')->label(__('Description (Rich)')),
                 ])->columns(2),
 
+                // Hinweis der Redaktion (gelber Kasten über der Beschreibung)
+                Tab::make(__('Notice'))->schema([
+                    Placeholder::make('notice_help')->label('')
+                        ->content('Wird als gelber Hinweis über der Beschreibung gezeigt. Datei, Beschreibung und Readme bleiben unverändert. Leere Sprache = Englisch, sonst Deutsch.'),
+                    ...collect(['de', 'en', 'fr', 'nl', 'pl', 'tr'])->map(fn ($l) => Textarea::make("notice_translations.{$l}")->label(strtoupper($l))->rows(2))->all(),
+                ]),
+
                 // Tab 2: File Info
                 Tab::make(__('File Info'))->schema([
                     TextInput::make('file_name'),

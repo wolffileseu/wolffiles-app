@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.61 – 2026-12-28
+
+### Neu
+- Dateien: Hinweis der Redaktion je Sprache (`notice_translations`), im Admin unter „Notice“ pflegbar. Erscheint als gelber Kasten über der Beschreibung; Datei, Beschreibung und Readme bleiben unverändert.
+
 ## 2.1.60 – 2026-12-28
 
 ### Behoben

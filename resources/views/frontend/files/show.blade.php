@@ -694,6 +694,14 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
                 </div>
             @endif
 
+            {{-- Hinweis der Redaktion --}}
+            @if($notice = $file->notice())
+                <div class="flex gap-3 rounded-lg p-4 mb-4" style="background: rgba(113, 63, 18, 0.35); border: 1px solid #ca8a04; color: #fef9c3;" role="alert">
+                    <span class="text-xl leading-none" aria-hidden="true">⚠️</span>
+                    <div class="text-sm" style="overflow-wrap: anywhere;">{!! nl2br(e($notice)) !!}</div>
+                </div>
+            @endif
+
             {{-- Description --}}
             <div class="bg-gray-800 rounded-lg border border-gray-700 p-6 mb-6 prose prose-invert max-w-none break-words" style="overflow-wrap: anywhere;">
                 {!! $file->description_html ?? nl2br(e($file->description ?? __('messages.no_description'))) !!}
