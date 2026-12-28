@@ -7,6 +7,13 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.60 – 2026-12-28
+
+### Behoben
+- 3D-Map-Viewer: Shader-Dateien mit Trennzeilen wie `//*****` wurden nur zum Teil gelesen (das `/*` darin galt als Kommentaranfang), viele Texturen fehlten (z. B. Le Lac).
+- 3D-Map-Viewer: Himmel-Shader nutzen jetzt die Skybox aus `skyparms` statt des oft fehlenden Editorbilds (z. B. Gamma Mill).
+- 3D-Map-Viewer: reine Farb-Shader (`map $whiteimage` + `rgbGen const`) werden als Farbe angezeigt statt als fehlende Textur (z. B. Springfield, Simpsons).
+
 ## 2.1.59 – 2026-12-27
 
 ### Neu
