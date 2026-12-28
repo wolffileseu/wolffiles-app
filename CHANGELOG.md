@@ -7,6 +7,15 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.62 – 2026-12-28
+
+### Behoben
+- 3D-Viewer: Shader-Ordner in Großschreibung (`Scripts/`) wurden nicht gelesen – S3 unterscheidet Groß/klein. Betraf u. a. MarsBase, Lost Dimension, EJ, Holly Secrets.
+- 3D-Viewer: Shader mit Windows-Pfaden (`textures\ordner\bild`) werden jetzt aufgelöst.
+- 3D-Viewer: Farb-Shader mit `q3map_rgbGen const` (ohne Stage, z. B. Simpsons q3) werden als Farbfläche gezeigt.
+- Basis-Pool: Import aus pak0–pak2 übernimmt jetzt alle Ordner (auch `ui/`, `levelshots/`), nicht nur Texturen/Modelle.
+- Shader-Cache wurde nach Datei-Austausch und Textur-Upload nicht geleert (veralteter Cache-Schlüssel).
+
 ## 2.1.61 – 2026-12-28
 
 ### Neu
