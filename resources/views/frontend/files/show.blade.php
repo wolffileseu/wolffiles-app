@@ -696,7 +696,11 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
 
             {{-- Description --}}
             <div class="bg-gray-800 rounded-lg border border-gray-700 p-6 mb-6 prose prose-invert max-w-none break-words" style="overflow-wrap: anywhere;">
-                {!! $file->description_html ?? nl2br(e($file->description ?? __('messages.no_description'))) !!}
+                @if(filled($file->description_translations[app()->getLocale()] ?? null))
+                    {!! nl2br(e($file->description_translations[app()->getLocale()])) !!}
+                @else
+                    {!! $file->description_html ?? nl2br(e($file->description ?? __('messages.no_description'))) !!}
+                @endif
             </div>
 
             {{-- Reaktionen --}}

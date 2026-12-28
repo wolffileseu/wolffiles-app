@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.61 – 2026-12-28
+
+### Neu
+- Dateiseite zeigt die Beschreibung in der Sprache des Besuchers, wenn eine Übersetzung hinterlegt ist (`description_translations`).
+
 ## 2.1.60 – 2026-12-28
 
 ### Behoben
