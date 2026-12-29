@@ -139,6 +139,13 @@
                                 </div>
                                 <div class="flex items-center space-x-3">
                                     <span id="bsp-fps" class="text-green-400 text-xs font-mono bg-green-900/30 px-2 py-1 rounded border border-green-800/50">-- FPS</span>
+                                    <label class="flex items-center gap-1.5 text-gray-400 text-xs font-mono bg-gray-800/50 px-2 py-1 rounded border border-gray-700" title="{{ __('Helligkeit') }}">
+                                        <span aria-hidden="true">&#9728;</span>
+                                        <input id="bsp-bright" type="range" min="50" max="250" step="10" value="100"
+                                               oninput="setBspBrightness(this.value)" aria-label="{{ __('Helligkeit') }}"
+                                               style="width:80px;accent-color:#f59e0b;cursor:pointer">
+                                        <span id="bsp-bright-val" style="min-width:3.2em;text-align:right">100%</span>
+                                    </label>
                                     <button id="bsp-wire-btn" onclick="toggleWireframe()"
                                             class="text-gray-400 hover:text-amber-400 text-xs font-semibold bg-gray-800/50 hover:bg-gray-700/50 px-3 py-1.5 rounded border border-gray-700 transition-colors">
                                         WIREFRAME
@@ -241,6 +248,8 @@
                         bspViewer.canvas.width = container.clientWidth;
                         bspViewer.canvas.height = container.clientHeight;
                         container.appendChild(bspViewer.canvas);
+                        var savedBright = null; try { savedBright = localStorage.getItem('bspBrightness'); } catch (e) {}
+                        setBspBrightness(savedBright || 100);
 
                         // Mobile detection (early)
                         bspViewer.isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || ('ontouchstart' in window && window.innerWidth < 1024);
@@ -621,6 +630,15 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
                         if (bspViewer.map) {
                             bspViewer.map.draw(viewMat, bspViewer.projMat);
                         }
+                    }
+                    // Helligkeit: Filter auf der Zeichenfläche (wirkt auf alles, ohne Neuladen), im Browser gemerkt
+                    function setBspBrightness(v) {
+                        v = Math.min(250, Math.max(50, parseInt(v, 10) || 100));
+                        try { localStorage.setItem('bspBrightness', v); } catch (e) {}
+                        var c = document.getElementById('bsp-canvas');
+                        if (c) c.style.filter = v === 100 ? '' : 'brightness(' + (v / 100) + ')';
+                        var r = document.getElementById('bsp-bright'); if (r) r.value = v;
+                        var l = document.getElementById('bsp-bright-val'); if (l) l.textContent = v + '%';
                     }
                     function toggleWireframe() {
                         var btn = document.getElementById('bsp-wire-btn');

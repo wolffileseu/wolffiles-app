@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.63 – 2026-12-29
+
+### Neu
+- 3D-Viewer: Regler für die Helligkeit (50–250 %) in der Leiste. Wirkt sofort auf das ganze Bild, der Browser merkt sich die Einstellung.
+
 ## 2.1.62 – 2026-12-28
 
 ### Behoben
