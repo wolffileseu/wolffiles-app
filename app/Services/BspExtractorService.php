@@ -463,6 +463,13 @@ class BspExtractorService
         }
 
         MapAssetIndex::forget($file->id);
+        ShaderResolver::forgetMap($file->id);
+        // Fehlend-Meldungen, die der Viewer waehrend des Entpackens gespeichert hat, neu pruefen
+        try {
+            app(TextureResolutionChecker::class)->recheckAll($file->id);
+        } catch (Throwable $e) {
+            Log::warning("Missing-texture recheck failed [{$file->id}]: {$e->getMessage()}");
+        }
         try {
             SharedAssetIndex::add($file->id, $keys);
         } catch (Throwable $e) {
