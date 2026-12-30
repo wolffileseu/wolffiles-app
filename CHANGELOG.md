@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.64 – 2026-12-30
+
+### Behoben
+- 3D-Viewer: Texturen, die als „fehlend“ gemeldet wurden, während eine neue Map noch entpackt wurde, blieben dauerhaft in der Liste. Nach dem Entpacken der Assets werden die fehlenden Texturen der Map jetzt automatisch neu geprüft (und der Shader-Cache der Map geleert).
+
 ## 2.1.63 – 2026-12-29
 
 ### Neu
