@@ -11,12 +11,13 @@ class TelegramWebhookController extends Controller
 {
     public function handle(Request $request): Response
     {
-        $secretToken = config("services.telegram.webhook_secret");
-        if ($secretToken && $request->header("X-Telegram-Bot-Api-Secret-Token") !== $secretToken) {
+        // Ohne Secret bleibt der Eingang zu: Sonst könnte sich jeder als Admin ausgeben.
+        $secretToken = (string) config("services.telegram.webhook_secret");
+        if ($secretToken === "" || !hash_equals($secretToken, (string) $request->header("X-Telegram-Bot-Api-Secret-Token"))) {
             return response("Unauthorized", 403);
         }
 
-        $update = $request->all();
+        $update = $request->json()->all();
 
         if (empty($update)) {
             return response("No data", 200);

@@ -17,6 +17,7 @@ class TelegramSetup extends Command
         // Set webhook
         $this->line('📡 Registering webhook...');
         $result = TelegramBotService::setWebhook();
+        $ok = (bool) ($result['ok'] ?? false);
         if ($result['ok'] ?? false) {
             $this->info('  ✅ Webhook registered: ' . url('/api/telegram/webhook'));
         } else {
@@ -26,10 +27,15 @@ class TelegramSetup extends Command
         // Set commands
         $this->line('📋 Registering commands...');
         $result = TelegramBotService::setCommands();
+        $ok = $ok && ($result['ok'] ?? false);
         if ($result['ok'] ?? false) {
             $this->info('  ✅ Commands registered!');
         } else {
             $this->error('  ❌ Commands failed: ' . ($result['description'] ?? 'Unknown error'));
+        }
+
+        if (!$ok) {
+            return self::FAILURE;
         }
 
         $this->newLine();

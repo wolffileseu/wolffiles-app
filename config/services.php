@@ -64,6 +64,8 @@ return [
     'telegram' => [
         'bot_token' => env('TELEGRAM_BOT_TOKEN', ''),
         'chat_id' => env('TELEGRAM_CHAT_ID', ''),
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET', ''),
+        'inline' => env('TELEGRAM_INLINE', false), // erst nach /setinline bei @BotFather
         'enabled' => env('TELEGRAM_ENABLED', true),
         'events' => explode(',', env('TELEGRAM_EVENTS', 'file_uploaded,file_approved,comment_posted,donation,user_registered,contact_form,server_order,news_posted,map_of_week,report')),
     ],

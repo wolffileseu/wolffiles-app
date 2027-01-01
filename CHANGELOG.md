@@ -7,6 +7,17 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.69 – 2027-01-01
+
+### Sicherheit
+- Telegram-Bot: Der Eingang prüft jetzt `TELEGRAM_WEBHOOK_SECRET` und bleibt ohne Secret zu. Vorher wurde es nie gelesen. `wolffiles:telegram-setup` meldet das Secret bei Telegram an.
+- Telegram: Namen, Titel und Texte von Nutzern werden maskiert, das Bot-Token steht nicht mehr in Fehlermeldungen.
+
+### Behoben
+- Telegram-Bot: `/player` suchte in Spalten, die es nicht gibt, und antwortete nie. Befehle in Gruppen (`/search@wolffileseu_bot`) gehen jetzt, ebenso Admin-Befehle bei mehreren eingetragenen Chats.
+- Telegram-Bot: Der Knopf „Search“ und `/help` versprachen die Inline-Suche, die beim Bot nicht eingeschaltet ist (`TELEGRAM_INLINE=true`, sobald sie es ist).
+- Telegram-Bot: Abgelehnte Nachrichten stehen im Log, statt still zu verschwinden.
+
 ## 2.1.68 – 2027-01-01
 
 ### Neu
