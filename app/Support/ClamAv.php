@@ -41,4 +41,35 @@ class ClamAv
 
         return $conf;
     }
+
+    /**
+     * Alle Dateien eines Ordners mit einem einzigen Start prüfen (das Laden der Signaturen dauert am längsten).
+     *
+     * @return array{code:int, threats:array<int|string,string>, output:string} code: 0 sauber, 1 Fund, ab 2 Fehler
+     */
+    public static function scanDir(string $dir): array
+    {
+        exec('nice -n 15 clamscan' . self::dbArg() . ' --no-summary --infected --max-filesize=600M --max-scansize=2000M --max-scantime=600000 -r '
+            . escapeshellarg($dir) . ' 2>&1', $out, $code);
+
+        return ['code' => $code, 'threats' => self::threats($out), 'output' => implode("\n", array_slice($out, -5))];
+    }
+
+    /**
+     * Zeilen wie "/tmp/x/123: Win.Trojan.Agent-1 FOUND" => ['123' => 'Win.Trojan.Agent-1']
+     *
+     * @param  list<string>  $lines
+     * @return array<int|string,string>
+     */
+    public static function threats(array $lines): array
+    {
+        $found = [];
+        foreach ($lines as $line) {
+            if (preg_match('#^(.+): (\S.*) FOUND$#', $line, $m)) {
+                $found[basename($m[1])] = $m[2];
+            }
+        }
+
+        return $found;
+    }
 }

@@ -7,6 +7,15 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.71 – 2027-01-01
+
+### Sicherheit
+- Virenscan: Seit dem 16.02.2026 galten neue Dateien als „sauber“, obwohl der Scanner ausgeschaltet war. Jetzt gilt nichts mehr als sauber, was nicht wirklich geprüft wurde. Die betroffenen Dateien stehen auf „noch nicht geprüft“ und werden nachgescannt.
+- Ein Fehler des Scanners lehnt eine Datei nicht mehr als „Virus“ ab.
+
+### Verbessert
+- `wolffiles:virus-scan` prüft viele Dateien mit einem Start, Programme und Archive zuerst, und läuft stündlich für alles noch Ungeprüfte (`--budget`, `--part=1/3`).
+
 ## 2.1.70 – 2027-01-01
 
 ### Behoben

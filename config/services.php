@@ -70,6 +70,10 @@ return [
         'events' => explode(',', env('TELEGRAM_EVENTS', 'file_uploaded,file_approved,comment_posted,donation,user_registered,contact_form,server_order,news_posted,map_of_week,report')),
     ],
 
+    'clamav' => [
+        'enabled' => env('CLAMAV_ENABLED', true),
+    ],
+
     'omnibot' => [
         'github_repo' => env('GITHUB_REPO', 'wolffileseu/omnibot-waypoints'),
         'github_token' => env('GITHUB_TOKEN', ''),

@@ -5,7 +5,10 @@ namespace App\Console\Commands;
 use Exception;
 use Log;
 use App\Models\File;
+use App\Support\ClamAv;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class VirusScanFiles extends Command
@@ -15,7 +18,8 @@ class VirusScanFiles extends Command
         {--force : Re-scan files that were already scanned}
         {--limit=0 : Limit number of files (0 = all)}
         {--file-id= : Scan a specific file ID}
-        {--infected-only : Only show infected files in output}';
+        {--budget=0 : Stop after this many minutes (0 = no limit)}
+        {--part= : Share the work between several runs, e.g. 1/3, 2/3 and 3/3}';
 
     protected $description = 'Scan uploaded files with ClamAV and log results (never deletes files)';
 
@@ -33,18 +37,21 @@ class VirusScanFiles extends Command
         $this->warn('Mode: SCAN ONLY — no files will be deleted.');
         $this->newLine();
 
-        // Find ClamAV
-        $this->clamPath = $this->findClam();
-        if (!$this->clamPath) {
+        $version = trim((string) shell_exec('clamscan' . ClamAv::dbArg() . ' --version 2>/dev/null'));
+        if ($version === '') {
             $this->error('ClamAV not found! Install with: sudo dnf install clamav');
             return 1;
         }
-        $this->info("Using: {$this->clamPath}");
-
-        // Check virus definitions
-        $versionOutput = shell_exec($this->clamPath . ' --version 2>&1');
-        $this->info("Version: " . trim($versionOutput ?? 'unknown'));
+        $this->clamPath = $version;
+        $this->info("Version: {$version}");
         $this->newLine();
+
+        // Der stündliche Lauf hält sich zurück, solange von Hand gestartete Teile (--part) arbeiten
+        $part = (string) $this->option('part');
+        if ($part === '' && Cache::has('virus-scan:parts')) {
+            $this->info('Parts are running, nothing to do.');
+            return 0;
+        }
 
         // Build query
         $query = File::query();
@@ -58,12 +65,16 @@ class VirusScanFiles extends Command
             });
         }
 
+        if (preg_match('#^([1-9]\d*)/([1-9]\d*)$#', $part, $m)) {
+            $query->whereRaw('id % ? = ?', [(int) $m[2], (int) $m[1] % (int) $m[2]]);
+        }
+
         if ($limit = (int) $this->option('limit')) {
             $query->limit($limit);
         }
 
-        $query->orderBy('id');
-        $files = $query->get();
+        // Programme und Archive zuerst, reine Maps (pk3) danach
+        $files = $query->orderByRaw("file_name LIKE '%.pk3'")->orderBy('id')->get(['id', 'title', 'file_name', 'file_path', 'file_size']);
 
         if ($files->isEmpty()) {
             $this->info('No files to scan. Use --force to re-scan all files.');
@@ -71,27 +82,28 @@ class VirusScanFiles extends Command
         }
 
         $this->info("Found {$files->count()} file(s) to scan.");
-        $this->newLine();
-
-        $bar = $this->output->createProgressBar($files->count());
-        $bar->setFormat(' %current%/%max% [%bar%] %percent:3s%% — %message%');
-        $bar->setMessage('Starting...');
-        $bar->start();
-
-        foreach ($files as $file) {
-            $bar->setMessage(Str($file->title)->limit(40));
-            try {
-                $this->scanFile($file);
-            } catch (Exception $e) {
-                $this->errors++;
-                Log::error("VirusScan: Error scanning [{$file->id}]: {$e->getMessage()}");
-            }
-            $bar->advance();
+        if ($this->option('dry-run')) {
+            return 0;
         }
 
-        $bar->setMessage('Done!');
-        $bar->finish();
-        $this->newLine(2);
+        $until = (int) $this->option('budget') ? time() + 60 * (int) $this->option('budget') : PHP_INT_MAX;
+        $batch = [];
+        $bytes = 0;
+        foreach ($files as $i => $file) {
+            $batch[] = $file;
+            $bytes += (int) $file->file_size;
+            if (count($batch) >= 150 || $bytes >= 300 * 1024 ** 2 || $i === $files->count() - 1) {
+                $part !== '' && Cache::put('virus-scan:parts', 1, now()->addMinutes(40));
+                $this->scanBatch($batch);
+                $this->line(now()->format('H:i:s') . ' ' . ($i + 1) . '/' . $files->count() . " clean {$this->clean}, infected {$this->infected}, errors {$this->errors}");
+                [$batch, $bytes] = [[], 0];
+                if (time() > $until) {
+                    $this->info('Time is up, the rest follows in the next run.');
+                    break;
+                }
+            }
+        }
+        $this->newLine();
 
         // Summary
         $this->info('╔══════════════════════════════╗');
@@ -123,117 +135,78 @@ class VirusScanFiles extends Command
         return $this->infected > 0 ? 2 : 0;
     }
 
-    private function scanFile(File $file): void
+    /** @param list<File> $files */
+    private function scanBatch(array $files): void
     {
-        $disk = Storage::disk('s3');
-
-        if (!$file->file_path || !$disk->exists($file->file_path)) {
-            $this->errors++;
-            $this->updateFile($file, true, false, 'File not found on S3');
-            return;
-        }
-
-        // Download to temp
-        $tempDir = storage_path("app/temp/scan-{$file->id}");
-        @mkdir($tempDir, 0755, true);
-        $tempFile = $tempDir . '/' . ($file->file_name ?? 'file');
+        $dir = storage_path('app/temp/scan-' . getmypid());
+        @mkdir($dir, 0700, true);
+        $here = [];
 
         try {
-            file_put_contents($tempFile, $disk->get($file->file_path));
-
-            if ($this->option('dry-run')) {
-                $this->scanned++;
-                $this->clean++;
+            foreach ($files as $file) {
+                try {
+                    $stream = $file->file_path ? Storage::disk('s3')->readStream($file->file_path) : null;
+                } catch (Exception) {
+                    $stream = null;
+                }
+                // Der Name ist nur die Nummer: Dateinamen von Nutzern kommen nie in den Pfad
+                if (!$stream || !file_put_contents("{$dir}/{$file->id}", $stream)) {
+                    $this->errors++;
+                    $this->updateFile($file, true, null, 'Scan error: file not readable on S3');
+                    continue;
+                }
+                $here[] = $file;
+            }
+            if (!$here) {
                 return;
             }
 
-            // Run ClamAV scan (--no-summary for clean output, --infected to only show threats)
-            // Use different flags for clamdscan vs clamscan
-            $isClamdscan = str_contains($this->clamPath, 'clamdscan');
-            if ($isClamdscan) {
-                $cmd = sprintf('%s --no-summary --infected %s 2>&1',
-                    escapeshellarg($this->clamPath),
-                    escapeshellarg($tempFile)
-                );
-            } else {
-                $cmd = sprintf('%s%s --no-summary --infected --max-filesize=500M --max-scansize=500M %s 2>&1',
-                    escapeshellarg($this->clamPath), \App\Support\ClamAv::dbArg(),
-                    escapeshellarg($tempFile)
-                );
+            $scan = ClamAv::scanDir($dir);
+            if ($scan['code'] > 1 && count($here) > 1) {
+                // Ein Fehler darf nicht für die anderen gelten: einzeln wiederholen
+                $this->cleanUp($dir);
+                foreach ($here as $file) {
+                    $this->scanBatch([$file]);
+                }
+                return;
             }
 
-            $output = '';
-            $exitCode = 0;
-            exec($cmd, $outputLines, $exitCode);
-            $output = implode("\n", $outputLines);
-
-            $this->scanned++;
-
-            // Exit codes: 0 = clean, 1 = infected, 2 = error
-            if ($exitCode === 0) {
-                $this->clean++;
-                $this->updateFile($file, true, true, 'Clean');
-            } elseif ($exitCode === 1) {
-                $this->infected++;
-
-                // Extract threat name
-                $threat = 'Unknown threat';
-                if (preg_match('/:\s*(.+)\s+FOUND/', $output, $m)) {
-                    $threat = trim($m[1]);
+            foreach ($here as $file) {
+                $threat = $scan['threats'][(string) $file->id] ?? null;
+                $this->scanned++;
+                if ($threat !== null) {
+                    $this->infected++;
+                    $this->infectedFiles[] = [$file->id, \Illuminate\Support\Str::limit($file->title, 30), $file->file_name, $threat];
+                    $this->updateFile($file, true, false, "INFECTED: {$threat}");
+                    Log::warning("VirusScan: INFECTED [{$file->id}] {$file->title}: {$threat}");
+                } elseif ($scan['code'] > 1) {
+                    $this->errors++;
+                    $this->updateFile($file, true, null, 'Scan error: ' . mb_substr($scan['output'], 0, 200));
+                    Log::error("VirusScan: Error [{$file->id}]: {$scan['output']}");
+                } else {
+                    $this->clean++;
+                    $this->updateFile($file, true, true, 'Clean');
                 }
-
-                $this->infectedFiles[] = [
-                    $file->id,
-                    \Illuminate\Support\Str::limit($file->title, 30),
-                    $file->file_name,
-                    $threat,
-                ];
-
-                $this->updateFile($file, true, false, "INFECTED: {$threat}");
-
-                Log::warning("VirusScan: INFECTED [{$file->id}] {$file->title}: {$threat}");
-            } else {
-                $this->errors++;
-                $scanError = \Illuminate\Support\Str::limit($output, 200);
-                $this->updateFile($file, true, null, "Scan error: {$scanError}");
-
-                Log::error("VirusScan: Error [{$file->id}]: {$output}");
             }
         } finally {
-            @unlink($tempFile);
-            @rmdir($tempDir);
+            $this->cleanUp($dir);
         }
+    }
+
+    private function cleanUp(string $dir): void
+    {
+        array_map('unlink', glob($dir . '/*') ?: []);
+        @rmdir($dir);
     }
 
     private function updateFile(File $file, bool $scanned, ?bool $clean, string $result): void
     {
-        if ($this->option('dry-run')) return;
-
-        $file->update([
+        // Ohne Events und ohne updated_at: Die Prüfung ist keine Änderung an der Datei
+        DB::table('files')->where('id', $file->id)->update([
             'virus_scanned' => $scanned,
             'virus_clean' => $clean,
             'virus_scan_result' => $result,
         ]);
-    }
-
-    private function findClam(): ?string
-    {
-        // Prefer clamscan (clamdscan needs running daemon)
-        foreach (['clamscan', 'clamdscan'] as $binary) {
-            $path = trim(shell_exec("which {$binary} 2>/dev/null") ?? '');
-            if ($path && file_exists($path)) {
-                return $path;
-            }
-        }
-
-        // Check common paths
-        foreach (['/usr/bin/clamscan', '/usr/local/bin/clamscan', '/usr/bin/clamdscan'] as $path) {
-            if (file_exists($path)) {
-                return $path;
-            }
-        }
-
-        return null;
     }
 
     private function writeLog(): void
