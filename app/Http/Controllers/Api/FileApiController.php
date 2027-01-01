@@ -28,7 +28,7 @@ class FileApiController extends Controller
         ]);
 
         $query = File::approved()->with(['category']);
-        $query->search($request->input('q'));
+        $query->search($request->input('q'))->bestMatchFirst($request->input('q'));
 
         if ($game = $request->input('game')) {
             $query->where('game', $game);
@@ -164,8 +164,12 @@ class FileApiController extends Controller
         ]);
     }
 
-    public function show(File $file): JsonResponse
+    /** Die API gibt Nummer und Slug aus, also geht beides. */
+    public function show(string $file): JsonResponse
     {
+        $file = File::where('slug', $file)->first()
+            ?? (ctype_digit($file) ? File::find((int) $file) : null)
+            ?? abort(404);
         abort_unless($file->isApproved(), 404);
         $file->load(['category', 'screenshots', 'tags', 'user']);
 

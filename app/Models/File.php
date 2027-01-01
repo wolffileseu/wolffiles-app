@@ -162,14 +162,29 @@ class File extends Model
 
         $like = '%' . $term . '%';
 
-        return $query->where(function ($q) use ($like) {
+        return $query->where(function ($q) use ($like, $term) {
             $q->where('title', 'LIKE', $like)
+              ->orWhere('slug', $term)
               ->orWhere('description', 'LIKE', $like)
               ->orWhere('map_name', 'LIKE', $like)
               ->orWhere('original_author', 'LIKE', $like)
               ->orWhere('file_name', 'LIKE', $like)
               ->orWhere('readme_content', 'LIKE', $like);
         });
+    }
+
+    /** Beste Treffer zuerst: genauer Name, Name beginnt so, Name enthält es, Dateiname, zuletzt nur im Text. */
+    public function scopeBestMatchFirst($query, string $term)
+    {
+        $term = trim($term);
+
+        return $query->orderByRaw(
+            'CASE WHEN slug = ? THEN 0 WHEN title LIKE ? OR map_name LIKE ? THEN 1'
+            . ' WHEN title LIKE ? OR map_name LIKE ? THEN 2'
+            . ' WHEN title LIKE ? OR map_name LIKE ? THEN 3'
+            . ' WHEN file_name LIKE ? THEN 4 ELSE 5 END',
+            [$term, $term, $term, "{$term}%", "{$term}%", "%{$term}%", "%{$term}%", "%{$term}%"]
+        )->orderByDesc('download_count')->orderBy('id');
     }
 
     // Helpers
