@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.65 – 2027-01-01
+
+### Neu
+- `files:import-manifest --leise`: statt einer Telegram-Meldung je Datei nur eine Zusammenfassung am Ende. Das Manifest kann jetzt auch Version und Autor enthalten.
+
 ## 2.1.64 – 2026-12-30
 
 ### Behoben

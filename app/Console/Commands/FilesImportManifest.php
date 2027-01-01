@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Category;
 use App\Models\File;
 use App\Services\FileUploadService;
+use App\Services\TelegramNotificationService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -17,13 +18,16 @@ use Illuminate\Support\Str;
  *
  * Manifest (JSON-Liste):
  *   [{"key":"files/2026/12/<uuid>/name.zip","filename":"name.zip","size":123,"sha256":"…",
- *     "category_id":10,"game":"ET","title":"…","description":"…"}]
+ *     "category_id":10,"game":"ET","title":"…","description":"…","version":"…","original_author":"…"}]
+ *
+ * --leise: keine Telegram-Meldung je Datei, sondern am Ende eine einzige mit der Anzahl.
  */
 class FilesImportManifest extends Command
 {
     protected $signature = 'files:import-manifest
         {manifest : Pfad zur JSON-Datei}
         {--user= : Benutzer-ID des Uploaders}
+        {--leise : Statt einer Telegram-Meldung je Datei nur eine Zusammenfassung}
         {--dry-run : Nur prüfen, nichts anlegen}';
 
     protected $description = 'Dateien aus einem Manifest (bereits im S3) als wartende Uploads anlegen';
@@ -49,6 +53,12 @@ class FilesImportManifest extends Command
         }
         $known = $known->flip();
         $categories = Category::pluck('id')->flip();
+
+        // Der TelegramObserver meldet jede neue Datei einzeln; bei Hunderten wäre der Chat unbrauchbar.
+        $telegram = config('services.telegram.enabled');
+        if ($this->option('leise')) {
+            config(['services.telegram.enabled' => false]);
+        }
 
         $created = $skipped = $missing = 0;
         foreach ($items as $it) {
@@ -90,12 +100,21 @@ class FilesImportManifest extends Command
                     'title' => $it['title'] ?? Str::title(str_replace(['_', '-'], ' ', pathinfo($it['filename'], PATHINFO_FILENAME))),
                     'description' => $it['description'] ?? null,
                     'game' => $it['game'] ?? null,
+                    'version' => $it['version'] ?? null,
+                    'original_author' => $it['original_author'] ?? null,
                 ],
                 $userId,
             );
             $known[$hash] = true;
             $created++;
             $this->line("  angelegt #{$file->id}: {$label}");
+        }
+
+        if ($this->option('leise')) {
+            config(['services.telegram.enabled' => $telegram]);
+            if ($created && ! $this->option('dry-run')) {
+                app(TelegramNotificationService::class)->send("📦 <b>Import</b>: {$created} neue Dateien warten auf Prüfung");
+            }
         }
 
         $this->table(['Angelegt' . ($this->option('dry-run') ? ' (Test)' : ''), 'Übersprungen', 'Fehlt im S3'], [[$created, $skipped, $missing]]);
