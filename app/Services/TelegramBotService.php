@@ -2,14 +2,14 @@
 
 namespace App\Services;
 
-use Exception;
+use Throwable;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use App\Models\File;
 use App\Models\Tracker\TrackerServer;
-use App\Models\Tracker\TrackerGame;
+use App\Models\Tracker\TrackerPlayer;
 use App\Models\Tracker\TrackerPlayerSession;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -18,13 +18,15 @@ use Illuminate\Support\Str;
 class TelegramBotService
 {
     protected string $apiUrl;
-    protected string $adminChatId;
+    /** @var list<string> Nutzer-IDs, die freigeben und ablehnen dürfen */
+    protected array $adminIds;
 
     public function __construct()
     {
         $token = config('services.telegram.bot_token', '');
         $this->apiUrl = "https://api.telegram.org/bot{$token}";
-        $this->adminChatId = config('services.telegram.chat_id', '');
+        // Gruppen haben negative IDs und sind nie der Absender
+        $this->adminIds = array_values(array_filter(array_map('trim', explode(',', (string) config('services.telegram.chat_id', ''))), 'ctype_digit'));
     }
 
     /**
@@ -49,8 +51,12 @@ class TelegramBotService
             if (isset($update['message']['text'])) {
                 $this->handleMessage($update['message']);
             }
-        } catch (Exception $e) {
-            Log::error('Telegram bot error: ' . $e->getMessage());
+        } catch (Throwable $e) {
+            Log::error('Telegram bot error: ' . self::withoutToken($e->getMessage()));
+            $chatId = $update['message']['chat']['id'] ?? $update['callback_query']['message']['chat']['id'] ?? null;
+            if (is_int($chatId)) {
+                $this->sendMessage($chatId, '⚠️ Something went wrong. Please try again later.');
+            }
         }
     }
 
@@ -61,12 +67,10 @@ class TelegramBotService
     {
         $chatId = $message['chat']['id'];
         $text = trim($message['text']);
-        $isAdmin = (string)($message["from"]["id"] ?? 0) === (string)$this->adminChatId;
+        $isAdmin = $this->isAdmin($message);
 
         // Parse command
-        $parts = explode(' ', $text, 2);
-        $command = strtolower($parts[0]);
-        $args = $parts[1] ?? '';
+        [$command, $args] = self::parseCommand($text);
 
         match ($command) {
             '/start' => $this->cmdStart($chatId),
@@ -85,6 +89,31 @@ class TelegramBotService
             '/ack' => $isAdmin ? $this->cmdAck($chatId) : $this->sendMessage($chatId, ' Admin only.'),
             default => $this->cmdUnknown($chatId, $command),
         };
+    }
+
+    /** Befehl und Rest: "/Search@wolffileseu_bot mp_beach" (so steht es in Gruppen) => ["/search", "mp_beach"] */
+    public static function parseCommand(string $text): array
+    {
+        $parts = preg_split('/\s+/u', trim($text), 2) ?: [''];
+
+        return [strtolower((string) strtok($parts[0], '@')), trim($parts[1] ?? '')];
+    }
+
+    protected function isAdmin(array $source): bool
+    {
+        return in_array((string) ($source['from']['id'] ?? ''), $this->adminIds, true);
+    }
+
+    /** Für parse_mode HTML: ein "<" oder "&" in einem Titel lässt Telegram sonst die ganze Nachricht ablehnen. */
+    protected function h(mixed $text): string
+    {
+        return htmlspecialchars((string) $text, ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /** Fehlertexte von Guzzle enthalten die Adresse samt Token. */
+    public static function withoutToken(string $text): string
+    {
+        return preg_replace('#bot\d+:[\w-]+#', 'bot***', $text);
     }
 
     // ─── Commands ────────────────────────────────────────────
@@ -111,9 +140,11 @@ class TelegramBotService
             . "🖥️ <b>Servers</b>\n"
             . "/servers — Online game servers\n"
             . "/player <i>name</i> — Player stats\n"
-            . "/stats — Platform statistics\n\n"
-            . "💡 <b>Tip:</b> Use inline search in any chat:\n"
-            . "<code>@wolffileseu_bot beach</code>";
+            . "/stats — Platform statistics";
+
+        if (config('services.telegram.inline')) {
+            $help .= "\n\n💡 <b>Tip:</b> Use inline search in any chat:\n<code>@wolffileseu_bot beach</code>";
+        }
 
         if ($isAdmin) {
             $help .= "\n\n🔐 <b>Admin Commands</b>\n"
@@ -144,11 +175,11 @@ class TelegramBotService
             ->get();
 
         if ($files->isEmpty()) {
-            $this->sendMessage($chatId, "😕 No files found for \"<b>{$query}</b>\".\n\nTry different keywords!");
+            $this->sendMessage($chatId, "😕 No files found for \"<b>{$this->h($query)}</b>\".\n\nTry different keywords!");
             return;
         }
 
-        $text = "🔍 <b>Search results for \"{$query}\"</b>\n"
+        $text = "🔍 <b>Search results for \"{$this->h($query)}\"</b>\n"
             . "Found {$files->count()} file(s)\n\n";
 
         $buttons = [];
@@ -156,8 +187,8 @@ class TelegramBotService
             $num = $i + 1;
             $cat = $file->category->name ?? 'N/A';
             $downloads = number_format($file->download_count ?? 0);
-            $text .= "{$num}. 📄 <b>{$file->title}</b>\n"
-                . "   📁 {$cat} | 📥 {$downloads}\n\n";
+            $text .= "{$num}. 📄 <b>{$this->h($file->title)}</b>\n"
+                . "   📁 {$this->h($cat)} | 📥 {$downloads}\n\n";
 
             $buttons[] = [
                 ['text' => "📄 {$num}. " . Str::limit($file->title, 25), 'url' => route('files.show', $file)],
@@ -181,8 +212,8 @@ class TelegramBotService
         foreach ($files as $i => $file) {
             $num = $i + 1;
             $ago = ($file->published_at ? Carbon::parse($file->published_at)->diffForHumans() : null) ?? 'Unknown';
-            $text .= "{$num}. <b>{$file->title}</b>\n"
-                . "   📁 " . ($file->category->name ?? 'N/A') . " | ⏰ {$ago}\n\n";
+            $text .= "{$num}. <b>{$this->h($file->title)}</b>\n"
+                . "   📁 " . $this->h($file->category->name ?? 'N/A') . " | ⏰ {$ago}\n\n";
 
             $buttons[] = [
                 ['text' => "📥 " . Str::limit($file->title, 30), 'url' => route('files.show', $file)],
@@ -207,7 +238,7 @@ class TelegramBotService
             $num = $i + 1;
             $downloads = number_format($file->download_count ?? 0);
             $medal = match($num) { 1 => '🥇', 2 => '🥈', 3 => '🥉', default => "#{$num}" };
-            $text .= "{$medal} <b>{$file->title}</b>\n"
+            $text .= "{$medal} <b>{$this->h($file->title)}</b>\n"
                 . "   📥 {$downloads} downloads\n\n";
 
             $buttons[] = [
@@ -231,12 +262,12 @@ class TelegramBotService
         }
 
         $text = "🎲 <b>Random File</b>\n\n"
-            . "📄 <b>{$file->title}</b>\n"
-            . "📁 " . ($file->category->name ?? 'N/A') . "\n"
-            . "👤 " . ($file->original_author ?? $file->user->name ?? 'Unknown') . "\n"
+            . "📄 <b>{$this->h($file->title)}</b>\n"
+            . "📁 " . $this->h($file->category->name ?? 'N/A') . "\n"
+            . "👤 " . $this->h($file->original_author ?? $file->user->name ?? 'Unknown') . "\n"
             . "📥 " . number_format($file->download_count ?? 0) . " downloads\n"
             . "💾 " . ($file->file_size_formatted ?? 'N/A') . "\n\n"
-            . ($file->description ? Str::limit(strip_tags($file->description), 200) . "\n\n" : "");
+            . ($file->description ? $this->h(Str::limit(strip_tags($file->description), 200)) . "\n\n" : "");
 
         $buttons = ['inline_keyboard' => [
             [
@@ -251,13 +282,14 @@ class TelegramBotService
             $imageUrl = Storage::disk('s3')->url($screenshot->path);
             $this->sendPhoto($chatId, $imageUrl, $text, $buttons);
         } else {
-            $this->sendMessage($chatId, $text, $buttons['inline_keyboard'] ? $buttons : null);
+            $this->sendMessage($chatId, $text, $buttons);
         }
     }
 
     protected function cmdMotw(int $chatId): void
     {
         $file = File::where('is_featured', true)
+            ->where('status', 'approved')
             ->with('category', 'user')
             ->first();
 
@@ -267,11 +299,11 @@ class TelegramBotService
         }
 
         $text = "🗺️ <b>Map of the Week</b>\n\n"
-            . "📄 <b>{$file->title}</b>\n"
-            . "📁 " . ($file->category->name ?? 'N/A') . "\n"
-            . "👤 " . ($file->original_author ?? 'Unknown') . "\n"
+            . "📄 <b>{$this->h($file->title)}</b>\n"
+            . "📁 " . $this->h($file->category->name ?? 'N/A') . "\n"
+            . "👤 " . $this->h($file->original_author ?? 'Unknown') . "\n"
             . "📥 " . number_format($file->download_count ?? 0) . " downloads\n\n"
-            . ($file->description ? Str::limit(strip_tags($file->description), 200) : "");
+            . ($file->description ? $this->h(Str::limit(strip_tags($file->description), 200)) : "");
 
         $buttons = ['inline_keyboard' => [
             [['text' => '📥 Download', 'url' => route('files.show', $file)]],
@@ -327,15 +359,15 @@ class TelegramBotService
         $text = "🖥️ <b>Online Game Servers</b>\n\n";
 
         foreach ($servers as $server) {
-            $players = $server->current_players ?? 0;
-            $maxPlayers = $server->max_players ?? '?';
+            $players = (int) $server->current_players;
+            $maxPlayers = (int) $server->max_players;
             $map = $server->current_map ?? 'Unknown';
             $game = $server->game->short_name ?? 'ET';
 
             $bar = $this->playerBar($players, $maxPlayers);
-            $text .= "🎮 <b>{$server->hostname}</b>\n"
-                . "   {$bar} {$players}/{$maxPlayers} | 🗺️ {$map}\n"
-                . "   🔗 <code>{$server->full_address}</code>\n\n";
+            $text .= "🎮 <b>{$this->h($server->hostname_clean ?: $server->hostname)}</b>\n"
+                . "   {$bar} {$players}/{$maxPlayers} | 🗺️ {$this->h($map)}\n"
+                . "   🔗 <code>{$this->h($server->full_address)}</code>\n\n";
         }
 
         $this->sendMessage($chatId, $text);
@@ -348,31 +380,38 @@ class TelegramBotService
             return;
         }
 
-        $sessions = TrackerPlayerSession::where('player_name', 'like', "%{$name}%")
-            ->with('server')
-            ->orderByDesc('last_seen')
-            ->limit(5)
-            ->get();
+        $player = TrackerPlayer::where('name_clean', 'like', "%{$name}%")
+            ->where('is_bot', false)
+            ->orderByDesc('last_seen_at')
+            ->first();
 
-        if ($sessions->isEmpty()) {
-            $this->sendMessage($chatId, "👤 No player found for \"<b>{$name}</b>\".");
+        if (!$player) {
+            $this->sendMessage($chatId, "👤 No player found for \"<b>{$this->h($name)}</b>\".");
             return;
         }
 
-        // Aggregate stats
-        $totalTime = $sessions->sum('play_time_seconds');
-        $hours = floor($totalTime / 3600);
-        $playerName = $sessions->first()->player_name;
-        $lastSeen = $sessions->first()->last_seen?->diffForHumans() ?? 'Unknown';
+        $hours = number_format(floor(($player->total_play_time_minutes ?? 0) / 60));
+        $lastSeen = $player->last_seen_at ? Carbon::parse($player->last_seen_at)->diffForHumans() : 'Unknown';
 
-        $text = "👤 <b>Player: {$playerName}</b>\n\n"
+        $text = "👤 <b>Player: {$this->h($player->name_clean ?: $player->name)}</b>\n\n"
             . "⏱️ Total Play Time: <b>{$hours}h</b>\n"
-            . "🕐 Last Seen: {$lastSeen}\n\n"
-            . "🖥️ <b>Recent Servers:</b>\n";
+            . "🕐 Last Seen: {$lastSeen}\n";
 
-        foreach ($sessions->unique('server_id') as $session) {
-            $serverName = $session->server->hostname ?? 'Unknown';
-            $text .= "  • {$serverName}\n";
+        $servers = TrackerPlayerSession::where('player_id', $player->id)
+            ->with('server')
+            ->orderByDesc('started_at')
+            ->limit(20)
+            ->get()
+            ->pluck('server')
+            ->filter()
+            ->unique('id')
+            ->take(5);
+
+        if ($servers->isNotEmpty()) {
+            $text .= "\n🖥️ <b>Recent Servers:</b>\n";
+            foreach ($servers as $server) {
+                $text .= "  • {$this->h($server->hostname_clean ?: $server->hostname)}\n";
+            }
         }
 
         $this->sendMessage($chatId, $text);
@@ -397,8 +436,8 @@ class TelegramBotService
         $buttons = [];
 
         foreach ($files as $file) {
-            $text .= "📄 <b>[{$file->id}]</b> {$file->title}\n"
-                . "   👤 " . ($file->user->name ?? 'Unknown') . " | 📁 " . ($file->category->name ?? 'N/A') . "\n\n";
+            $text .= "📄 <b>[{$file->id}]</b> {$this->h($file->title)}\n"
+                . "   👤 " . $this->h($file->user->name ?? 'Unknown') . " | 📁 " . $this->h($file->category->name ?? 'N/A') . "\n\n";
 
             $buttons[] = [
                 ['text' => "✅ Approve #{$file->id}", 'callback_data' => "approve_{$file->id}"],
@@ -434,7 +473,7 @@ class TelegramBotService
 
         $this->sendMessage($chatId,
             "✅ <b>File Approved!</b>\n\n"
-            . "📄 <b>{$file->title}</b>\n"
+            . "📄 <b>{$this->h($file->title)}</b>\n"
             . "🔗 " . route('files.show', $file)
         );
     }
@@ -461,8 +500,8 @@ class TelegramBotService
 
         $this->sendMessage($chatId,
             "❌ <b>File Rejected</b>\n\n"
-            . "📄 <b>{$file->title}</b>\n"
-            . "📝 Reason: {$reason}"
+            . "📄 <b>{$this->h($file->title)}</b>\n"
+            . "📝 Reason: {$this->h($reason)}"
         );
     }
 
@@ -515,7 +554,7 @@ class TelegramBotService
                 'description' => "{$cat} | 📥 {$downloads} | {$desc}",
                 'url' => $url,
                 'input_message_content' => [
-                    'message_text' => "📄 <b>{$file->title}</b>\n📁 {$cat} | 📥 {$downloads}\n🔗 {$url}",
+                    'message_text' => "📄 <b>{$this->h($file->title)}</b>\n📁 {$this->h($cat)} | 📥 {$downloads}\n🔗 {$url}",
                     'parse_mode' => 'HTML',
                 ],
                 'reply_markup' => [
@@ -536,7 +575,13 @@ class TelegramBotService
         $chatId = $callback['message']['chat']['id'];
         $callbackId = $callback['id'];
         $data = $callback['data'];
-        $isAdmin = (string)($callback["from"]["id"] ?? 0) === (string)$this->adminChatId;
+        $isAdmin = $this->isAdmin($callback);
+
+        if ($data === 'cmd_search') {
+            $this->answerCallbackQuery($callbackId, '🔍');
+            $this->cmdSearch($chatId, '');
+            return;
+        }
 
         if ($data === 'random') {
             $this->answerCallbackQuery($callbackId, '🎲 Rolling...');
@@ -587,6 +632,23 @@ class TelegramBotService
 
     // ─── Helpers ─────────────────────────────────────────────
 
+    /** Ein Aufruf bei Telegram. Ablehnungen stehen im Log, statt still zu verschwinden. */
+    protected function call(string $method, array $payload): bool
+    {
+        try {
+            $response = Http::timeout(10)->post("{$this->apiUrl}/{$method}", $payload);
+        } catch (Throwable $e) {
+            Log::error("Telegram {$method}: " . self::withoutToken($e->getMessage()));
+            return false;
+        }
+
+        if (!$response->successful()) {
+            Log::warning("Telegram {$method} abgelehnt", ['status' => $response->status(), 'grund' => $response->json('description')]);
+        }
+
+        return $response->successful();
+    }
+
     protected function sendMessage(int $chatId, string $text, ?array $replyMarkup = null): void
     {
         $payload = [
@@ -600,7 +662,7 @@ class TelegramBotService
             $payload['reply_markup'] = json_encode($replyMarkup);
         }
 
-        Http::post("{$this->apiUrl}/sendMessage", $payload);
+        $this->call('sendMessage', $payload);
     }
 
     protected function sendPhoto(int $chatId, string $photoUrl, string $caption, ?array $replyMarkup = null): void
@@ -616,17 +678,15 @@ class TelegramBotService
             $payload['reply_markup'] = json_encode($replyMarkup);
         }
 
-        $response = Http::post("{$this->apiUrl}/sendPhoto", $payload);
-
         // Fallback to text if photo fails
-        if (!$response->successful()) {
+        if (!$this->call('sendPhoto', $payload)) {
             $this->sendMessage($chatId, $caption, $replyMarkup);
         }
     }
 
     protected function answerInlineQuery(string $queryId, array $results): void
     {
-        Http::post("{$this->apiUrl}/answerInlineQuery", [
+        $this->call('answerInlineQuery', [
             'inline_query_id' => $queryId,
             'results' => json_encode($results),
             'cache_time' => 60,
@@ -635,7 +695,7 @@ class TelegramBotService
 
     protected function answerCallbackQuery(string $callbackId, string $text = ''): void
     {
-        Http::post("{$this->apiUrl}/answerCallbackQuery", [
+        $this->call('answerCallbackQuery', [
             'callback_query_id' => $callbackId,
             'text' => $text,
         ]);
@@ -645,7 +705,9 @@ class TelegramBotService
     {
         return ['inline_keyboard' => [
             [
-                ['text' => '🔍 Search', 'switch_inline_query_current_chat' => ''],
+                config('services.telegram.inline')
+                    ? ['text' => '🔍 Search', 'switch_inline_query_current_chat' => '']
+                    : ['text' => '🔍 Search', 'callback_data' => 'cmd_search'],
                 ['text' => '📦 Latest', 'callback_data' => 'cmd_latest'],
             ],
             [
@@ -665,7 +727,7 @@ class TelegramBotService
     protected function playerBar(int $current, int $max): string
     {
         if ($max <= 0) return '▱▱▱▱▱▱▱▱';
-        $filled = (int) round(($current / $max) * 8);
+        $filled = max(0, min(8, (int) round(($current / $max) * 8)));
         return str_repeat('▰', $filled) . str_repeat('▱', 8 - $filled);
     }
 
@@ -675,10 +737,14 @@ class TelegramBotService
     public static function setWebhook(): array
     {
         $token = config('services.telegram.bot_token');
-        $url = url('/api/telegram/webhook');
+        $secret = (string) config('services.telegram.webhook_secret');
+        if ($secret === '') {
+            return ['ok' => false, 'description' => 'TELEGRAM_WEBHOOK_SECRET fehlt in der .env'];
+        }
 
-        $response = Http::post("https://api.telegram.org/bot{$token}/setWebhook", [
-            'url' => $url,
+        $response = Http::timeout(15)->post("https://api.telegram.org/bot{$token}/setWebhook", [
+            'url' => url('/api/telegram/webhook'),
+            'secret_token' => $secret,
             'allowed_updates' => json_encode(['message', 'callback_query', 'inline_query']),
         ]);
 
@@ -704,7 +770,7 @@ class TelegramBotService
             ['command' => 'help', 'description' => '❓ Show all commands'],
         ];
 
-        $response = Http::post("https://api.telegram.org/bot{$token}/setMyCommands", [
+        $response = Http::timeout(15)->post("https://api.telegram.org/bot{$token}/setMyCommands", [
             'commands' => json_encode($commands),
         ]);
 

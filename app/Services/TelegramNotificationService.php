@@ -37,7 +37,7 @@ class TelegramNotificationService
 
         foreach ($this->chatIds as $chatId) {
             try {
-                $response = Http::post("{$this->apiUrl}/sendMessage", [
+                $response = Http::timeout(10)->post("{$this->apiUrl}/sendMessage", [
                     'chat_id' => $chatId,
                     'text' => $message,
                     'parse_mode' => $parseMode,
@@ -53,7 +53,7 @@ class TelegramNotificationService
                     ]);
                 }
             } catch (Exception $e) {
-                Log::error("Telegram notification error for chat {$chatId}: " . $e->getMessage());
+                Log::error("Telegram notification error for chat {$chatId}: " . TelegramBotService::withoutToken($e->getMessage()));
             }
         }
 
@@ -73,7 +73,7 @@ class TelegramNotificationService
 
         foreach ($this->chatIds as $chatId) {
             try {
-                $response = Http::post("{$this->apiUrl}/sendPhoto", [
+                $response = Http::timeout(10)->post("{$this->apiUrl}/sendPhoto", [
                     'chat_id' => $chatId,
                     'photo' => $photoUrl,
                     'caption' => mb_substr($caption, 0, 1024),
@@ -84,7 +84,7 @@ class TelegramNotificationService
                     $success = true;
                 }
             } catch (Exception $e) {
-                Log::error("Telegram photo error for chat {$chatId}: " . $e->getMessage());
+                Log::error("Telegram photo error for chat {$chatId}: " . TelegramBotService::withoutToken($e->getMessage()));
             }
         }
 
@@ -104,6 +104,12 @@ class TelegramNotificationService
         return in_array($event, $enabledEvents) || in_array('all', $enabledEvents);
     }
 
+    /** Für parse_mode HTML: Namen und Texte von Nutzern dürfen keine Tags einschleusen. */
+    protected function h(mixed $text): string
+    {
+        return htmlspecialchars((string) $text, ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
     // ─── Event Methods ───────────────────────────────────────
 
     public function notifyFileUploaded($file): void
@@ -112,10 +118,10 @@ class TelegramNotificationService
 
         $this->send(
             "📦 <b>New File Uploaded</b>\n\n"
-            . "📄 <b>{$file->title}</b>\n"
-            . "👤 By: " . ($file->user->name ?? 'Unknown') . "\n"
-            . "📁 Category: " . ($file->category->name ?? 'N/A') . "\n"
-            . "💾 Size: " . ($file->file_size_formatted ?? 'N/A') . "\n\n"
+            . "📄 <b>{$this->h($file->title)}</b>\n"
+            . "👤 By: " . $this->h($file->user->name ?? 'Unknown') . "\n"
+            . "📁 Category: " . $this->h($file->category->name ?? 'N/A') . "\n"
+            . "💾 Size: " . $this->h($file->file_size_formatted ?? 'N/A') . "\n\n"
             . "🔗 <a href=\"" . \App\Support\AdminUrl::to("files/{$file->id}/edit") . "\">Review in Admin</a>"
         );
     }
@@ -126,9 +132,9 @@ class TelegramNotificationService
 
         $this->send(
             "✅ <b>File Approved</b>\n\n"
-            . "📄 <b>{$file->title}</b>\n"
-            . "📁 " . ($file->category->name ?? 'N/A') . "\n"
-            . "👤 By: " . ($file->user->name ?? 'Unknown') . "\n\n"
+            . "📄 <b>{$this->h($file->title)}</b>\n"
+            . "📁 " . $this->h($file->category->name ?? 'N/A') . "\n"
+            . "👤 By: " . $this->h($file->user->name ?? 'Unknown') . "\n\n"
             . "🔗 <a href=\"" . route('files.show', $file) . "\">View on Site</a>"
         );
     }
@@ -143,9 +149,9 @@ class TelegramNotificationService
 
         $this->send(
             "💬 <b>New Comment</b>\n\n"
-            . "👤 " . ($comment->user->name ?? $comment->guest_name ?? 'Guest') . "\n"
-            . "📄 On: {$title} ({$type})\n"
-            . "💭 " . mb_substr(strip_tags($comment->content), 0, 200) . "\n\n"
+            . "👤 " . $this->h($comment->user->name ?? $comment->guest_name ?? 'Guest') . "\n"
+            . "📄 On: {$this->h($title)} ({$type})\n"
+            . "💭 " . $this->h(mb_substr(strip_tags($comment->content), 0, 200)) . "\n\n"
             . "🔗 <a href=\"" . \App\Support\AdminUrl::to("comments") . "\">View in Admin</a>"
         );
     }
@@ -157,8 +163,8 @@ class TelegramNotificationService
         $this->send(
             "💰 <b>Donation Received!</b>\n\n"
             . "💶 Amount: €" . number_format($donation->amount, 2) . "\n"
-            . "👤 From: " . ($donation->donor_name ?? 'Anonymous') . "\n"
-            . (!empty($donation->message) ? "💬 \"{$donation->message}\"\n" : "")
+            . "👤 From: " . $this->h($donation->donor_name ?? 'Anonymous') . "\n"
+            . (!empty($donation->message) ? "💬 \"{$this->h($donation->message)}\"\n" : "")
             . "\n🐺 Thank you for supporting Wolffiles.eu!"
         );
     }
@@ -169,8 +175,8 @@ class TelegramNotificationService
 
         $this->send(
             "👋 <b>New User Registered</b>\n\n"
-            . "👤 {$user->name}\n"
-            . "📧 {$user->email}\n\n"
+            . "👤 {$this->h($user->name)}\n"
+            . "📧 {$this->h($user->email)}\n\n"
             . "🔗 <a href=\"" . \App\Support\AdminUrl::to("users/{$user->id}/edit") . "\">View in Admin</a>"
         );
     }
@@ -181,10 +187,10 @@ class TelegramNotificationService
 
         $this->send(
             "📩 <b>Contact Form Message</b>\n\n"
-            . "👤 " . ($data['name'] ?? 'Unknown') . "\n"
-            . "📧 " . ($data['email'] ?? 'N/A') . "\n"
-            . "📋 Subject: " . ($data['subject'] ?? 'N/A') . "\n\n"
-            . "💬 " . mb_substr($data['message'] ?? '', 0, 500)
+            . "👤 " . $this->h($data['name'] ?? 'Unknown') . "\n"
+            . "📧 " . $this->h($data['email'] ?? 'N/A') . "\n"
+            . "📋 Subject: " . $this->h($data['subject'] ?? 'N/A') . "\n\n"
+            . "💬 " . $this->h(mb_substr($data['message'] ?? '', 0, 500))
         );
     }
 
@@ -194,10 +200,10 @@ class TelegramNotificationService
 
         $this->send(
             "🖥️ <b>New Server Order!</b>\n\n"
-            . "👤 " . ($order->user->name ?? 'Unknown') . "\n"
-            . "🎮 " . ($order->server_type ?? 'ET Server') . "\n"
-            . "🔢 Slots: " . ($order->slots ?? 'N/A') . "\n"
-            . "💶 " . ($order->price ?? 'N/A') . "€/month\n\n"
+            . "👤 " . $this->h($order->user->name ?? 'Unknown') . "\n"
+            . "🎮 " . $this->h($order->server_type ?? 'ET Server') . "\n"
+            . "🔢 Slots: " . $this->h($order->slots ?? 'N/A') . "\n"
+            . "💶 " . $this->h($order->price ?? 'N/A') . "€/month\n\n"
             . "🔗 <a href=\"" . \App\Support\AdminUrl::to("server-orders") . "\">View in Admin</a>"
         );
     }
@@ -208,8 +214,8 @@ class TelegramNotificationService
 
         $this->send(
             "📰 <b>News Published</b>\n\n"
-            . "📄 <b>{$post->title}</b>\n"
-            . "✍️ By: " . ($post->user->name ?? 'Admin') . "\n\n"
+            . "📄 <b>{$this->h($post->title)}</b>\n"
+            . "✍️ By: " . $this->h($post->user->name ?? 'Admin') . "\n\n"
             . "🔗 <a href=\"" . route('posts.show', $post) . "\">Read on Site</a>"
         );
     }
@@ -220,7 +226,7 @@ class TelegramNotificationService
 
         $this->send(
             "🗺️ <b>New Map of the Week!</b>\n\n"
-            . "📄 <b>{$file->title}</b>\n"
+            . "📄 <b>{$this->h($file->title)}</b>\n"
             . "📥 Downloads: " . number_format($file->download_count ?? 0) . "\n\n"
             . "🔗 <a href=\"" . route('files.show', $file) . "\">View on Site</a>"
         );
@@ -232,8 +238,8 @@ class TelegramNotificationService
 
         $this->send(
             "🚩 <b>New Report</b>\n\n"
-            . "👤 By: " . ($report->user->name ?? 'Guest') . "\n"
-            . "📄 " . ($report->reason ?? 'No reason given') . "\n\n"
+            . "👤 By: " . $this->h($report->user->name ?? 'Guest') . "\n"
+            . "📄 " . $this->h($report->reason ?? 'No reason given') . "\n\n"
             . "🔗 <a href=\"" . \App\Support\AdminUrl::to("reports") . "\">View in Admin</a>"
         );
     }
@@ -285,7 +291,7 @@ class TelegramNotificationService
 
         foreach ($this->chatIds as $chatId) {
             try {
-                $response = Http::post("{$this->apiUrl}/sendMessage", [
+                $response = Http::timeout(10)->post("{$this->apiUrl}/sendMessage", [
                     'chat_id' => $chatId,
                     'text' => "🐺 <b>Wolffiles.eu Telegram Notifications</b>\n\nConnection test successful! ✅\nChat ID: {$chatId}\n\n" . now()->format('d.m.Y H:i:s'),
                     'parse_mode' => 'HTML',
@@ -297,7 +303,7 @@ class TelegramNotificationService
                 }
             } catch (Exception $e) {
                 $allSuccess = false;
-                $errors[] = "Chat {$chatId}: " . $e->getMessage();
+                $errors[] = "Chat {$chatId}: " . TelegramBotService::withoutToken($e->getMessage());
             }
         }
 
