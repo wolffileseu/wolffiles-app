@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.67 – 2027-01-01
+
+### Neu
+- Wayback-API (`/api/v1/wayback/sites`, `/sites/{id}/pages`, `/pages/{id}`): eigene Programme können archivierte Textseiten lesen. Nur mit Token, nur öffentliche und vom Virenscanner geprüfte Seiten. Ohne `WAYBACK_API_TOKEN_HASH` in der `.env` ist sie aus.
+
 ## 2.1.66 – 2027-01-01
 
 ### Neu
