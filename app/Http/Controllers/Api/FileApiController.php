@@ -271,6 +271,7 @@ class FileApiController extends Controller
             'original_author' => $file->original_author,
             'uploader' => $file->user?->name,
             'published_at' => ($file->published_at ? Carbon::parse($file->published_at)->toIso8601String() : null),
+            'virus_warning' => $file->virusThreat(),
             'mod_compatibility' => $file->mod_compatibility,
             'readme_content' => $file->readme_content,
         ];

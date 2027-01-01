@@ -66,6 +66,8 @@
                 </div>
             @endif
 
+            <x-virus-warning :file="$file" class="mb-4" />
+
             <div class="flex items-start justify-between gap-4 mb-4">
                 <h1 class="text-3xl font-bold text-white">{{ $file->display_title }}</h1>
                 @auth
@@ -811,6 +813,7 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
 
             {{-- Download Box --}}
             <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+                <x-virus-warning :file="$file" class="mb-4" />
                 <a href="{{ route('files.download', $file) }}"
                    class="block w-full bg-amber-600 hover:bg-amber-700 text-white text-center py-4 rounded-lg font-bold text-lg transition-colors mb-4">
                     ↓ {{ __('messages.download') }} ({{ $file->file_size_formatted }})

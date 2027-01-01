@@ -170,6 +170,8 @@ return [
     'donated_amount' => 'donné',
     'donor_since' => 'Soutien depuis',
     'download' => 'Télécharger',
+    'virus_warning_title' => 'Avertissement de l’antivirus',
+    'virus_warning_text' => 'Notre scanner (ClamAV) signale : :threat. Pour de vieux outils de jeu, il peut s’agir d’une fausse alerte, mais nous n’en sommes pas certains. Ne téléchargez et n’exécutez ce fichier que si vous lui faites confiance.',
     'downloads' => 'Téléchargements',
     'drag_drop' => 'Glisser-déposer ou',
     'duplicate_detected' => 'Ce fichier existe déjà : :title',

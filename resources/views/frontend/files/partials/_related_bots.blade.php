@@ -43,7 +43,7 @@
                         @endif
                     </div>
                 </div>
-                <a href="{{ route('files.download', $bot) }}"
+                <a href="{{ route($bot->virusThreat() ? 'files.show' : 'files.download', $bot) }}"
                    class="shrink-0 bg-amber-600 hover:bg-amber-700 text-white text-sm px-3 py-1.5 rounded transition-colors"
                    title="{{ __('messages.download') }}">
                     ↓

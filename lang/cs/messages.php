@@ -172,6 +172,8 @@ return [
     'donated_amount' => '[TODO:cze] donated',
     'donor_since' => '[TODO:cze] Supporting since',
     'download' => '[TODO:cze] Download',
+    'virus_warning_title' => 'Varování antivirového skeneru',
+    'virus_warning_text' => 'Náš skener (ClamAV) hlásí: :threat. U starých herních nástrojů může jít o planý poplach, jistotu ale nemáme. Soubor stahujte a spouštějte, jen pokud mu důvěřujete.',
     'downloads' => '[TODO:cze] Downloads',
     'drag_drop' => '[TODO:cze] Drag & drop file or',
     'duplicate_detected' => '[TODO:cze] This file already exists: :title',

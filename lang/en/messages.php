@@ -172,6 +172,8 @@ return [
     'donated_amount' => 'donated',
     'donor_since' => 'Supporting since',
     'download' => 'Download',
+    'virus_warning_title' => 'Virus scanner warning',
+    'virus_warning_text' => 'Our scanner (ClamAV) reports: :threat. With old game tools this can be a false alarm, but we do not know for sure. Download and run it only if you trust the file.',
     'downloads' => 'Downloads',
     'drag_drop' => 'Drag & drop file or',
     'duplicate_detected' => 'This file already exists: :title',

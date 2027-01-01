@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.72 – 2027-01-01
+
+### Neu
+- Meldet der Virenscanner einen Fund, steht das jetzt deutlich über dem Titel und direkt am Download-Knopf, in allen Sprachen. Die Datei bleibt herunterladbar. Die API liefert dazu `virus_warning`.
+
 ## 2.1.71 – 2027-01-01
 
 ### Sicherheit

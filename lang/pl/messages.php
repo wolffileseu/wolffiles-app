@@ -170,6 +170,8 @@ return [
     'donated_amount' => 'Otrzymaliśmy darowiznę',
     'donor_since' => 'Wspieramy od',
     'download' => 'Pobierz',
+    'virus_warning_title' => 'Ostrzeżenie skanera antywirusowego',
+    'virus_warning_text' => 'Nasz skaner (ClamAV) zgłasza: :threat. W przypadku starych narzędzi do gier może to być fałszywy alarm, ale nie mamy pewności. Pobieraj i uruchamiaj plik tylko wtedy, gdy mu ufasz.',
     'downloads' => 'Pliki do pobrania',
     'drag_drop' => 'Przeciągnij plik lub',
     'duplicate_detected' => 'Ten plik już istnieje: :title',

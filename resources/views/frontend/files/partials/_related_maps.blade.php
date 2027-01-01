@@ -46,7 +46,7 @@
                         @endif
                     </div>
                 </div>
-                <a href="{{ route('files.download', $map) }}"
+                <a href="{{ route($map->virusThreat() ? 'files.show' : 'files.download', $map) }}"
                    class="shrink-0 bg-amber-600 hover:bg-amber-700 text-white text-sm px-3 py-1.5 rounded transition-colors"
                    title="{{ __('messages.download') }}">
                     ↓

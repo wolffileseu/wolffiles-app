@@ -172,6 +172,8 @@ return [
     'donated_amount' => 'gespendet',
     'donor_since' => 'Unterstützer seit',
     'download' => 'Herunterladen',
+    'virus_warning_title' => 'Warnung des Virenscanners',
+    'virus_warning_text' => 'Unser Scanner (ClamAV) meldet: :threat. Bei alten Spiele-Programmen kann das ein Fehlalarm sein, sicher wissen wir es nicht. Lade und starte die Datei nur, wenn du ihr vertraust.',
     'downloads' => 'Downloads',
     'drag_drop' => 'Datei hierher ziehen oder',
     'duplicate_detected' => 'Diese Datei existiert bereits: :title',

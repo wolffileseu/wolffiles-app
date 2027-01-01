@@ -187,6 +187,16 @@ class File extends Model
         )->orderByDesc('download_count')->orderBy('id');
     }
 
+    /** Name des Fundes, wenn der Virenscanner etwas gemeldet hat, sonst null. */
+    public function virusThreat(): ?string
+    {
+        if (!$this->virus_scanned || $this->virus_clean !== false) {
+            return null;
+        }
+
+        return trim((string) preg_replace('/^INFECTED:\s*/', '', (string) $this->virus_scan_result)) ?: 'unknown';
+    }
+
     // Helpers
     public function getDisplayTitleAttribute(): string
     {

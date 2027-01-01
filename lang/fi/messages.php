@@ -172,6 +172,8 @@ return [
     'donated_amount' => 'Lahjoitettu',
     'donor_since' => 'Tukenut alkaen',
     'download' => 'Lataa',
+    'virus_warning_title' => 'Virustarkistuksen varoitus',
+    'virus_warning_text' => 'Tarkistimemme (ClamAV) ilmoittaa: :threat. Vanhoissa pelityökaluissa kyse voi olla väärästä hälytyksestä, mutta emme ole siitä varmoja. Lataa ja käynnistä tiedosto vain, jos luotat siihen.',
     'downloads' => 'Lataukset',
     'drag_drop' => 'Vedä & pudota tiedostot tai',
     'duplicate_detected' => 'Tämä tiedosto on jo olemassa: :otsikko',

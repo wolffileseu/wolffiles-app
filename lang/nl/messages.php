@@ -172,6 +172,8 @@ return [
     'donated_amount' => 'gedoneerd',
     'donor_since' => 'Gesteund sinds',
     'download' => 'Download',
+    'virus_warning_title' => 'Waarschuwing van de virusscanner',
+    'virus_warning_text' => 'Onze scanner (ClamAV) meldt: :threat. Bij oude spelprogramma’s kan dit vals alarm zijn, maar zeker weten we het niet. Download en start het bestand alleen als je het vertrouwt.',
     'downloads' => 'downloads',
     'drag_drop' => 'Bestand slepen en neerzetten of',
     'duplicate_detected' => 'Dit bestand bestaat reeds: :title',

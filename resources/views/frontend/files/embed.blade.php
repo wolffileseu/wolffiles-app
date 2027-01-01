@@ -87,11 +87,11 @@
                     <a href="{{ route('files.show', $file) }}" target="_blank" rel="noopener" class="embed-card-cta">
                         🗺️ 3D Preview
                     </a>
-                    <a href="{{ route('files.download', $file) }}" target="_blank" rel="noopener" class="embed-card-cta secondary">
+                    <a href="{{ route($file->virusThreat() ? 'files.show' : 'files.download', $file) }}" target="_blank" rel="noopener" class="embed-card-cta secondary">
                         ⬇ Download
                     </a>
                 @else
-                    <a href="{{ route('files.download', $file) }}" target="_blank" rel="noopener" class="embed-card-cta">
+                    <a href="{{ route($file->virusThreat() ? 'files.show' : 'files.download', $file) }}" target="_blank" rel="noopener" class="embed-card-cta">
                         ⬇ Download
                     </a>
                     <a href="{{ route('files.show', $file) }}" target="_blank" rel="noopener" class="embed-brand">
