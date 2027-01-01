@@ -141,6 +141,8 @@ foreach (range(0, 2) as $w) {
 Schedule::command('wayback:live --budget=55')->everyMinute()->runInBackground()->withoutOverlapping(15);
 // Schadsoftware-Prüfung des Archivs + tägliches Update der Virensignaturen (eigene DB, freshclam-Dienst läuft nicht)
 Schedule::command('wayback:find-sites --scan')->dailyAt('05:10')->runInBackground()->withoutOverlapping(60);
+// Links, Partner und Banner archivierter Seiten führen zu weiteren vergessenen Websites
+Schedule::command('wayback:find-sites --links=1500 --budget=50')->everyFiveMinutes()->runInBackground()->withoutOverlapping(15);
 Schedule::command('wayback:find-sites --check=30 --budget=50')->everyTenMinutes()->runInBackground()->withoutOverlapping(15);
 // Geprüfte Vorschläge selbst aufnehmen (Zeitgrenze automatisch: Parkseiten, Verkauf, Spam bleiben draußen)
 Schedule::command('wayback:find-sites --auto=5 --budget=50')->everyTwoMinutes()->runInBackground()->withoutOverlapping(15);

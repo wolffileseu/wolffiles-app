@@ -3,14 +3,18 @@
 namespace App\Console\Commands;
 
 use App\Models\WaybackCandidate;
+use App\Models\WaybackPage;
 use App\Models\WaybackSite;
+use App\Services\Wayback\LinkFinder;
 use App\Services\Wayback\SiteClassifier;
+use App\Services\Wayback\Throttle;
 use App\Services\Wayback\WaybackArchive;
 use App\Services\Wayback\WaybackUrl;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Sucht in Readmes und Beschreibungen aller Dateien nach Webadressen (Clans, Mapper, Mods …)
@@ -22,6 +26,8 @@ class WaybackFindSites extends Command
         {--scan : Dateien nach Adressen durchsuchen}
         {--check=0 : so viele neue Vorschläge bei archive.org prüfen}
         {--auto=0 : so viele geprüfte Vorschläge automatisch (mit erkannter Zeitgrenze) ins Archiv aufnehmen}
+        {--links=0 : so viele archivierte Seiten nach Links, Partnern und Bannern durchsuchen}
+        {--want= : gewünschte Websites (Komma-Liste): kommen zuerst dran, ohne Themenprüfung}
         {--budget=50 : Sekunden für die Prüfung}';
 
     protected $description = 'Websites aus Datei-Readmes als Vorschläge fürs Wayback-Archiv sammeln';
@@ -54,10 +60,16 @@ class WaybackFindSites extends Command
 
     public function handle(): int
     {
+        foreach (array_filter(array_map('trim', explode(',', (string) $this->option('want')))) as $url) {
+            $this->want($url);
+        }
         if ($this->option('scan')) {
             $this->scan();
         }
         $until = microtime(true) + (int) $this->option('budget');
+        if ((int) $this->option('links') > 0) {
+            $this->links((int) $this->option('links'), $until);
+        }
         if ((int) $this->option('check') > 0) {
             $this->check((int) $this->option('check'), $until);
         }
@@ -144,12 +156,14 @@ class WaybackFindSites extends Command
                 }
             }
             $c = WaybackCandidate::firstOrNew(['domain' => $k]);
-            $c->fill(['mentions' => $mentions, 'file_ids' => $ids, 'sample_url' => mb_substr($sample, 0, 500)]);
+            $c->fill(['mentions' => $mentions + count($c->link_sites ?? []), 'file_ids' => $ids, 'sample_url' => mb_substr($sample, 0, 500)]);
             if ($site && in_array($c->status ?? 'new', ['new', 'checked', 'missing'], true)) {
                 $c->status = 'added';
                 $c->site_id = WaybackSite::where('domain', $site)->value('id');
             }
-            $c->status ??= 'new';
+            if (($c->status ?? 'seen') === 'seen') {
+                $c->status = 'new';
+            }
             $c->save();
             $n++;
         }
@@ -158,9 +172,9 @@ class WaybackFindSites extends Command
 
     private function check(int $limit, float $until): void
     {
-        $todo = WaybackCandidate::where('status', 'new')->orderByDesc('mentions')->limit($limit)->get();
+        $todo = WaybackCandidate::where('status', 'new')->orderByDesc('wanted')->orderByDesc('mentions')->limit($limit)->get();
         foreach ($todo as $c) {
-            if (microtime(true) > $until || Cache::get('wayback:throttled-until', 0) > time()) {
+            if (microtime(true) > $until || Throttle::paused()) {
                 break;
             }
             WaybackArchive::pace();
@@ -183,6 +197,7 @@ class WaybackFindSites extends Command
             $rows = $body === '' ? [] : json_decode($body, true);
             if (! $res->successful() || ! is_array($rows)) {
                 if ($res->status() === 429 || $res->serverError()) {
+                    $this->brake($res->status());
                     $this->warn('archive.org überlastet (HTTP ' . $res->status() . ') – nächster Lauf');
 
                     break;
@@ -193,7 +208,9 @@ class WaybackFindSites extends Command
 
                 continue;
             }
+            Throttle::ok();
             $ts = array_values(array_filter(array_map(fn ($r) => $r[0] ?? null, array_slice($rows, 1))));
+            Cache::put('wayback:years:' . $c->domain, $ts, 30 * 86400); // spart der Aufnahme dieselbe Abfrage
             $c->fill([
                 'status' => $ts ? 'checked' : 'missing',
                 'first_capture' => $ts[0] ?? null, 'last_capture' => $ts ? end($ts) : null,
@@ -210,13 +227,13 @@ class WaybackFindSites extends Command
     private function auto(int $limit, float $until): void
     {
         $todo = WaybackCandidate::where('status', 'checked')->whereNull('note')->where('domain', 'not like', '%/%')
-            ->orderByDesc('mentions')->limit($limit)->get();
+            ->orderByDesc('wanted')->orderByDesc('mentions')->limit($limit)->get();
         foreach ($todo as $c) {
-            if (microtime(true) > $until || Cache::get('wayback:throttled-until', 0) > time()) {
+            if (microtime(true) > $until || Throttle::paused()) {
                 break;
             }
             foreach (self::AUTO_SKIP as $big) {
-                if ($c->domain === $big || str_ends_with($c->domain, '.' . $big)) {
+                if (! $c->wanted && ($c->domain === $big || str_ends_with($c->domain, '.' . $big))) {
                     $c->update(['note' => 'sehr groß/allgemein – bitte von Hand entscheiden']);
 
                     continue 2;
@@ -240,7 +257,7 @@ class WaybackFindSites extends Command
 
             $good = null;
             $endAfter = null; // frühester schlechter/leerer Stand nach dem letzten guten
-            $html = '';
+            $title = null;
             $foreign = false;
             $tries = 0;
             foreach (array_reverse($years) as $ts) {
@@ -250,18 +267,19 @@ class WaybackFindSites extends Command
                 if (++$tries > 12) {
                     break;
                 }
-                $body = $this->root($c->domain, $ts);
-                if ($body === null) {
+                $seen = $this->probe($c->domain, $ts);
+                if ($seen === null) {
                     return; // gedrosselt
                 }
-                $verdict = SiteClassifier::classify($body);
-                if ($verdict === 'good' && SiteClassifier::relevant($body, $c->domain)) {
+                // Nur über Links gefunden: strenger prüfen, sonst sammeln wir das halbe alte Internet ein
+                $fits = $c->wanted || ($c->file_ids ? $seen['relevant'] : $seen['wolfenstein']);
+                if ($seen['verdict'] === 'good' && $fits) {
                     $good = $ts;
-                    $html = $body;
+                    $title = $seen['title'];
                     break;
                 }
                 // echte Seite, aber ohne Spiele-Bezug: übernommene Domain (oder gar keine Community-Seite)
-                $foreign = $foreign || $verdict === 'good';
+                $foreign = $foreign || $seen['verdict'] === 'good';
                 $endAfter = $ts;
             }
             if (! $good) {
@@ -272,7 +290,6 @@ class WaybackFindSites extends Command
 
                 continue;
             }
-            $title = SiteClassifier::title($html);
 
             // Grenze: Ende des letzten guten Jahres, spätestens der Tag vor dem ersten schlechten Stand
             $cap = null;
@@ -292,9 +309,116 @@ class WaybackFindSites extends Command
         }
     }
 
+    /**
+     * Urteil über einen Stand der Startseite; null = gedrosselt. Wird gemerkt: bei gedrosseltem
+     * archive.org reicht ein Lauf oft nur für ein, zwei Abrufe, der nächste macht dann dort weiter.
+     */
+    private function probe(string $domain, string $ts): ?array
+    {
+        $key = 'wayback:probe2:' . sha1($domain . $ts);
+        if ($known = Cache::get($key)) {
+            return $known;
+        }
+        $body = $this->root($domain, $ts);
+        if ($body === null) {
+            return null;
+        }
+        $seen = [
+            'verdict' => SiteClassifier::classify($body), 'relevant' => SiteClassifier::relevant($body, $domain),
+            'wolfenstein' => SiteClassifier::wolfenstein($body, $domain), 'title' => SiteClassifier::title($body),
+        ];
+        Cache::put($key, $seen, 30 * 86400);
+
+        return $seen;
+    }
+
+    private function brake(int $status): void
+    {
+        if (in_array($status, [429, 502, 503, 504], true)) {
+            Throttle::hit();
+        }
+    }
+
+    private function want(string $url): void
+    {
+        $key = self::key($url);
+        if (! $key) {
+            $this->error("{$url}: keine brauchbare Adresse");
+
+            return;
+        }
+        if ($site = WaybackSite::where('domain', $key)->first()) {
+            $this->line("{$key}: schon im Archiv ({$site->status})");
+
+            return;
+        }
+        $c = WaybackCandidate::firstOrNew(['domain' => $key]);
+        $c->fill(['wanted' => true, 'note' => null, 'sample_url' => $c->sample_url ?: mb_substr($url, 0, 500), 'file_ids' => $c->file_ids ?? []]);
+        if ($c->status !== 'checked') {
+            $c->status = 'new';
+        }
+        $c->save();
+        $this->info("{$key}: vorgemerkt");
+    }
+
+    /** Archivierte Seiten nach Verweisen auf andere Websites durchsuchen (Linklisten, Partner, Banner, Frames) */
+    private function links(int $limit, float $until): void
+    {
+        $disk = Storage::disk('s3');
+        $pages = WaybackPage::with('site:id,domain')->where('status', 'done')->whereNull('links_at')
+            ->where('mime', 'like', '%html%')->whereNotNull('s3_key')->orderBy('id')->limit($limit)->get();
+        $found = []; // Website => [Beispiel, IDs der verweisenden Websites, starke Spur]
+        $done = [];
+        foreach ($pages as $page) {
+            if (microtime(true) > $until) {
+                break;
+            }
+            $done[] = $page->id;
+            $html = mb_strcut((string) $disk->get($page->s3_key), 0, 2_000_000);
+            foreach (LinkFinder::external($html, $page->original, (string) $page->site?->domain) as $key => $url) {
+                $f = $found[$key] ?? [$url, [], false];
+                $f[1][$page->site_id] = true;
+                $f[2] = $f[2] || LinkFinder::strong($key, $page->path, $page->title);
+                $found[$key] = $f;
+            }
+        }
+        $sites = WaybackSite::pluck('include_subdomains', 'domain')->all();
+        $new = 0;
+        foreach ($found as $key => [$sample, $ids, $strong]) {
+            $host = explode('/', $key)[0];
+            foreach ($sites as $d => $sub) {
+                if ($host === $d || ($sub && str_ends_with($host, '.' . $d))) {
+                    continue 2; // haben wir
+                }
+            }
+            $c = WaybackCandidate::firstOrNew(['domain' => $key]);
+            $before = $c->link_sites ?? [];
+            $all = array_slice(array_values(array_unique([...$before, ...array_keys($ids)])), 0, 200);
+            $c->sample_url ??= $sample;
+            $c->file_ids ??= [];
+            $c->link_sites = $all;
+            $c->mentions = ($c->mentions ?? 0) + count($all) - count($before);
+            // Ein einzelner Link irgendwo im Forum ist keine Spur; zwei Websites oder eine Linkliste schon
+            if (($c->status ?? 'seen') === 'seen') {
+                $c->status = $strong || count($all) > 1 ? 'new' : 'seen';
+                $new += $c->status === 'new' ? 1 : 0;
+            }
+            $c->save();
+        }
+        // Erst merken, wenn die Funde gespeichert sind
+        foreach (array_chunk($done, 500) as $ids) {
+            DB::table('wayback_pages')->whereIn('id', $ids)->update(['links_at' => now()]);
+        }
+        $this->info(count($done) . ' Seiten durchsucht, ' . count($found) . " fremde Websites, {$new} neue Spuren");
+    }
+
     /** Ein Stand der Startseite je Jahr (aufsteigend); [] = nichts/gesperrt, null = archive.org nicht erreichbar */
     private function yearlyRoots(string $domain): ?array
     {
+        $key = 'wayback:years:' . $domain;
+        if (($known = Cache::get($key)) !== null) {
+            return $known;
+        }
         WaybackArchive::pace();
         try {
             $res = Http::withUserAgent(WaybackArchive::UA)->timeout(60)->get('https://web.archive.org/cdx/search/cdx', [
@@ -308,10 +432,15 @@ class WaybackFindSites extends Command
         }
         $rows = json_decode(trim($res->body()) ?: '[]', true);
         if (! $res->successful() || ! is_array($rows)) {
+            $this->brake($res->status());
+
             return null;
         }
+        Throttle::ok();
+        $years = array_values(array_filter(array_map(fn ($r) => $r[0] ?? null, array_slice($rows, 1))));
+        Cache::put($key, $years, 30 * 86400);
 
-        return array_values(array_filter(array_map(fn ($r) => $r[0] ?? null, array_slice($rows, 1))));
+        return $years;
     }
 
     /** Startseite in einem Stand; '' = fehlt, null = gedrosselt/offline */
@@ -325,8 +454,11 @@ class WaybackFindSites extends Command
             return null;
         }
         if ($res->status() === 429 || $res->serverError()) {
+            $this->brake($res->status());
+
             return null;
         }
+        Throttle::ok();
 
         if (! $res->successful()) {
             return '';
