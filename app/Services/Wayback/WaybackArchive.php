@@ -127,8 +127,6 @@ class WaybackArchive
     /** Hängende Downloads werden immer wieder versucht (zuletzt); erst danach als Fehler markiert */
     public const MAX_ATTEMPTS = 10;
 
-    /** archive.org sperrt die IP ab ca. 15 Anfragen/Minute → höchstens eine Anfrage alle 4,5 s */
-    public const MIN_GAP = 4.5;
 
     /** Wartet, bis die nächste Anfrage an archive.org erlaubt ist (gilt für alle Crawler-Prozesse). */
     public static function pace(int $requests = 1): void
@@ -137,7 +135,7 @@ class WaybackArchive
         $slot = \Illuminate\Support\Facades\Cache::lock('wayback:pace-lock', 5)->block(10, function () use ($requests) {
             $next = (float) \Illuminate\Support\Facades\Cache::get('wayback:next-request', 0);
             $slot = max(microtime(true), $next);
-            \Illuminate\Support\Facades\Cache::put('wayback:next-request', $slot + self::MIN_GAP * $requests, 600);
+            \Illuminate\Support\Facades\Cache::put('wayback:next-request', $slot + Throttle::gap() * $requests, 600);
 
             return $slot;
         });
@@ -208,6 +206,7 @@ class WaybackArchive
 
                     continue;
                 }
+                Throttle::ok();
                 if (in_array($res->status(), [404, 410], true)) {
                     // Dieser Stand fehlt bei archive.org → anderen Speicherstand derselben Adresse versuchen
                     $alt = $this->otherCapture($page);
@@ -424,6 +423,9 @@ class WaybackArchive
                 'url' => preg_replace('#^https?://#i', '', $page->original), 'output' => 'json',
                 'fl' => 'timestamp,digest,statuscode', 'collapse' => 'digest', 'limit' => 200,
             ]);
+            if ($res->successful()) {
+                Throttle::ok();
+            }
             // Ausfall-/Wartungsseite (HTML, 5xx) ist kein "keine Stände" → später nochmal
             if (! $res->successful()) {
                 return false;
