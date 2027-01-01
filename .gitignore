@@ -49,3 +49,8 @@ public/tmp/
 /public/build-admin
 /public/tce-assets
 /public/etf-assets
+
+# Zugangsdaten: nie ins Repo, auch keine Sicherungskopien von Editoren
+.env
+.env.*
+!.env.example
