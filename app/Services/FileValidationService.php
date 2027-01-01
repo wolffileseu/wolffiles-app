@@ -39,40 +39,6 @@ class FileValidationService
     }
 
     /**
-     * #25 - Scan file with ClamAV.
-     * Returns ['clean' => bool, 'result' => string]
-     */
-    public static function virusScan(string $localPath): array
-    {
-        // Check if clamdscan is available
-        $clamPath = trim(shell_exec('which clamdscan 2>/dev/null') ?? '');
-
-        if (empty($clamPath)) {
-            return [
-                'clean' => true,
-                'result' => 'ClamAV not installed - skipped',
-            ];
-        }
-
-        $escapedPath = escapeshellarg($localPath);
-        $output = shell_exec("clamdscan --no-summary {$escapedPath} 2>&1");
-        $exitCode = -1;
-        exec("clamdscan --no-summary {$escapedPath} 2>&1", $outputLines, $exitCode);
-
-        $result = implode("\n", $outputLines);
-
-        if ($exitCode === 0) {
-            return ['clean' => true, 'result' => 'OK'];
-        } elseif ($exitCode === 1) {
-            Log::warning("Virus detected in file: {$localPath}", ['output' => $result]);
-            return ['clean' => false, 'result' => $result];
-        } else {
-            Log::error("ClamAV scan error for: {$localPath}", ['output' => $result]);
-            return ['clean' => true, 'result' => 'Scan error - ' . $result];
-        }
-    }
-
-    /**
      * #26 - Validate PK3 file structure.
      * Returns ['valid' => bool, 'errors' => array, 'info' => array]
      */

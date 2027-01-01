@@ -148,3 +148,5 @@ Schedule::command('wayback:find-sites --check=30 --budget=50')->everyTenMinutes(
 Schedule::command('wayback:find-sites --auto=5 --budget=50')->everyTwoMinutes()->runInBackground()->withoutOverlapping(15);
 Schedule::command('wayback:scan --budget=50')->everyFiveMinutes()->runInBackground()->withoutOverlapping(15);
 Schedule::command('clamav:update')->dailyAt('04:40')->runInBackground()->withoutOverlapping(60);
+// Was noch nicht geprüft ist, nachholen (neue Uploads prüft sofort ScanFileForViruses)
+Schedule::command('wolffiles:virus-scan --budget=50')->hourlyAt(20)->runInBackground()->withoutOverlapping(180);
