@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use Exception;
 use App\Models\File;
+use App\Support\ClamAv;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -22,48 +23,47 @@ class ScanFileForViruses implements ShouldQueue
 
     public function handle(): void
     {
-        if (!config('services.clamav.enabled', false)) {
-            $this->file->update([
-                'virus_scanned' => true,
-                'virus_clean' => true,
-                'virus_scan_result' => 'ClamAV not enabled - skipped',
-            ]);
+        // Ohne Prüfung gilt eine Datei nie als sauber; wolffiles:virus-scan holt sie nachts nach.
+        if (!config('services.clamav.enabled')) {
+            $this->file->update(['virus_scanned' => false, 'virus_clean' => null, 'virus_scan_result' => null]);
             return;
         }
 
-        $tempPath = tempnam(sys_get_temp_dir(), 'wf_scan_');
-        $stream = Storage::disk('s3')->readStream($this->file->file_path);
-        file_put_contents($tempPath, $stream);
+        $dir = storage_path('app/temp/scan-job-' . $this->file->id . '-' . getmypid());
+        @mkdir($dir, 0700, true);
+        $path = $dir . '/' . $this->file->id;
 
         try {
-            $socket = config('services.clamav.socket', '/var/run/clamav/clamd.sock');
+            $stream = Storage::disk('s3')->readStream($this->file->file_path);
+            if (!$stream || !file_put_contents($path, $stream)) {
+                throw new Exception('Datei nicht lesbar');
+            }
 
-            // Use clamscan command line tool
-            exec("clamscan" . \App\Support\ClamAv::dbArg() . " --no-summary " . escapeshellarg($tempPath) . " 2>&1", $output, $returnCode);
+            $scan = ClamAv::scanDir($dir);
+            $threat = $scan['threats'][(string) $this->file->id] ?? null;
 
-            $scanResult = implode("\n", $output);
-
-            $this->file->update([
-                'virus_scanned' => true,
-                'virus_clean' => $returnCode === 0,
-                'virus_scan_result' => $scanResult,
-            ]);
-
-            // If virus found, change status
-            if ($returnCode !== 0) {
+            if ($threat !== null) {
                 $this->file->update([
+                    'virus_scanned' => true,
+                    'virus_clean' => false,
+                    'virus_scan_result' => "INFECTED: {$threat}",
                     'status' => 'rejected',
-                    'rejection_reason' => 'Virus detected: ' . $scanResult,
+                    'rejection_reason' => 'Virus detected: ' . $threat,
                 ]);
+            } elseif ($scan['code'] === 0) {
+                $this->file->update(['virus_scanned' => true, 'virus_clean' => true, 'virus_scan_result' => 'Clean']);
+            } else {
+                throw new Exception($scan['output']);
             }
         } catch (Exception $e) {
             $this->file->update([
                 'virus_scanned' => true,
                 'virus_clean' => null,
-                'virus_scan_result' => 'Scan error: ' . $e->getMessage(),
+                'virus_scan_result' => 'Scan error: ' . mb_substr($e->getMessage(), 0, 200),
             ]);
         } finally {
-            @unlink($tempPath);
+            @unlink($path);
+            @rmdir($dir);
         }
     }
 }
