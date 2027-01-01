@@ -74,6 +74,11 @@ return [
     ],
 
 
+    // Wayback-API: SHA-256-Hash des Tokens, leer = aus
+    'wayback_api' => [
+        'token_hash' => env('WAYBACK_API_TOKEN_HASH', ''),
+    ],
+
     'mistral' => [
         'key' => env('MISTRAL_API_KEY'),
     ],
