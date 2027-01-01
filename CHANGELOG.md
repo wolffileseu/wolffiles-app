@@ -7,6 +7,13 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.70 – 2027-01-01
+
+### Behoben
+- API-Dateisuche: beste Treffer zuerst. Vorher kamen die Dateien unsortiert, „goldrush“ ergab zuerst ein Lua-Skript. Das betraf `/search`, `/mapinfo` und die Link-Vorschau des Discord-Bots.
+- API-Dateisuche findet Dateien auch über den Namen in der Adresse (Slug).
+- `/api/v1/files/{…}` nimmt jetzt auch die Nummer, die die API selbst ausgibt.
+
 ## 2.1.69 – 2027-01-01
 
 ### Sicherheit
