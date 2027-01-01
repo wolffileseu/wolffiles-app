@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.66 – 2027-01-01
+
+### Neu
+- `files:approve-batch --from= --to= --user=`: viele wartende Dateien still freigeben, ohne Discord- und Social-Media-Beitrag je Datei, mit einer Telegram-Zusammenfassung. Nicht geprüfte oder auffällige Dateien bleiben liegen.
+
 ## 2.1.65 – 2027-01-01
 
 ### Neu
