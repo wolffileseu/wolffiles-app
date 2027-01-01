@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\WaybackPage;
 use App\Models\WaybackSite;
+use App\Services\Wayback\Throttle;
 use App\Services\Wayback\WaybackArchive;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -103,7 +104,7 @@ class WaybackCrawl extends Command
         }
 
         $until = microtime(true) + (int) $this->option('budget');
-        if (Cache::get('wayback:throttled-until', 0) > time()) {
+        if (Throttle::paused()) {
             $this->line('archive.org drosselt gerade – später weiter.');
 
             return self::SUCCESS;
@@ -149,7 +150,7 @@ class WaybackCrawl extends Command
                         || ($e instanceof \Illuminate\Http\Client\RequestException && in_array($e->response->status(), [429, 502, 503, 504], true));
                     if ($offline) {
                         $site->forceFill(['last_error' => 'archive.org gerade nicht erreichbar – neuer Versuch folgt automatisch'])->save();
-                        Cache::put('wayback:throttled-until', time() + 900, 960);
+                        Throttle::hit();
                         $this->warn("{$site->domain}: archive.org offline – später erneut");
 
                         return self::SUCCESS;
@@ -163,7 +164,7 @@ class WaybackCrawl extends Command
 
             // Startseite, Styles und Hauptseiten zuerst, dann Skripte und Bilder, dann der Rest
             while (microtime(true) < $until) {
-                if (Cache::get('wayback:throttled-until', 0) > time()) {
+                if (Throttle::paused()) {
                     return self::SUCCESS; // ein anderer Crawler wurde gebremst → alle pausieren
                 }
                 $pages = WaybackPage::with('site')->where('site_id', $site->id)->where('status', 'pending')
@@ -186,17 +187,13 @@ class WaybackCrawl extends Command
                     break;
                 }
                 if (! $archive->fetchMany($pages)) {
-                    // Gesperrt: Pause wird bei jeder weiteren Sperre länger (5, 10, 20, max. 30 Min.)
-                    $streak = (int) Cache::get('wayback:throttle-streak', 0) + 1;
-                    Cache::put('wayback:throttle-streak', $streak, 7200);
-                    $pause = min(1800, 300 * 2 ** ($streak - 1));
-                    Cache::put('wayback:throttled-until', time() + $pause, $pause + 60);
+                    // Gesperrt: Pause und Abstand wachsen mit jeder weiteren Sperre
+                    $pause = Throttle::hit();
                     $this->warn('archive.org sperrt – Pause ' . round($pause / 60) . ' Minuten');
                     $archive->refreshStats($site);
 
                     return self::SUCCESS;
                 }
-                Cache::forget('wayback:throttle-streak');
                 usleep((int) $this->option('delay') * 1000);
             }
             $archive->refreshStats($site);

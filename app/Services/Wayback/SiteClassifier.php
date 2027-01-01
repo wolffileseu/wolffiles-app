@@ -38,6 +38,18 @@ class SiteClassifier
         return (bool) preg_match(self::RELEVANT, mb_substr($text, 0, 30000));
     }
 
+    /** Eindeutig unser Thema – für Websites, die nur über einen Link gefunden wurden */
+    public const WOLFENSTEIN = '~wolfenstein|enemy[\s-]*territory|\brtcw\b|\bet[:\s-]*(legacy|pro|pub|clan|maps?|server|scene|ladder|league|liga|mods?)\b|\bw:et\b|q3map|radiant|jaymod|nitmod|n!tmod|true\s*combat|punkbuster|quake\s*(3|iii)~i';
+
+    public static function wolfenstein(string $html, string $domain = ''): bool
+    {
+        $html = self::utf8($html);
+        // Auch Adressen und Alternativtexte zählen: viele Startseiten bestehen nur aus Bildern
+        $text = html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8') . ' ' . $domain;
+
+        return (bool) preg_match(self::WOLFENSTEIN, mb_substr($text, 0, 200000));
+    }
+
     /** Fehlerseite von archive.org selbst – kein Stand der Website */
     public static function isArchiveError(string $html): bool
     {

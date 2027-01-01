@@ -7,6 +7,16 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.68 – 2027-01-01
+
+### Neu
+- Wayback: `wayback:find-sites --links` durchsucht archivierte Seiten nach Linklisten, Partnern, Bannern und Frames und schlägt so weitere alte Websites vor. Nur über Links gefundene Websites kommen automatisch ins Archiv, wenn ihre Startseite eindeutig zu Wolfenstein/Mapping gehört.
+- Wayback: `wayback:find-sites --want=adresse,adresse` merkt gewünschte Websites vor; sie kommen zuerst dran.
+- Wayback: `wayback:import-raw` übernimmt anderswo geladene Originalseiten von archive.org ins Archiv, ohne sie nochmal abzurufen.
+
+### Behoben
+- Wayback: archive.org hat den Server dauerhaft gesperrt, weil das Programm nach jeder Sperre schon nach 5 Minuten weitermachte (zuletzt nur noch rund 400 Seiten am Tag). Pause und Abstand wachsen jetzt mit jeder Sperre und werden erst nach vielen gelungenen Abrufen wieder kürzer. Alle Programme teilen sich diese Bremse.
+
 ## 2.1.67 – 2027-01-01
 
 ### Neu
