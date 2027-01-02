@@ -104,10 +104,10 @@ var bspViewer = {
             fail('memory');
         });
 
-        // Bei feinen Bildschirmen sieht man Kantenglättung kaum, sie kostet aber viel Speicher
-        var options = { antialias: (window.devicePixelRatio || 1) < 1.5 };
+        var options = { antialias: false }; // Kanten glättet q3bsp selbst, bevor es die Helligkeit umrechnet
         var gl = v.gl = canvas.getContext('webgl2', options) || canvas.getContext('webgl', options);
-        if (!gl) return fail('webgl');
+        // Große Maps brauchen 32-Bit-Nummern (in WebGL 2 eingebaut); ohne sie bliebe das Bild leer
+        if (!gl || !(window.WebGL2RenderingContext && gl instanceof WebGL2RenderingContext || gl.getExtension('OES_element_index_uint'))) return fail('webgl');
         gl.clearColor(0.1, 0.12, 0.19, 1.0);
         gl.clearDepth(1.0);
         gl.enable(gl.DEPTH_TEST);
@@ -142,7 +142,7 @@ var bspViewer = {
                 if (v.map !== map) return; // inzwischen geschlossen
                 map.loadShaders(config.fallbackShaders.concat('scripts/all_shaders.shader', own.map(function (url) { return location.origin + url; })));
                 showProgress(5, text.download);
-                map.load(config.bsp, 5);
+                map.load(config.bsp);
             });
     }
 
@@ -187,6 +187,8 @@ var bspViewer = {
         $('bsp-loading').hidden = true;
         v.active = true;
         setClass('is-playing', true);
+        // So weit sehen, wie die Map reicht; Handys bleiben bei 4096
+        if (!keepPosition && !v.touch) v.farClip = clamp(Math.pow(2, Math.ceil(Math.log2(v.map.farClip))), 4096, 65536);
         showValues();
         resize();
         v.lastTime = fps.since = performance.now();
@@ -246,7 +248,7 @@ var bspViewer = {
     function setProjection() {
         var aspect = v.canvas.width / v.canvas.height;
         var fov = Math.max(2 * Math.atan(0.75), Math.min(100 * Math.PI / 180, 2 * Math.atan(Math.tan(25 * Math.PI / 180) / aspect)));
-        mat4.perspective(v.projMat, fov, aspect, 1.0, v.farClip);
+        mat4.perspective(v.projMat, fov, aspect, 3, v.farClip);
     }
 
     function loop(now) {
@@ -257,7 +259,6 @@ var bspViewer = {
         measure(now);
         move(dt);
         if (!v.noclip && fps.frames % 6 === 0) showValues(); // Tempo mitzeigen
-        v.map.updateVisibility(v.cameraPosition);
         draw();
     }
 

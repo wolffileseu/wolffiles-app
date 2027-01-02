@@ -62,6 +62,7 @@
   // soll niemanden aussperren. Darauf stehen und daran klettern geht trotzdem.
   function moverKind(entity) {
     var name = entity.classname, flags = parseInt(entity.spawnflags, 10) || 0;
+    if (entity.hidden) return 0;             // beim Start noch nicht gebaut, also auch nicht zu sehen
     if (name === 'script_mover') return (flags & 3) === 2 ? 2 : 0;
     if (/^func_(door|secret|constructible)/.test(name)) return 2;
     if (name === 'func_explosive') return flags & 1 ? 0 : 2;

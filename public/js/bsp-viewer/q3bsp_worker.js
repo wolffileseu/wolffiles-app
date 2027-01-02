@@ -1,8 +1,8 @@
 /*
- * q3bsp_worker.js - Parses Quake 3 Maps (.bsp) for use in WebGL
- * This file is the threaded backend that does the main parsing and processing
+ * q3bsp_worker.js - Liest Maps (.bsp) im Hintergrund und baut daraus die Daten für WebGL
+ * Für Wolffiles.eu neu geschrieben, der Aufbau stammt von Brandon Jones.
  */
- 
+
 /*
  * Copyright (c) 2009 Brandon Jones
  *
@@ -26,1058 +26,632 @@
  *    distribution.
  */
 
-importScripts('/js/bsp-viewer/binary-file.js');
-importScripts('/js/bsp-viewer/gl-matrix-min.js');
+// Ein Punkt belegt 40 Byte: Ort 3f, Textur 2f, Lichtkarte 2f, Farbe 4 x ub, Normale 4 x s
+var STRIDE = 40;
+var SURF_NODRAW = 0x80;
+var ATLAS = 128;            // Kantenlänge der Lichtkarten in der Map
+var CURVE_ERROR = 1;        // so weit (Einheiten) darf eine Kurve von der echten Form abweichen; im Spiel r_subdivisions 4
+
+var data, lumps, shaders, leaves, leafFaces, nodes, planes, vis, faceSurface, surfaceCount, lastCluster = -2;
 
 onmessage = function(msg) {
-    switch(msg.data.type) {
-        case 'load':
-            q3bsp.load(msg.data.url, msg.data.tesselationLevel);
-            break;
-        case 'loadShaders':
-            q3shader.loadList(msg.data.sources);
-            break;
-        case 'trace':
-            q3bsp.trace(msg.data.traceId, msg.data.start, msg.data.end, msg.data.radius, msg.data.slide);
-            break;
-        case 'visibility':
-            q3bsp.buildVisibleList(q3bsp.getLeaf(msg.data.pos));
-            break;
-        default:
-            throw 'Unexpected message type: ' + msg.data;
-    }
+    if (msg.data.type === 'load') { load(msg.data.url, msg.data.models); }
+    else if (msg.data.type === 'visibility' && leaves) { sendVisibility(msg.data.pos); }
 };
 
-// BSP Elements
-var planes, nodes, leaves, faces;
-var brushes, brushSides;
-var leafFaces, leafBrushes;
-var visBuffer, visSize;
-var shaders; // This needs to be kept here for collision detection (indicates non-solid surfaces)
+function status(step, part, bytes) {
+    postMessage({ type: 'status', step: step, part: part, bytes: bytes });
+}
 
-q3bsp = {};
-
-q3bsp.load = function(url, tesselationLevel, errorCallback) {
+function load(url, modelBase) {
     var request = new XMLHttpRequest();
-    
-    request.addEventListener("load", function () {
-        if (request.status !== 200 || !request.response) { postMessage({type: "error", reason: "load"}); return; }
+    request.onload = function() {
+        if (request.status !== 200 || !request.response) { postMessage({ type: 'error', reason: 'load' }); return; }
         try {
-            q3bsp.parse(new BinaryFile(request.response), tesselationLevel);
-        } catch(e) {
-            console.error("Parse error:", e.message, e.stack);
-            postMessage({type: "error", reason: /alloc|memory/i.test(e.message) ? "memory" : "format"});
+            // Externe Lichtkarten liegen unter maps/<Name der Map>/
+            parse(request.response, decodeURIComponent(request.getResponseHeader('X-Map-Name') || ''), modelBase);
+        } catch (e) {
+            console.error('Map nicht lesbar:', e.message);
+            postMessage({ type: 'error', reason: /alloc|memory/i.test(e.message) ? 'memory' : 'format' });
         }
-    }, false);
-    request.addEventListener("error", function () { postMessage({type: "error", reason: "load"}); });
-    request.addEventListener("progress", function (e) {
-        postMessage({type: "status", step: "download", message: "Downloading map...", bytes: e.loaded, part: e.lengthComputable ? e.loaded / e.total : 0.5});
-    });
-    
-    request.open("GET", url, true);
-    request.responseType = "arraybuffer";
+    };
+    request.onerror = function() { postMessage({ type: 'error', reason: 'load' }); };
+    request.onprogress = function(e) { status('download', e.lengthComputable ? e.loaded / e.total : 0.5, e.loaded); };
+    request.open('GET', url, true);
+    request.responseType = 'arraybuffer';
     request.send(null);
-};
+}
 
-// Parses the BSP file
-q3bsp.parse = function(src, tesselationLevel) {
-    postMessage({
-        type: 'status',
-        step: 'build',
-        message: 'Map downloaded, parsing level geometry...'
-    });
-    
-    var header = q3bsp.readHeader(src);
-    
-    // Check for appropriate format
-    if(header.tag != 'IBSP' || ( header.version != 46 && header.version != 47 )) {
-        postMessage({
-            type: 'error',
-            reason: 'format'
-        });
-
+function parse(buffer, mapName, modelBase) {
+    status('build');
+    data = new DataView(buffer);
+    var version = data.getInt32(4, true);
+    if (data.getUint32(0, true) !== 0x50534249 || (version !== 46 && version !== 47)) {
+        postMessage({ type: 'error', reason: 'format' });
         return;
     }
-    q3bsp.bspVersion = header.version;
-    
-    // Read map entities
-    q3bsp.readEntities(header.lumps[0], src);
-    
-    // Load visual map components
-    shaders = q3bsp.readShaders(header.lumps[1], src);
-    console.log("About to read lightmaps, lump 14:", header.lumps[14]);
-    var lightmaps = q3bsp.readLightmaps(header.lumps[14], src);
-    console.log("Lightmaps read OK, count:", lightmaps ? lightmaps.length : "null");
-    var verts = q3bsp.readVerts(header.lumps[10], src);
-    var meshVerts = q3bsp.readMeshVerts(header.lumps[11], src);
-    faces = q3bsp.readFaces(header.lumps[13], src);
-    var walk = q3bsp.readWalkData(header.lumps[7], src, faces, verts, shaders);
-    
-    q3bsp.compileMap(verts, faces, meshVerts, lightmaps, shaders, tesselationLevel);
-    
-    postMessage({
-        type: 'status',
-        step: 'finish',
-        message: 'Geometry compiled, parsing collision tree...'
+    lumps = [];
+    for (var i = 0; i < 17; ++i) {
+        lumps.push({ offset: data.getInt32(8 + i * 8, true), length: data.getInt32(12 + i * 8, true) });
+    }
+
+    var all = readEntities(), entities = all.list, moved = readMoved(entities);
+    postMessage({ type: 'entities', entities: all.byClass });
+    shaders = readList(1, 72, function(o) {
+        return { shaderName: text(o, 64), flags: int(o + 64), contents: int(o + 68) };
     });
-    
-    // Load bsp components
-    planes = q3bsp.readPlanes(header.lumps[2], src);
-    nodes = q3bsp.readNodes(header.lumps[3], src);
-    leaves = q3bsp.readLeaves(header.lumps[4], src);
-    leafFaces = q3bsp.readLeafFaces(header.lumps[5], src);
-    leafBrushes = q3bsp.readLeafBrushes(header.lumps[6], src);
-    brushes = q3bsp.readBrushes(header.lumps[8], src);
-    brushSides = q3bsp.readBrushSides(header.lumps[9], src);
-    var visData = q3bsp.readVisData(header.lumps[16], src);
-    visBuffer = visData ? visData.buffer : null;
-    visSize = visData ? visData.size : 0;
-    
+    var atlas = readLightmaps();
+    compile(moved, atlas);
+    var models = readModels(entities);
+    postMessage({ type: 'fogs', mapName: mapName, fogs: readFogs() });
+    status('finish');
+
+    planes = readList(2, 16, function(o) { return { normal: [float(o), float(o + 4), float(o + 8)], distance: float(o + 12) }; });
+    nodes = readList(3, 36, function(o) { return { plane: int(o), children: [int(o + 4), int(o + 8)], min: ints(o + 12), max: ints(o + 24) }; });
+    leaves = readList(4, 48, function(o) {
+        return {
+            cluster: int(o), area: int(o + 4), min: ints(o + 8), max: ints(o + 20),
+            leafFace: int(o + 32), leafFaceCount: int(o + 36), leafBrush: int(o + 40), leafBrushCount: int(o + 44)
+        };
+    });
+    leafFaces = readList(5, 4, int);
+    if (lumps[16].length > 8) {
+        vis = { size: int(lumps[16].offset + 4), bits: new Uint8Array(buffer, lumps[16].offset + 8, lumps[16].length - 8).slice() };
+    }
     postMessage({
         type: 'bsp',
         bsp: {
-            planes: planes,
-            nodes: nodes,
-            leaves: leaves,
-            leafFaces: leafFaces,
-            leafBrushes: leafBrushes,
-            brushes: brushes,
-            brushSides: brushSides,
+            planes: planes, nodes: nodes, leaves: leaves, leafFaces: leafFaces,
+            leafBrushes: readList(6, 4, int),
+            brushes: readList(8, 12, function(o) { return { brushSide: int(o), brushSideCount: int(o + 4), shader: int(o + 8) }; }),
+            brushSides: readList(9, 8, function(o) { return { plane: int(o), shader: int(o + 4) }; }),
             surfaces: shaders,
-            visBuffer: visBuffer,
-            visSize: visSize,
-            models: walk.models,
-            patches: walk.patches
+            models: readList(7, 40, function(o) { return { min: floats(o), max: floats(o + 12), face: int(o + 24), faceCount: int(o + 28), brush: int(o + 32), brushCount: int(o + 36) }; }),
+            patches: readPatches()
         }
     });
+    data = null;
+    if (modelBase && models.length) { loadModels(modelBase, models); }
+}
 
+function int(o) { return data.getInt32(o, true); }
+function ints(o) { return [int(o), int(o + 4), int(o + 8)]; }
+function float(o) { return data.getFloat32(o, true); }
+function floats(o) { return [float(o), float(o + 4), float(o + 8)]; }
+function text(o, max) {
+    var s = '';
+    for (var c; s.length < max && (c = data.getUint8(o + s.length)); ) { s += String.fromCharCode(c); }
+    return s;
+}
+function readList(lump, size, read) {
+    var out = [], count = Math.floor(lumps[lump].length / size);
+    for (var i = 0; i < count; ++i) { out.push(read(lumps[lump].offset + i * size)); }
+    return out;
+}
 
-};
-
-// Nur fürs Laufen (bsp-walk.js): Teile mit eigener Entity und die Punkte gebogener Flächen.
-// Muss vor compileMap laufen, das die Flächen umbaut.
-q3bsp.readWalkData = function(lump, src, faces, verts, shaders) {
-    var models = [], patches = [];
-
-    src.seek(lump.offset);
-    for(var i = 0; i < Math.floor(lump.length / 40); ++i) {
-        models.push({
-            min: [ src.readFloat(), src.readFloat(), src.readFloat() ],
-            max: [ src.readFloat(), src.readFloat(), src.readFloat() ],
-            face: src.readLong(), faceCount: src.readLong(),
-            brush: src.readLong(), brushCount: src.readLong()
-        });
-    }
-
-    for(var i = 0; i < faces.length; ++i) {
-        var face = faces[i], width = face.size[0], height = face.size[1];
-        if(face.type != 2 || !(shaders[face.shader].contents & 0x10001) || width < 3 || height < 3) { continue; }
-        var points = [], lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-        for(var j = 0; j < width * height; ++j) {
-            var pos = verts[face.vertex + j].pos;
-            points.push(pos.slice());
-            for(var k = 0; k < 3; ++k) {
-                lo[k] = Math.min(lo[k], pos[k]);
-                hi[k] = Math.max(hi[k], pos[k]);
+// Nur fürs Laufen (bsp-walk.js): die Punkte fester gebogener Flächen
+function readPatches() {
+    var patches = [], face = 0;
+    readList(13, 104, function(o) {
+        var patch = { face: face++, width: int(o + 96), height: int(o + 100), points: [], lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity] };
+        var shader = shaders[int(o)];
+        if (int(o + 8) !== 2 || !shader || !(shader.contents & 0x10001) || patch.width < 3 || patch.height < 3) { return; }
+        for (var j = 0; j < patch.width * patch.height; ++j) {
+            var pos = floats(lumps[10].offset + (int(o + 12) + j) * 44);
+            patch.points.push(pos);
+            for (var k = 0; k < 3; ++k) {
+                patch.lo[k] = Math.min(patch.lo[k], pos[k]);
+                patch.hi[k] = Math.max(patch.hi[k], pos[k]);
             }
         }
-        patches.push({
-            face: i, width: width, height: height, points: points, lo: lo, hi: hi,
-            contents: shaders[face.shader].contents, flags: shaders[face.shader].flags
+        patch.contents = shader.contents;
+        patch.flags = shader.flags;
+        patches.push(patch);
+    });
+    return patches;
+}
+
+function readEntities() {
+    var list = [], byClass = { targets: {} };
+    text(lumps[0].offset, lumps[0].length).replace(/\{([^}]*)\}/g, function(all, body) {
+        var entity = { classname: 'unknown' };
+        body.replace(/"([^"]*)"\s+"([^"]*)"/g, function(pair, key, value) {
+            entity[key.toLowerCase()] = key === 'origin' ? value.trim().split(/\s+/).map(Number) : key === 'angle' ? parseFloat(value) : value;
         });
-    }
+        list.push(entity);
+        if (entity.targetname) { byClass.targets[entity.targetname] = entity; }
+        (byClass[entity.classname] = byClass[entity.classname] || []).push(entity);
+    });
+    return { list: list, byClass: byClass };
+}
 
-    return { models: models, patches: patches };
-};
+// Bewegliche Teile (Türen, Bauteile): Ort, und was beim Start der Map noch nicht zu sehen ist.
+// Ergebnis: je Fläche der Map { origin, hidden } oder nichts, wenn sie zur festen Welt gehört.
+function readMoved(entities) {
+    var moved = [], parts = {};
+    entities.forEach(function(e) {
+        if (e.classname !== 'func_constructible') { return; }
+        ((e.constages || '') + ';' + (e.desstages || '')).split(';').forEach(function(name) { if (name) { parts[name] = true; } });
+    });
+    entities.forEach(function(e) {
+        var n = /^\*(\d+)$/.exec(e.model || ''), flags = parseInt(e.spawnflags, 10) || 0;
+        if (!n || (+n[1] + 1) * 40 > lumps[7].length) { return; }
+        var o = lumps[7].offset + n[1] * 40, first = int(o + 24), count = int(o + 28);
+        var hidden = (e.classname === 'func_constructible' && !(flags & 1))
+            || (/^(func_explosive|script_mover)$/.test(e.classname) && (flags & 1) === 1)
+            || (e.targetname && parts[e.targetname] === true);
+        e.hidden = !!hidden; // dann ist es auch beim Laufen nicht da (bsp-walk.js)
+        for (var i = 0; i < count; ++i) { moved[first + i] = { origin: e.origin || [0, 0, 0], hidden: hidden }; }
+    });
+    return moved;
+}
 
-// Read all lump headers
-q3bsp.readHeader = function(src) {
-    // Read the magic number and the version
-    var header = {
-        tag: src.readString(4),
-        version: src.readULong(),
-        lumps: []
-    };
-    
-    // Read the lump headers
-    for(var i = 0; i < 17; ++i) {
-        var lump = {
-            offset: src.readULong(),
-            length: src.readULong()
-        };
-        header.lumps.push(lump);
-    }
-    
-    return header;
-};
+function readFogs() {
+    var sides = lumps[9], brushes = lumps[8];
+    return readList(12, 72, function(o) {
+        var fog = { shaderName: text(o, 64), global: int(o + 64) < 0, plane: null }, side = int(o + 68);
+        if (!fog.global && side >= 0) {
+            var p = int(sides.offset + (int(brushes.offset + int(o + 64) * 12) + side) * 8);
+            p = lumps[2].offset + p * 16;
+            fog.plane = [float(p), float(p + 4), float(p + 8), float(p + 12)];
+        }
+        return fog;
+    });
+}
 
-// Read all entity structures
-q3bsp.readEntities = function(lump, src) {
-    src.seek(lump.offset);
-    var entities = src.readString(lump.length);
-    
-    var elements = {
-        targets: {}
-    };
-    
-    entities.replace(/\{([^}]*)\}/mg, function($0, entitySrc) {
-        var entity = {
-            classname: 'unknown'
-        };
-        entitySrc.replace(/"(.+)" "(.+)"$/mg, function($0, key, value) {
-            switch(key) {
-                case 'origin':
-                    value.replace(/(.+) (.+) (.+)/, function($0, x, y, z) {
-                        entity[key] = [
-                            parseFloat(x),
-                            parseFloat(y),
-                            parseFloat(z)
-                        ];
-                    });
-                    break;
-                case 'angle':
-                    entity[key] = parseFloat(value);
-                    break;
-                default:
-                    entity[key] = value;
-                    break;
+// Licht heller stellen wie das Spiel (r_mapOverBrightBits 2): mal vier, zu Helles behält seinen Farbton
+var light = [0, 0, 0];
+function brighten(r, g, b) {
+    var max = Math.max(r, g, b) * 4, f = max > 255 ? 1020 / max : 4;
+    light[0] = r * f; light[1] = g * f; light[2] = b * f;
+}
+
+// Alle Lichtkarten der Map in ein Bild legen. Ohne eigene Lichtkarten: null, dann liegen sie als Dateien bei.
+function readLightmaps() {
+    var size = ATLAS * ATLAS * 3, count = Math.floor(lumps[14].length / size), grid = 1;
+    if (!count) { return null; }
+    while (grid * grid < count) { grid *= 2; }
+    var width = grid * ATLAS, pixels = new Uint8Array(width * width * 4);
+    for (var i = 0; i < count; ++i) {
+        var src = lumps[14].offset + i * size, left = (i % grid) * ATLAS, top = Math.floor(i / grid) * ATLAS;
+        for (var y = 0; y < ATLAS; ++y) {
+            for (var x = 0, o = ((top + y) * width + left) * 4; x < ATLAS; ++x, src += 3, o += 4) {
+                brighten(data.getUint8(src), data.getUint8(src + 1), data.getUint8(src + 2));
+                pixels[o] = light[0]; pixels[o + 1] = light[1]; pixels[o + 2] = light[2]; pixels[o + 3] = 255;
             }
-        });
-        
-        if(entity['targetname']) {
-            elements.targets[entity['targetname']] = entity;
-        }
-        
-        if(!elements[entity.classname]) { elements[entity.classname] = []; }
-        elements[entity.classname].push(entity);
-    });
-    
-    // Send the compiled vertex/index data back to the render thread
-    postMessage({
-        type: 'entities',
-        entities: elements
-    });
-};
-
-// Read all shader structures
-q3bsp.readShaders = function(lump, src) {
-    var count = lump.length / 72;
-    var elements = [];
-    
-    src.seek(lump.offset);
-    for(var i = 0; i < count; ++i) {
-        var shader = {
-            shaderName: src.readString(64),
-            flags: src.readLong(),
-            contents: src.readLong(),
-            shader: null,
-            faces: [],
-            indexOffset: 0,
-            elementCount: 0,
-            visible: true
-        };
-        
-        elements.push(shader);
-    }
-    
-    return elements;
-};
-
-// Scale up an RGB color
-q3bsp.brightnessAdjust = function(color, factor) {
-    var scale = 1.0, temp = 0.0;
-    
-    color[0] *= factor;
-    color[1] *= factor;
-    color[2] *= factor;
-    
-    if(color[0] > 255 && (temp = 255/color[0]) < scale) { scale = temp; }
-    if(color[1] > 255 && (temp = 255/color[1]) < scale) { scale = temp; }
-    if(color[2] > 255 && (temp = 255/color[2]) < scale) { scale = temp; }
-    
-    color[0] *= scale;
-    color[1] *= scale;
-    color[2] *= scale;
-    
-    return color;
-};
-
-q3bsp.brightnessAdjustVertex = function(color, factor) {
-    var scale = 1.0, temp = 0.0;
-    
-    color[0] *= factor;
-    color[1] *= factor;
-    color[2] *= factor;
-    
-    if(color[0] > 1 && (temp = 1/color[0]) < scale) { scale = temp; }
-    if(color[1] > 1 && (temp = 1/color[1]) < scale) { scale = temp; }
-    if(color[2] > 1 && (temp = 1/color[2]) < scale) { scale = temp; }
-    
-    color[0] *= scale;
-    color[1] *= scale;
-    color[2] *= scale;
-    
-    return color;
-};
-
-// Read all lightmaps
-q3bsp.readLightmaps = function(lump, src) {
-    var lightmapSize = 128 * 128;
-    var count = lump.length / (lightmapSize*3);
-    
-    var gridSize = 2;
-    
-    while(gridSize * gridSize < count) {
-        gridSize *= 2;
-    }
-    
-    var textureSize = gridSize * 128;
-    
-    var xOffset = 0;
-    var yOffset = 0;
-    
-    var lightmaps = [];
-    var lightmapRects = [];
-    var rgb = [ 0, 0, 0 ];
-    
-    src.seek(lump.offset);
-    for(var i = 0; i < count; ++i) {
-        var elements = new Array(lightmapSize*4);
-        
-        for(var j = 0; j < lightmapSize*4; j+=4) {
-            rgb[0] = src.readUByte();
-            rgb[1] = src.readUByte();
-            rgb[2] = src.readUByte();
-            
-            q3bsp.brightnessAdjust(rgb, 4.0);
-            
-            elements[j] = rgb[0];
-            elements[j+1] = rgb[1];
-            elements[j+2] = rgb[2];
-            elements[j+3] = 255;
-        }
-        
-        if (i === 0) { console.log("LM debug: first 12 bytes:", elements[0], elements[1], elements[2], elements[3], elements[4], elements[5], elements[6], elements[7], elements[8], elements[9], elements[10], elements[11]); }
-        if (i === 0) { console.log("LM debug: first 12 bytes:", elements[0], elements[1], elements[2], elements[3], elements[4], elements[5], elements[6], elements[7], elements[8], elements[9], elements[10], elements[11]); }
-        lightmaps.push({
-            x: xOffset, y: yOffset,
-            width: 128, height: 128,
-            bytes: elements
-        });
-        
-        lightmapRects.push({
-            x: xOffset/textureSize,
-            y: yOffset/textureSize,
-            xScale: 128/textureSize,
-            yScale: 128/textureSize
-        });
-        
-        xOffset += 128;
-        if(xOffset >= textureSize) {
-            yOffset += 128;
-            xOffset = 0;
         }
     }
-    
-    // Send the lightmap data back to the render thread
-    postMessage({
-        type: 'lightmap',
-        size: textureSize,
-        lightmaps: lightmaps
-    });
-    
-    return lightmapRects;
-};
+    postMessage({ type: 'lightmap', size: width, pixels: pixels }, [pixels.buffer]);
+    return { grid: grid, count: count };
+}
 
-q3bsp.readVerts = function(lump, src) {
-    var count = lump.length/44;
-    var elements = [];
-    
-    src.seek(lump.offset);
-    for(var i = 0; i < count; ++i) {
-        elements.push({
-            pos: [ src.readFloat(), src.readFloat(), src.readFloat() ],
-            texCoord: [ src.readFloat(), src.readFloat() ],
-            lmCoord: [ src.readFloat(), src.readFloat() ],
-            lmNewCoord: [ 0, 0 ],
-            normal: [ src.readFloat(), src.readFloat(), src.readFloat() ],
-            color: q3bsp.brightnessAdjustVertex(q3bsp.colorToVec(src.readULong()), 4.0)
-        });
-    }
+// Flächen nach Shader, Lichtkarte, Nebel und Beweglichkeit zusammenfassen: Jede Gruppe wird mit einem Aufruf gezeichnet.
+function compile(moved, atlas) {
+    var groups = {}, surfaces = [], vertexCount = 0, indexCount = 0, faceLump = lumps[13].offset;
+    var faceCount = Math.floor(lumps[13].length / 104);
+    faceSurface = new Int32Array(faceCount).fill(-1);
 
-    return elements;
-};
-
-q3bsp.readMeshVerts = function(lump, src) {
-    var count = lump.length/4;
-    var meshVerts = [];
-    
-    src.seek(lump.offset);
-    for(var i = 0; i < count; ++i) {
-        meshVerts.push(src.readLong());
-    }
-    
-    return meshVerts;
-};
-
-// Read all face structures
-q3bsp.readFaces = function(lump, src) {
-    var isET = (q3bsp.bspVersion === 47);
-    var faceSize = 104;
-    var faceCount = lump.length / faceSize;
-    var faces = [];
-    
-    src.seek(lump.offset);
-    for(var i = 0; i < faceCount; ++i) {
+    for (var i = 0; i < faceCount; ++i) {
+        var o = faceLump + i * 104, type = int(o + 8), m = moved[i];
+        var shader = shaders[int(o)];
+        if (!shader || (shader.flags & SURF_NODRAW) || (m && m.hidden) || type < 1 || type === 4 || type > 5) { continue; }
         var face = {
-            shader: src.readLong(),
-            effect: src.readLong(),
-            type: src.readLong(),
-            vertex: src.readLong(),
-            vertCount: src.readLong(),
-            meshVert: src.readLong(),
-            meshVertCount: src.readLong(),
-            lightmap: src.readLong(),
-            lmStart: [ src.readLong(), src.readLong() ],
-            lmSize: [ src.readLong(), src.readLong() ],
-            lmOrigin: [ src.readFloat(), src.readFloat(), src.readFloat() ],
-            lmVecs: [[ src.readFloat(), src.readFloat(), src.readFloat() ],
-                    [ src.readFloat(), src.readFloat(), src.readFloat() ]],
-            normal: [ src.readFloat(), src.readFloat(), src.readFloat() ],
-            size: [ src.readLong(), src.readLong() ],
-            indexOffset: -1
+            type: type, vertex: int(o + 12), vertexCount: int(o + 16), index: int(o + 20), indexCount: int(o + 24),
+            size: [int(o + 96), int(o + 100)], origin: m ? m.origin : null
         };
-        faces.push(face);
-    }
-    return faces;
-};
-
-// Read all Plane structures
-q3bsp.readPlanes = function(lump, src) {
-    var count = lump.length / 16;
-    var elements = [];
-    
-    src.seek(lump.offset);
-    for(var i = 0; i < count; ++i) {
-        elements.push({
-            normal: [ src.readFloat(), src.readFloat(), src.readFloat() ],
-            distance: src.readFloat()
-        });
-    }
-    
-    return elements;
-};
-
-// Read all Node structures
-q3bsp.readNodes = function(lump, src) {
-    var count = lump.length / 36;
-    var elements = [];
-    
-    src.seek(lump.offset);
-    for(var i = 0; i < count; ++i) {
-        elements.push({
-            plane: src.readLong(),
-            children: [ src.readLong(), src.readLong() ],
-            min: [ src.readLong(), src.readLong(), src.readLong() ],
-            max: [ src.readLong(), src.readLong(), src.readLong() ]
-        });
-    }
-    
-    return elements;
-};
-
-// Read all Leaf structures
-q3bsp.readLeaves = function(lump, src) {
-    var count = lump.length / 48;
-    var elements = [];
-    
-    src.seek(lump.offset);
-    for(var i = 0; i < count; ++i) {
-        elements.push({
-            cluster: src.readLong(),
-            area: src.readLong(),
-            min: [ src.readLong(), src.readLong(), src.readLong() ],
-            max: [ src.readLong(), src.readLong(), src.readLong() ],
-            leafFace: src.readLong(),
-            leafFaceCount: src.readLong(),
-            leafBrush: src.readLong(),
-            leafBrushCount: src.readLong()
-        });
-    }
-    
-    return elements;
-};
-
-// Read all Leaf Faces
-q3bsp.readLeafFaces = function(lump, src) {
-    var count = lump.length / 4;
-    var elements = [];
-    
-    src.seek(lump.offset);
-    for(var i = 0; i < count; ++i) {
-        elements.push(src.readLong());
-    }
-    
-    return elements;
-};
-
-// Read all Brushes
-q3bsp.readBrushes = function(lump, src) {
-    var count = lump.length / 12;
-    var elements = [];
-    
-    src.seek(lump.offset);
-    for(var i = 0; i < count; ++i) {
-        elements.push({
-            brushSide: src.readLong(),
-            brushSideCount: src.readLong(),
-            shader: src.readLong()
-        });
-    }
-    
-    return elements;
-};
-
-// Read all Leaf Brushes
-q3bsp.readLeafBrushes = function(lump, src) {
-    var count = lump.length / 4;
-    var elements = [];
-    
-    src.seek(lump.offset);
-    for(var i = 0; i < count; ++i) {
-        elements.push(src.readLong());
-    }
-    
-    return elements;
-};
-
-// Read all Brush Sides
-q3bsp.readBrushSides = function(lump, src) {
-    var count = lump.length / 8;
-    var elements = [];
-    
-    src.seek(lump.offset);
-    for(var i = 0; i < count; ++i) {
-        elements.push({
-            plane: src.readLong(),
-            shader: src.readLong()
-        });
-    }
-    
-    return elements;
-};
-
-// Read all Vis Data
-q3bsp.readVisData = function(lump, src) {
-    if (lump.length === 0) { return null; }
-    src.seek(lump.offset);
-    var vecCount = src.readLong();
-    var size = src.readLong();
-    
-    var byteCount = vecCount * size;
-    var elements = new Array(byteCount);
-    
-    for(var i = 0; i < byteCount; ++i) {
-        elements[i] = src.readUByte();
-    }
-    
-    return {
-        buffer: elements,
-        size: size
-    };
-};
-
-q3bsp.colorToVec = function(color) {
-    return[
-        (color & 0xFF) / 0xFF,
-        ((color & 0xFF00) >> 8) / 0xFF,
-        ((color & 0xFF0000) >> 16) / 0xFF,
-        1
-    ];
-};
-
-
-//
-// Compile the map into a stream of WebGL-compatible data
-//
-
-q3bsp.compileMap = function(verts, faces, meshVerts, lightmaps, shaders, tesselationLevel) {
-    postMessage({
-        type: 'status',
-        step: 'build',
-        message: 'Map geometry parsed, compiling...'
-    });
-    
-    // Find associated shaders for all clusters
-    
-    // Per-face operations
-    for(var i = 0; i < faces.length; ++i) {
-        var face = faces[i];
-    
-        if(face.type==1 || face.type==2 || face.type==3) {
-            // Add face to the appropriate texture face list
-            var shader = shaders[face.shader];
-            shader.faces.push(face);
-            var lightmap = lightmaps[face.lightmap];
-        
-            if(!lightmap) {
-                lightmap = lightmaps[0] || { x: 0, y: 0, xScale: 1, yScale: 1 };
-            }
-        
-            if(face.type==1 || face.type==3) {
-                shader.geomType = face.type;
-                // Transform lightmap coords to match position in combined texture
-                for(var j = 0; j < face.meshVertCount; ++j) {
-                    var vert = verts[face.vertex + meshVerts[face.meshVert + j]];
-
-                    vert.lmNewCoord[0] = (vert.lmCoord[0] * lightmap.xScale) + lightmap.x;
-                    vert.lmNewCoord[1] = (vert.lmCoord[1] * lightmap.yScale) + lightmap.y;
-                }
-            } else {
-                postMessage({
-                    type: 'status',
-                    step: 'build',
-                    part: i / faces.length,
-                    message: 'Tesselating face ' + i + " of " + faces.length
-                });
-                // Build Bezier curve
-                q3bsp.tesselate(face, verts, meshVerts, tesselationLevel);
-                for(var j = 0; j < face.vertCount; ++j) {
-                    var vert = verts[face.vertex + j];
-                
-                    vert.lmNewCoord[0] = (vert.lmCoord[0] * lightmap.xScale) + lightmap.x;
-                    vert.lmNewCoord[1] = (vert.lmCoord[1] * lightmap.yScale) + lightmap.y;
-                }
-            }
-        }
-    }
-    
-    // Compile vert list
-    var vertices = new Float32Array(verts.length*14);
-    var offset = 0;
-    for(var i = 0; i < verts.length; ++i) {
-        var vert = verts[i];
-        
-        vertices[offset++] = vert.pos[0];
-        vertices[offset++] = vert.pos[1];
-        vertices[offset++] = vert.pos[2];
-        
-        vertices[offset++] = vert.texCoord[0];
-        vertices[offset++] = vert.texCoord[1];
-        
-        vertices[offset++] = vert.lmNewCoord[0];
-        vertices[offset++] = vert.lmNewCoord[1];
-        
-        vertices[offset++] = vert.normal[0];
-        vertices[offset++] = vert.normal[1];
-        vertices[offset++] = vert.normal[2];
-        
-        vertices[offset++] = vert.color[0];
-        vertices[offset++] = vert.color[1];
-        vertices[offset++] = vert.color[2];
-        vertices[offset++] = vert.color[3];
-    }
-    
-    // Compile index list
-    var indices = new Array();
-    for(var i = 0; i <  shaders.length; ++i) {
-        var shader = shaders[i];
-        if(shader.faces.length > 0) {
-            shader.indexOffset = indices.length * 4; // Offset is in bytes (32-bit indices)
-            
-            for(var j = 0; j < shader.faces.length; ++j) {
-                var face = shader.faces[j];
-                face.indexOffset = indices.length * 4;
-                for(var k = 0; k < face.meshVertCount; ++k) {
-                    indices.push(face.vertex + meshVerts[face.meshVert + k]);
-                }
-                shader.elementCount += face.meshVertCount;
-            }
-        }
-        shader.faces = null; // Don't need to send this to the render thread.
-    }
-    
-    // Send the compiled vertex/index data back to the render thread
-    // Übergeben statt kopieren, das spart auf Handys viel Speicher
-    indices = new Uint32Array(indices);
-    postMessage({
-        type: 'geometry',
-        vertices: vertices,
-        indices: indices,
-        surfaces: shaders
-    }, [vertices.buffer, indices.buffer]);
-};
-
-//
-// Curve Tesselation
-//
-
-q3bsp.getCurvePoint3 = function(c0, c1, c2, dist) {
-    var a, b = 1.0 - dist;
-    
-	return vec3.add(
-        a = vec3.add(
-            a = vec3.scale([0, 0, 0], c0, (b*b)),
-			a,
-            vec3.scale([0, 0, 0], c1, (2*b*dist))
-        ),
-		a,
-        vec3.scale([0, 0, 0], c2, (dist*dist))
-    );
-};
-
-// This is kinda ugly. Clean it up at some point?
-q3bsp.getCurvePoint2 = function(c0, c1, c2, dist) {
-    var a, b = 1.0 - dist;
-    
-    c30 = [c0[0], c0[1], 0];
-    c31 = [c1[0], c1[1], 0];
-    c32 = [c2[0], c2[1], 0];
-    
-	var res = vec3.add(
-        a = vec3.add(
-            a = vec3.scale([0, 0, 0], c30, (b*b)),
-			a,
-            vec3.scale([0, 0, 0], c31, (2*b*dist))
-        ),
-		a,
-        vec3.scale([0, 0, 0], c32, (dist*dist))
-    );
-    
-    return [res[0], res[1]];
-};
-
-q3bsp.tesselate = function(face, verts, meshVerts, level) {
-    var off = face.vertex;
-    var count = face.vertCount;
-    
-    var L1 = level + 1;
-    
-    face.vertex = verts.length;
-    face.meshVert = meshVerts.length;
-    
-    face.vertCount = 0;
-    face.meshVertCount = 0;
-    
-    for(var py = 0; py < face.size[1]-2; py += 2) {
-        for(var px = 0; px < face.size[0]-2; px += 2) {
-            
-            var rowOff = (py*face.size[0]);
-            
-            // Store control points
-            var c0 = verts[off+rowOff+px], c1 = verts[off+rowOff+px+1], c2 = verts[off+rowOff+px+2];
-            rowOff += face.size[0];
-            var c3 = verts[off+rowOff+px], c4 = verts[off+rowOff+px+1], c5 = verts[off+rowOff+px+2];
-            rowOff += face.size[0];
-            var c6 = verts[off+rowOff+px], c7 = verts[off+rowOff+px+1], c8 = verts[off+rowOff+px+2];
-            
-            var indexOff = face.vertCount;
-            face.vertCount += L1 * L1;
-            
-            // Tesselate!
-            for(var i = 0; i < L1; ++i) {
-                var a = i / level;
-                
-                var pos = q3bsp.getCurvePoint3(c0.pos, c3.pos, c6.pos, a);
-                var lmCoord = q3bsp.getCurvePoint2(c0.lmCoord, c3.lmCoord, c6.lmCoord, a);
-                var texCoord = q3bsp.getCurvePoint2(c0.texCoord, c3.texCoord, c6.texCoord, a);
-                var color = q3bsp.getCurvePoint3(c0.color, c3.color, c6.color, a);
-                
-                var vert = {
-                    pos: pos,
-                    texCoord: texCoord,
-                    lmCoord: lmCoord,
-                    color: [color[0], color[1], color[2], 1],
-                    lmNewCoord: [ 0, 0 ],
-                    normal: [0, 0, 1]
-                };
-                
-                verts.push(vert);
-            }
-            
-            for(var i = 1; i < L1; i++) {
-                var a = i / level;
-                
-                var pc0 = q3bsp.getCurvePoint3(c0.pos, c1.pos, c2.pos, a);
-                var pc1 = q3bsp.getCurvePoint3(c3.pos, c4.pos, c5.pos, a);
-                var pc2 = q3bsp.getCurvePoint3(c6.pos, c7.pos, c8.pos, a);
-                
-                var tc0 = q3bsp.getCurvePoint3(c0.texCoord, c1.texCoord, c2.texCoord, a);
-                var tc1 = q3bsp.getCurvePoint3(c3.texCoord, c4.texCoord, c5.texCoord, a);
-                var tc2 = q3bsp.getCurvePoint3(c6.texCoord, c7.texCoord, c8.texCoord, a);
-                
-                var lc0 = q3bsp.getCurvePoint3(c0.lmCoord, c1.lmCoord, c2.lmCoord, a);
-                var lc1 = q3bsp.getCurvePoint3(c3.lmCoord, c4.lmCoord, c5.lmCoord, a);
-                var lc2 = q3bsp.getCurvePoint3(c6.lmCoord, c7.lmCoord, c8.lmCoord, a);
-                
-                var cc0 = q3bsp.getCurvePoint3(c0.color, c1.color, c2.color, a);
-                var cc1 = q3bsp.getCurvePoint3(c3.color, c4.color, c5.color, a);
-                var cc2 = q3bsp.getCurvePoint3(c6.color, c7.color, c8.color, a);
-                
-                for(j = 0; j < L1; j++)
-                {
-                    var b = j / level;
-                    
-                    var pos = q3bsp.getCurvePoint3(pc0, pc1, pc2, b);
-                    var texCoord = q3bsp.getCurvePoint2(tc0, tc1, tc2, b);
-                    var lmCoord = q3bsp.getCurvePoint2(lc0, lc1, lc2, b);
-                    var color = q3bsp.getCurvePoint3(cc0, cc1, cc2, a);
-                    
-                    var vert = {
-                        pos: pos,
-                        texCoord: texCoord,
-                        lmCoord: lmCoord,
-                        color: [color[0], color[1], color[2], 1],
-                        lmNewCoord: [ 0, 0 ],
-                        normal: [0, 0, 1]
-                    };
-                
-                    verts.push(vert);
-                }
-            }
-            
-            face.meshVertCount += level * level * 6;
-            
-            for(var row = 0; row < level; ++row) {
-                for(var col = 0; col < level; ++col) {
-                    meshVerts.push(indexOff + (row + 1) * L1 + col);
-                    meshVerts.push(indexOff + row * L1 + col);
-                    meshVerts.push(indexOff + row * L1 + (col+1));
-                    
-                    meshVerts.push(indexOff + (row + 1) * L1 + col);
-                    meshVerts.push(indexOff + row * L1 + (col+1));
-                    meshVerts.push(indexOff + (row + 1) * L1 + (col+1));
-                }
-            }
-    
-        }
-    }
-};
-
-//
-// BSP Collision Detection
-//
-
-q3bsp.trace = function(traceId, start, end, radius, slide) {
-    if(!radius) { radius = 0; }
-    if(!slide) { slide = false; }
-    
-    if (!brushSides) { return end; }
-    
-    var output = {
-        startsOut: true,
-        allSolid: false,
-        plane: null,
-        fraction: 1
-    };
-    
-    q3bsp.traceNode(0, 0, 1, start, end, radius, output);
-    
-    if(output.fraction != 1) { // collided with something
-        if(slide && output.plane) {
-            var endDist = Math.abs(vec3.dot( end, output.plane.normal ) - (output.plane.distance + radius + 0.03125));
-            for (var i = 0; i < 3; i++) {
-                end[i] = end[i] + endDist * (output.plane.normal[i]);
-            }
+        if (type === 2) {
+            face.curve = planCurve(face);
+            vertexCount += face.curve.vertices; indexCount += face.curve.indices;
+        } else if (type === 5) { // Bewuchs: ein Büschel (size[1] Punkte), danach size[0] Standorte
+            vertexCount += face.size[0] * face.size[1]; indexCount += face.size[0] * face.indexCount;
         } else {
-            for (var i = 0; i < 3; i++) {
-                end[i] = start[i] + output.fraction * (end[i] - start[i]);
-            }
+            vertexCount += face.vertexCount; indexCount += face.indexCount;
         }
+        // Lichtkarte: -1 = Licht steht in den Punkten, -2 = Sammelbild, sonst Nummer der Datei
+        var lightmap = type === 5 ? -1 : int(o + 28);
+        face.cell = atlas && lightmap >= 0 && lightmap < atlas.count ? lightmap : -1;
+        lightmap = lightmap < 0 ? -1 : face.cell >= 0 ? -2 : lightmap;
+        var fog = int(o + 4), key = [int(o), lightmap, fog, m ? 1 : 0].join();
+        var surface = groups[key];
+        if (!surface) {
+            surface = groups[key] = {
+                shaderName: shader.shaderName, order: int(o), lightmap: lightmap, fog: fog, moving: !!m, visible: true,
+                faces: [], indexOffset: 0, elementCount: 0, min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9]
+            };
+            surfaces.push(surface);
+        }
+        faceSurface[i] = surfaces.indexOf(surface);
+        surface.faces.push(face);
     }
-    
-    postMessage({
-        type: 'trace',
-        traceId: traceId,
-        end: end
-    });
-};
 
-q3bsp.traceNode = function(nodeIdx, startFraction, endFraction, start, end, radius, output) {
-    if (nodeIdx < 0) { // Leaf node?
-        var leaf = leaves[-(nodeIdx + 1)];
-        for (var i = 0; i < leaf.leafBrushCount; i++) {
-            var brush = brushes[leafBrushes[leaf.leafBrush + i]];
-            var shader = shaders[brush.shader];
-            if (brush.brushSideCount > 0 && (shader.contents & 1)) {
-                q3bsp.traceBrush(brush, start, end, radius, output);
-            }
-        }
-        return;
+    var out = new Output(vertexCount, indexCount, atlas);
+    surfaces.forEach(function(surface, n) {
+        surface.indexOffset = out.index * 4; // in Byte
+        surface.faces.forEach(function(face) { out.add(face, surface); });
+        surface.elementCount = out.index - surface.indexOffset / 4;
+        delete surface.faces;
+        if (n % 32 === 0) { status('build', n / surfaces.length); }
+    });
+    surfaceCount = surfaces.length;
+    postMessage({ type: 'geometry', vertices: out.buffer, indices: out.indices, surfaces: surfaces }, [out.buffer, out.indices.buffer]);
+}
+
+function Output(vertices, indices, atlas) {
+    this.buffer = new ArrayBuffer(vertices * STRIDE);
+    this.f = new Float32Array(this.buffer);
+    this.b = new Uint8Array(this.buffer);
+    this.s = new Int16Array(this.buffer);
+    this.indices = new Uint32Array(indices);
+    this.vertex = 0;
+    this.index = 0;
+    this.atlas = atlas;
+}
+
+// p = Ort 3, Textur 2, Lichtkarte 2, Normale 3, Farbe 4 (0..255)
+Output.prototype.put = function(p, face, surface) {
+    var f = this.vertex * (STRIDE / 4), b = this.vertex * STRIDE, s = this.vertex * (STRIDE / 2), i;
+    for (i = 0; i < 3; ++i) {
+        var x = p[i] + (face.origin ? face.origin[i] : 0);
+        this.f[f + i] = x;
+        if (x < surface.min[i]) { surface.min[i] = x; }
+        if (x > surface.max[i]) { surface.max[i] = x; }
     }
-    
-    // Tree node
-    var node = nodes[nodeIdx];
-    var plane = planes[node.plane];
-    
-    var startDist = vec3.dot(plane.normal, start) - plane.distance;
-    var endDist = vec3.dot(plane.normal, end) - plane.distance;
-    
-    if (startDist >= radius && endDist >= radius) {
-        q3bsp.traceNode(node.children[0], startFraction, endFraction, start, end, radius, output );
-    } else if (startDist < -radius && endDist < -radius) {
-        q3bsp.traceNode(node.children[1], startFraction, endFraction, start, end, radius, output );
+    this.f[f + 3] = p[3];
+    this.f[f + 4] = p[4];
+    if (face.cell >= 0) {
+        this.f[f + 5] = (p[5] + face.cell % this.atlas.grid) / this.atlas.grid;
+        this.f[f + 6] = (p[6] + Math.floor(face.cell / this.atlas.grid)) / this.atlas.grid;
     } else {
-        var side;
-        var fraction1, fraction2, middleFraction;
-        var middle = [0, 0, 0];
-
-        if (startDist < endDist) {
-            side = 1; // back
-            var iDist = 1 / (startDist - endDist);
-            fraction1 = (startDist - radius + 0.03125) * iDist;
-            fraction2 = (startDist + radius + 0.03125) * iDist;
-        } else if (startDist > endDist) {
-            side = 0; // front
-            var iDist = 1 / (startDist - endDist);
-            fraction1 = (startDist + radius + 0.03125) * iDist;
-            fraction2 = (startDist - radius - 0.03125) * iDist;
-        } else {
-            side = 0; // front
-            fraction1 = 1;
-            fraction2 = 0;
-        }
-        
-        if (fraction1 < 0) fraction1 = 0;
-        else if (fraction1 > 1) fraction1 = 1;
-        if (fraction2 < 0) fraction2 = 0;
-        else if (fraction2 > 1) fraction2 = 1;
-        
-        middleFraction = startFraction + (endFraction - startFraction) * fraction1;
-        
-        for (var i = 0; i < 3; i++) {
-            middle[i] = start[i] + fraction1 * (end[i] - start[i]);
-        }
-        
-        q3bsp.traceNode(node.children[side], startFraction, middleFraction, start, middle, radius, output );
-        
-        middleFraction = startFraction + (endFraction - startFraction) * fraction2;
-        
-        for (var i = 0; i < 3; i++) {
-            middle[i] = start[i] + fraction2 * (end[i] - start[i]);
-        }
-        
-        q3bsp.traceNode(node.children[side===0?1:0], middleFraction, endFraction, middle, end, radius, output );
+        this.f[f + 5] = p[5];
+        this.f[f + 6] = p[6];
     }
+    brighten(p[10], p[11], p[12]);
+    for (i = 0; i < 3; ++i) { this.b[b + 28 + i] = light[i]; }
+    this.b[b + 31] = p[13];
+    for (i = 0; i < 3; ++i) { this.s[s + 16 + i] = Math.max(-1, Math.min(1, p[7 + i])) * 32767; }
+    this.vertex++;
 };
 
-q3bsp.traceBrush = function(brush, start, end, radius, output) {
-    var startFraction = -1;
-    var endFraction = 1;
-    var startsOut = false;
-    var endsOut = false;
-    var collisionPlane = null;
-    
-    for (var i = 0; i < brush.brushSideCount; i++) {
-        var brushSide = brushSides[brush.brushSide + i];
-        var plane = planes[brushSide.plane];
-        
-        var startDist = vec3.dot( start, plane.normal ) - (plane.distance + radius);
-        var endDist = vec3.dot( end, plane.normal ) - (plane.distance + radius);
+function readVertex(n, p) {
+    var o = lumps[10].offset + n * 44, i;
+    for (i = 0; i < 10; ++i) { p[i] = float(o + i * 4); }
+    for (i = 0; i < 4; ++i) { p[10 + i] = data.getUint8(o + 40 + i); }
+    return p;
+}
 
-        if (startDist > 0) startsOut = true;
-        if (endDist > 0) endsOut = true;
+var point = new Float64Array(14), stand = new Float64Array(14);
 
-        // make sure the trace isn't completely on one side of the brush
-        if (startDist > 0 && endDist > 0) { return; }
-        if (startDist <= 0 && endDist <= 0) { continue; }
-
-        if (startDist > endDist) { // line is entering into the brush
-            var fraction = (startDist - 0.03125) / (startDist - endDist);
-            if (fraction > startFraction) {
-                startFraction = fraction;
-                collisionPlane = plane;
+Output.prototype.add = function(face, surface) {
+    var first = this.vertex, i, n, base = lumps[11].offset + face.index * 4;
+    if (face.type === 2) { this.addCurve(face, surface); return; }
+    if (face.type === 5) {
+        for (n = 0; n < face.size[0]; ++n) {
+            readVertex(face.vertex + face.size[1] + n, stand);
+            first = this.vertex;
+            for (i = 0; i < face.size[1]; ++i) {
+                readVertex(face.vertex + i, point);
+                for (var k = 0; k < 3; ++k) { point[k] += stand[k]; point[10 + k] = stand[10 + k]; }
+                point[13] = 255;
+                this.put(point, face, surface);
             }
-        } else { // line is leaving the brush
-            var fraction = (startDist + 0.03125) / (startDist - endDist);
-            if (fraction < endFraction)
-                endFraction = fraction;
+            for (i = 0; i < face.indexCount; ++i) { this.indices[this.index++] = first + int(base + i * 4); }
         }
-    }
-    
-    if (startsOut === false) {
-        output.startsOut = false;
-        if (endsOut === false)
-            output.allSolid = true;
         return;
     }
+    for (i = 0; i < face.vertexCount; ++i) { this.put(readVertex(face.vertex + i, point), face, surface); }
+    for (i = 0; i < face.indexCount; ++i) { this.indices[this.index++] = first + int(base + i * 4); }
+};
 
-    if (startFraction < endFraction) {
-        if (startFraction > -1 && startFraction < output.fraction) {
-            output.plane = collisionPlane;
-            if (startFraction < 0)
-                startFraction = 0;
-            output.fraction = startFraction;
+// Kurven: je 3 Stützpunkte ein Bogen. So viele Stücke, dass der Fehler klein bleibt – gerade Teile bekommen nur eins.
+function planCurve(face) {
+    var w = face.size[0], h = face.size[1], points = [], i;
+    for (i = 0; i < w * h; ++i) { points.push(readVertex(face.vertex + i, new Float64Array(14))); }
+    function steps(across, along, step, stepAlong) {
+        var out = [];
+        for (var c = 0; c + 2 < across; c += 2) {
+            for (var r = 0, max = 0; r < along; ++r) {
+                var a = points[c * step + r * stepAlong], b = points[(c + 1) * step + r * stepAlong], d = points[(c + 2) * step + r * stepAlong];
+                max = Math.max(max, Math.hypot(a[0] - 2 * b[0] + d[0], a[1] - 2 * b[1] + d[1], a[2] - 2 * b[2] + d[2]) / 4);
+            }
+            for (var n = 1; n < 16 && max / (n * n) > CURVE_ERROR; ) { n *= 2; }
+            out.push(n);
         }
+        return out;
     }
-    
-    return;
-};
+    var cols = steps(w, h, 1, w), rows = steps(h, w, w, 1), sum = function(a, b) { return a + b; };
+    var x = cols.reduce(sum, 0), y = rows.reduce(sum, 0);
+    return { points: points, width: w, cols: cols, rows: rows, across: x + 1, vertices: (x + 1) * (y + 1), indices: x * y * 6 };
+}
 
-//
-// Visibility Checking
-//
-
-var lastLeaf = -1;
-
-q3bsp.checkVis = function(visCluster, testCluster) {
-    if(visCluster == testCluster || visCluster == -1) { return true; }
-    var i = (visCluster * visSize) + (testCluster >> 3);
-    if (!visBuffer) { return true; } var visSet = visBuffer[i];
-    return (visSet & (1 << (testCluster & 7)) !== 0);
-};
-
-q3bsp.getLeaf = function(pos) {
-    var index = 0;
-    
-    var node = null;
-    var plane = null;
-    var distance = 0;
-
-    while (index >= 0) {
-        node = nodes[index];
-        plane = planes[node.plane];
-        distance = vec3.dot(plane.normal, pos) - plane.distance;
-
-        if (distance >= 0) {
-            index = node.children[0];
-        } else {
-            index = node.children[1];
+// Stellen auf der Kurve: [Nummer des Bogens, Gewichte der drei Stützpunkte]
+function curvePlaces(steps) {
+    var out = [];
+    steps.forEach(function(n, arc) {
+        for (var i = arc ? 1 : 0; i <= n; ++i) {
+            var t = i / n;
+            out.push([arc * 2, (1 - t) * (1 - t), 2 * t * (1 - t), t * t]);
         }
-    }
+    });
+    return out;
+}
 
-    return -(index+1);
-};
-
-q3bsp.buildVisibleList = function(leafIndex) {
-    // Determine visible faces
-    if(leafIndex == lastLeaf) { return; }
-    lastLeaf = leafIndex;
-    
-    var curLeaf = leaves[leafIndex];
-    
-    var visibleShaders = new Array(shaders.length);
-    
-    for(var i = 0; i < leaves.length; ++i) {
-        var leaf = leaves[i];
-        if(q3bsp.checkVis(curLeaf.cluster, leaf.cluster)) {
-            for(var j = 0; j < leaf.leafFaceCount; ++j) {
-                var face = faces[leafFaces[[j + leaf.leafFace]]];
-                if(face) {
-                    visibleShaders[face.shader] = true;
+Output.prototype.addCurve = function(face, surface) {
+    var c = face.curve, first = this.vertex, xs = curvePlaces(c.cols), ys = curvePlaces(c.rows), self = this;
+    ys.forEach(function(y) {
+        xs.forEach(function(x) {
+            point.fill(0);
+            for (var j = 0; j < 3; ++j) {
+                for (var i = 0; i < 3; ++i) {
+                    var weight = y[1 + j] * x[1 + i], p = c.points[(y[0] + j) * c.width + x[0] + i];
+                    for (var k = 0; weight && k < 14; ++k) { point[k] += p[k] * weight; }
                 }
             }
+            var length = Math.hypot(point[7], point[8], point[9]) || 1;
+            for (var n = 7; n < 10; ++n) { point[n] /= length; }
+            self.put(point, face, surface);
+        });
+    });
+    for (var row = 0; row + 1 < ys.length; ++row) {
+        for (var col = 0; col + 1 < xs.length; ++col) {
+            var a = first + row * c.across + col, b = a + c.across;
+            this.indices.set([a + 1, a, b, a + 1, b, b + 1], this.index);
+            this.index += 6;
         }
     }
-    
-    var ar = new Array(visSize);
-    
-    for(var i = 0; i < visSize; ++i) {
-        ar[i] = visBuffer[(curLeaf.cluster * visSize) + i];
-    }
-    
-    postMessage({
-        type: 'visibility',
-        visibleSurfaces: visibleShaders
-    });
+    face.curve = null;
 };
+
+// Was man von diesem Ort aus sehen kann (PVS); außerhalb der Map alles
+function sendVisibility(pos) {
+    var index = 0;
+    while (index >= 0) {
+        var node = nodes[index], n = planes[node.plane].normal;
+        index = node.children[n[0] * pos[0] + n[1] * pos[1] + n[2] * pos[2] >= planes[node.plane].distance ? 0 : 1];
+    }
+    var cluster = leaves[-index - 1].cluster;
+    if (cluster === lastCluster) { return; }
+    lastCluster = cluster;
+    var seen = new Uint8Array(surfaceCount).fill(cluster < 0 || !vis ? 1 : 0);
+    for (var i = 0; i < leaves.length && cluster >= 0 && vis; ++i) {
+        var leaf = leaves[i];
+        if (leaf.cluster < 0 || !(vis.bits[cluster * vis.size + (leaf.cluster >> 3)] & (1 << (leaf.cluster & 7)))) { continue; }
+        for (var j = 0; j < leaf.leafFaceCount; ++j) {
+            var surface = faceSurface[leafFaces[leaf.leafFace + j]];
+            if (surface >= 0) { seen[surface] = 1; }
+        }
+    }
+    postMessage({ type: 'visibility', visible: seen });
+}
+
+// ── Modelle (.md3), die nicht in der Map selbst stecken: Lampen, Möbel, Fahrzeuge ──
+
+// Was beim Start der Map zu sehen ist. Modelle mit Namen schaltet oder bewegt ein Script, das hier fehlt:
+// Von denen stehen nur geschlossene Funkstationen sicher da. Fahrzeuge bleiben weg, ihr Platz steht nur im Script.
+var CABINETS = {
+    misc_cabinet_health: { file: 'models/mapobjects/supplystands/stand_health.md3', box: 'models/multiplayer/supplies/healthbox_wm.md3' },
+    misc_cabinet_supply: { file: 'models/mapobjects/supplystands/stand_ammo.md3', box: 'models/multiplayer/supplies/ammobox_wm.md3' }
+};
+
+function readModels(entities) {
+    var grid = readGrid(entities[0] || {}), out = [];
+    entities.forEach(function(e) {
+        var cabinet = CABINETS[e.classname], file = cabinet ? cabinet.file : e.model || '', at = e.origin || [0, 0, 0], item = /^team_ctf_/i.test(e.classname);
+        var shown = item || cabinet || (e.classname === 'misc_gamemodel' && (!e.targetname || /compost\w*closed\.md3$/i.test(file)));
+        if (!shown || !/^models\/[^\s]+\.md3$/i.test(file) || out.length > 1000) { return; }
+        if (item && !(e.spawnflags & 1)) { at = drop(at); }
+        var shine = grid(cabinet ? [at[0], at[1], at[2] + 16] : at);
+        if (cabinet) { shine.ambient = shine.ambient.map(function(x) { return x + 32; }); }
+        out.push({
+            box: cabinet && cabinet.box, file: file.toLowerCase(), skin: (e.skin || '').toLowerCase(), origin: at,
+            size: numbers(e.modelscale_vec, 3) || [1, 1, 1].fill(parseFloat(e.modelscale) || 1),
+            angles: numbers(e.angles, 3) || [0, e.angle || 0, 0], light: shine
+        });
+    });
+    return out;
+}
+
+// Gegenstände fallen beim Start der Map nach unten, bis sie aufliegen (Kasten 20 x 20 x 5)
+function drop(at) {
+    var best = 4096;
+    for (var n = 0, o = lumps[8].offset; n < lumps[8].length / 12; ++n, o += 12) {
+        var shader = shaders[int(o + 8)], into = 0, out = 4096;
+        if (!shader || !(shader.contents & 1)) { continue; }
+        for (var i = 0; i < int(o + 4) && into < out; ++i) {
+            var p = lumps[2].offset + int(lumps[9].offset + (int(o) + i) * 8) * 16, x = float(p), y = float(p + 4), z = float(p + 8);
+            var above = x * at[0] + y * at[1] + z * at[2] - float(p + 12) - 10 * Math.abs(x) - 10 * Math.abs(y) + Math.min(0, 5 * z);
+            if (Math.abs(z) < 1e-6) { if (above > 0) { into = out; } }
+            else if (z > 0) { into = Math.max(into, above / z); }
+            else { out = Math.min(out, above / z); }
+        }
+        if (into > 0 && into < out) { best = Math.min(best, into); }
+    }
+    return best < 4096 ? [at[0], at[1], at[2] - best] : at;
+}
+
+function numbers(value, count) {
+    var list = (value || '').trim().split(/\s+/).map(Number);
+    return list.length === count && list.every(isFinite) ? list : null;
+}
+
+// Licht an einem Ort: aus dem Lichtgitter der Map, zwischen den acht nächsten Punkten gemittelt
+function readGrid(world) {
+    var step = numbers(world.gridsize, 3) || [64, 64, 128], box = lumps[7].offset, bytes = lumps[15], low = [], count = [];
+    for (var i = 0; i < 3; ++i) {
+        low.push(Math.ceil(float(box + i * 4) / step[i]));
+        count.push(Math.floor(float(box + 12 + i * 4) / step[i]) - low[i] + 1);
+    }
+    if (!bytes.length || count[0] * count[1] * count[2] * 8 !== bytes.length) { // ohne Gitter nimmt das Spiel dieses Licht
+        var d = Math.hypot(1, 1, 1.25);
+        return function() { return { ambient: [64, 64, 96], direct: [255, 232, 224], dir: [-1 / d, 1 / d, 1.25 / d] }; };
+    }
+    var raw = new Uint8Array(data.buffer, bytes.offset, bytes.length);
+    return function(at) {
+        var cell = [], part = [], out = { ambient: [0, 0, 0], direct: [0, 0, 0], dir: [0, 0, 0] }, sum = 0, k;
+        for (k = 0; k < 3; ++k) {
+            var v = at[k] / step[k] - low[k], n = Math.floor(v);
+            part.push(v - n);
+            cell.push(Math.max(0, Math.min(count[k] - 1, n)));
+        }
+        for (var corner = 0; corner < 8; ++corner) {
+            var w = 1, c = [];
+            for (k = 0; k < 3; ++k) {
+                var far = corner >> k & 1;
+                w *= far ? part[k] : 1 - part[k];
+                c.push(Math.min(count[k] - 1, cell[k] + far));
+            }
+            var o = ((c[2] * count[1] + c[1]) * count[0] + c[0]) * 8;
+            if (!(raw[o] + raw[o + 1] + raw[o + 2])) { continue; } // steckt in einer Wand
+            sum += w;
+            brighten(raw[o], raw[o + 1], raw[o + 2]);
+            for (k = 0; k < 3; ++k) { out.ambient[k] += light[k] * w; }
+            brighten(raw[o + 3], raw[o + 4], raw[o + 5]);
+            for (k = 0; k < 3; ++k) { out.direct[k] += light[k] * w; }
+            direction(raw[o + 6], raw[o + 7]).forEach(function(x, i) { out.dir[i] += x * w; });
+        }
+        var length = Math.hypot(out.dir[0], out.dir[1], out.dir[2]) || 1;
+        for (k = 0; k < 3; ++k) {
+            out.ambient[k] *= 0.5 / (sum || 1); // r_ambientScale 0.5
+            out.direct[k] /= sum || 1;
+            out.dir[k] /= length;
+        }
+        return out;
+    };
+}
+
+// Richtung aus zwei Bytes: Winkel von oben und rundherum
+function direction(down, around) {
+    down *= Math.PI / 128; around *= Math.PI / 128;
+    return [Math.cos(around) * Math.sin(down), Math.sin(around) * Math.sin(down), Math.cos(down)];
+}
+
+function loadModels(base, models) {
+    var files = {}, open = 0;
+    function get(path) {
+        if (!path || files[path] !== undefined) { return; }
+        files[path] = null;
+        open++;
+        fetch(base + '/' + path.split('/').map(encodeURIComponent).join('/')).then(function(r) {
+            return r.ok ? r.arrayBuffer() : null;
+        }).catch(function() { return null; }).then(function(bytes) {
+            files[path] = bytes;
+            if (--open === 0) { buildModels(files, models); }
+        });
+    }
+    models.forEach(function(m) { get(m.file); get(m.skin); get(m.box); });
+}
+
+// .md3 lesen (nur das erste Bild der Bewegung); kaputte Dateien ergeben nichts
+function readModel(buffer) {
+    var v = buffer && buffer.byteLength > 108 && new DataView(buffer), parts = [];
+    if (!v || v.getUint32(0, true) !== 0x33504449) { return parts; }
+    function name(o) {
+        var s = '';
+        for (var c; s.length < 64 && (c = v.getUint8(o + s.length)); ) { s += String.fromCharCode(c); }
+        return s;
+    }
+    try {
+        for (var n = Math.min(32, v.getInt32(84, true)), o = v.getInt32(100, true); n > 0; --n, o += v.getInt32(o + 104, true)) {
+            var points = v.getInt32(o + 80, true), triangles = v.getInt32(o + 84, true);
+            var indices = o + v.getInt32(o + 88, true), names = o + v.getInt32(o + 92, true), tex = o + v.getInt32(o + 96, true), xyz = o + v.getInt32(o + 100, true);
+            if (points < 1 || triangles < 1 || points > 65536 || triangles > 65536) { continue; }
+            var part = { name: name(o + 4).toLowerCase(), shader: v.getInt32(o + 76, true) > 0 ? name(names) : '', points: [], indices: [] };
+            for (var i = 0; i < points; ++i) {
+                part.points.push({
+                    at: [v.getInt16(xyz + i * 8, true) / 64, v.getInt16(xyz + i * 8 + 2, true) / 64, v.getInt16(xyz + i * 8 + 4, true) / 64],
+                    normal: direction(v.getUint8(xyz + i * 8 + 6), v.getUint8(xyz + i * 8 + 7)),
+                    tex: [v.getFloat32(tex + i * 8, true), v.getFloat32(tex + i * 8 + 4, true)]
+                });
+            }
+            for (i = 0; i < triangles * 3; ++i) { part.indices.push(Math.min(points - 1, v.getUint32(indices + i * 4, true))); }
+            parts.push(part);
+        }
+    } catch (e) { console.warn('Modell nicht lesbar:', e.message); }
+    return parts;
+}
+
+// Marken für aufgestellte Teile: je 12 Zahlen, Ort und drei Achsen
+function readTags(buffer) {
+    var v = buffer && buffer.byteLength > 108 && new DataView(buffer), tags = [];
+    for (var i = 0, count = v ? Math.min(6, v.getInt32(80, true)) : 0, o = count && v.getInt32(96, true) + 64; i < count; ++i, o += 112) {
+        if (o < 0 || o + 48 > buffer.byteLength) { break; }
+        for (var k = 0, tag = []; k < 12; ++k) { tag.push(v.getFloat32(o + k * 4, true)); }
+        tags.push(tag);
+    }
+    return tags;
+}
+
+// Alle Modelle stehen fest: an ihren Ort rechnen, Licht gleich in die Punkte, nach Shader und Gegend zusammenfassen
+function buildModels(files, models) {
+    var parsed = {}, groups = {}, vertexCount = 0, indexCount = 0;
+    models.slice().forEach(function(m) { // volle Schränke: an jeder Marke ein Kästchen
+        if (!m.box) { return; }
+        var axes = turn(m.angles);
+        readTags(files[m.file]).forEach(function(tag) {
+            function out(v) { return [0, 1, 2].map(function(k) { return axes[0][k] * v[0] + axes[1][k] * v[1] + axes[2][k] * v[2]; }); }
+            models.push({
+                file: m.box, origin: out(tag.slice(0, 3)).map(function(x, k) { return x + m.origin[k]; }),
+                axes: [out(tag.slice(3, 6)), out(tag.slice(6, 9)), out(tag.slice(9, 12))], size: [1, 1, 1], light: m.light
+            });
+        });
+    });
+    models.forEach(function(m) {
+        var parts = parsed[m.file] = parsed[m.file] || readModel(files[m.file]), skin = {};
+        if (m.skin && files[m.skin]) {
+            String.fromCharCode.apply(null, new Uint8Array(files[m.skin]).subarray(0, 8192)).split(/[\r\n]+/).forEach(function(line) {
+                var pair = line.split(',');
+                if (pair.length === 2) { skin[pair[0].trim().toLowerCase()] = pair[1].trim().replace(/"/g, ''); }
+            });
+        }
+        parts.forEach(function(part) {
+            var shader = skin[part.name] || part.shader;
+            if (!shader || /nodraw$/i.test(shader) || vertexCount > 2e6) { return; }
+            var key = [shader, Math.floor(m.origin[0] / 2048), Math.floor(m.origin[1] / 2048)].join();
+            (groups[key] = groups[key] || { shader: shader, items: [] }).items.push({ part: part, model: m });
+            vertexCount += part.points.length;
+            indexCount += part.indices.length;
+        });
+    });
+    if (!vertexCount) { return; }
+    var out = new Output(vertexCount, indexCount, null), p = new Float64Array(14), plain = { origin: null, cell: -1 };
+    var surfaces = Object.keys(groups).map(function(key) {
+        var surface = {
+            shaderName: groups[key].shader, order: 1e6, lightmap: -1, fog: -1, moving: true, visible: true,
+            indexOffset: out.index * 4, elementCount: 0, min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9]
+        };
+        groups[key].items.forEach(function(item) {
+            var m = item.model, axes = m.axes || turn(m.angles), first = out.vertex, k;
+            item.part.points.forEach(function(point) {
+                var n = [0, 0, 0];
+                for (k = 0; k < 3; ++k) {
+                    p[k] = m.origin[k];
+                    for (var a = 0; a < 3; ++a) {
+                        p[k] += axes[a][k] * point.at[a] * m.size[a];
+                        n[k] += axes[a][k] * point.normal[a];
+                    }
+                    p[7 + k] = n[k];
+                }
+                p[3] = point.tex[0]; p[4] = point.tex[1];
+                var hit = Math.max(0, n[0] * m.light.dir[0] + n[1] * m.light.dir[1] + n[2] * m.light.dir[2]);
+                // put() stellt heller (mal vier), hier ist das Licht schon fertig
+                for (k = 0; k < 3; ++k) { p[10 + k] = Math.min(255, m.light.ambient[k] + m.light.direct[k] * hit) / 4; }
+                p[13] = 255;
+                out.put(p, plain, surface);
+            });
+            item.part.indices.forEach(function(i) { out.indices[out.index++] = first + i; });
+        });
+        surface.elementCount = out.index - surface.indexOffset / 4;
+        return surface;
+    });
+    postMessage({ type: 'models', vertices: out.buffer, indices: out.indices, surfaces: surfaces }, [out.buffer, out.indices.buffer]);
+}
+
+// Achsen eines gedrehten Modells (Neigung, Drehung, Rollen in Grad): vorn, links, oben
+function turn(angles) {
+    var r = angles.map(function(a) { return a * Math.PI / 180; });
+    var sp = Math.sin(r[0]), cp = Math.cos(r[0]), sy = Math.sin(r[1]), cy = Math.cos(r[1]), sr = Math.sin(r[2]), cr = Math.cos(r[2]);
+    return [
+        [cp * cy, cp * sy, -sp],
+        [sr * sp * cy - cr * sy, sr * sp * sy + cr * cy, sr * cp],
+        [cr * sp * cy + sr * sy, cr * sp * sy - sr * cy, cr * cp]
+    ];
+}
