@@ -46,6 +46,7 @@ beforeEach(function () {
         });
     }
     (require database_path('migrations/2027_01_02_150000_rework_badges.php'))->up();
+    (require database_path('migrations/2027_01_02_180000_create_file_lists_tables.php'))->up();
     AchievementService::badges(); // geparkte Slugs freigeben
 
     Storage::fake('s3');

@@ -184,6 +184,7 @@ it('counts a category like its list, even when versions sit in different categor
 it('loads the versions of all favourites at once', function () {
     Schema::create('users', fn ($t) => [$t->id(), $t->string('name')->nullable(), $t->timestamps(), $t->softDeletes()]);
     Schema::create('favorites', fn ($t) => [$t->id(), $t->integer('user_id'), $t->integer('file_id'), $t->timestamps()]);
+    (require database_path('migrations/2027_01_02_180000_create_file_lists_tables.php'))->up();
     DB::table('users')->insert(['id' => 1]);
     DB::table('favorites')->insert([['user_id' => 1, 'file_id' => 1], ['user_id' => 1, 'file_id' => 4]]);
     auth()->setUser(App\Models\User::find(1));
