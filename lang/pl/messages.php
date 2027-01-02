@@ -901,7 +901,7 @@ return [
     'export_not_ready' => 'Eksport nie jest jeszcze gotowy, poczekaj chwilę.',
     'delete_account_title' => 'Usuń konto',
     'delete_account_description' => 'Ta operacja jest nieodwracalna. Twoje konto i wszystkie dane osobowe zostaną trwale usunięte.',
-    'delete_keeps_uploads' => 'Twoje przesłane pliki pozostaną (zanonimizowane)',
+    'delete_keeps_uploads' => 'Twoje pliki pozostaną i przejmie je zespół Wolffiles. Posty i komentarze pokażą „Usunięty użytkownik”.',
     'delete_removes_profile' => 'Profil, awatar i dane osobowe zostaną usunięte',
     'delete_removes_messages' => 'Prywatne wiadomości zostaną usunięte',
     'delete_account_button' => 'Trwale usuń konto',

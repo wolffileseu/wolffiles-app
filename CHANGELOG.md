@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.106 – 2027-01-02
+
+### Behoben
+- Konto löschen geht wieder auf beiden Seiten und hält, was dort steht: Name, E-Mail, Avatar, Profil, Favoriten, Listen und private Nachrichten werden gelöscht. Uploads und Artikel gehen an das Hauptkonto, Beiträge und Kommentare zeigen „Gelöschter Nutzer“.
+- Der Export der eigenen Daten enthält jetzt auch die selbst geschriebenen privaten Nachrichten.
+
 ## 2.1.105 – 2027-01-02
 
 ### Neu

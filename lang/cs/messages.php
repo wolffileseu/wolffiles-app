@@ -903,7 +903,7 @@ return [
     'export_not_ready' => 'Export ještě není hotový, chvíli prosím vyčkejte.',
     'delete_account_title' => 'Smazat účet',
     'delete_account_description' => 'Tuto akci nelze vrátit zpět. Váš účet a všechny osobní údaje budou trvale smazány.',
-    'delete_keeps_uploads' => 'Vaše nahrané soubory zůstanou (anonymně)',
+    'delete_keeps_uploads' => 'Vaše soubory zůstanou a převezme je tým Wolffiles. U příspěvků a komentářů bude „Smazaný uživatel“.',
     'delete_removes_profile' => 'Profil, avatar a osobní údaje budou smazány',
     'delete_removes_messages' => 'Soukromé zprávy budou smazány',
     'delete_account_button' => 'Trvale smazat účet',

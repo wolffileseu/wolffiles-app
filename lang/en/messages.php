@@ -903,7 +903,7 @@ return [
     'export_not_ready' => 'Export not ready yet, please wait a moment.',
     'delete_account_title' => 'Delete Account',
     'delete_account_description' => 'This action is irreversible. Your account and all personal data will be permanently deleted.',
-    'delete_keeps_uploads' => 'Your uploads will remain (anonymized)',
+    'delete_keeps_uploads' => 'Your uploads stay and are handed over to the Wolffiles team. Posts and comments show “Deleted user”.',
     'delete_removes_profile' => 'Profile, avatar and personal data will be deleted',
     'delete_removes_messages' => 'Private messages will be deleted',
     'delete_account_button' => 'Permanently Delete Account',

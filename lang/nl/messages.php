@@ -903,7 +903,7 @@ return [
     'export_not_ready' => 'Export nog niet klaar, even geduld.',
     'delete_account_title' => 'Account verwijderen',
     'delete_account_description' => 'Deze actie is onomkeerbaar. Je account en alle persoonlijke gegevens worden permanent verwijderd.',
-    'delete_keeps_uploads' => 'Je uploads blijven behouden (geanonimiseerd)',
+    'delete_keeps_uploads' => 'Je uploads blijven en gaan naar het Wolffiles-team. Berichten en reacties tonen “Verwijderde gebruiker”.',
     'delete_removes_profile' => 'Profiel, avatar en persoonlijke gegevens worden verwijderd',
     'delete_removes_messages' => 'Privéberichten worden verwijderd',
     'delete_account_button' => 'Account permanent verwijderen',

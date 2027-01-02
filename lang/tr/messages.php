@@ -903,7 +903,7 @@ return [
     'export_not_ready' => 'Dışa aktarım henüz hazır değil, lütfen biraz bekleyin.',
     'delete_account_title' => 'Hesabı sil',
     'delete_account_description' => 'Bu işlem geri alınamaz. Hesabınız ve tüm kişisel verileriniz kalıcı olarak silinecektir.',
-    'delete_keeps_uploads' => 'Yüklemeleriniz kalacak (anonim)',
+    'delete_keeps_uploads' => 'Yüklemeleriniz kalır ve Wolffiles ekibine geçer. Gönderi ve yorumlarda “Silinmiş kullanıcı” yazar.',
     'delete_removes_profile' => 'Profil, avatar ve kişisel veriler silinecek',
     'delete_removes_messages' => 'Özel mesajlar silinecek',
     'delete_account_button' => 'Hesabı kalıcı olarak sil',

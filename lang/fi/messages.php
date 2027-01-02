@@ -902,7 +902,7 @@ return [
     'export_not_ready' => 'Tietojen vienti ei ole vielä valmis. Odota hetki.',
     'delete_account_title' => 'Poista tili',
     'delete_account_description' => 'Tätä toimintoa ei voi perua. Tilisi ja kaikki henkilötietosi poistetaan pysyvästi.',
-    'delete_keeps_uploads' => 'Lataamasi tiedostot säilyvät (anonymisoituina)',
+    'delete_keeps_uploads' => 'Lataamasi tiedostot säilyvät ja siirtyvät Wolffiles-tiimille. Viesteissä ja kommenteissa näkyy ”Poistettu käyttäjä”.',
     'delete_removes_profile' => 'Profiili, avatar ja henkilötiedot poistetaan',
     'delete_removes_messages' => 'Yksityisviestit poistetaan',
     'delete_account_button' => 'Poista tili pysyvästi',

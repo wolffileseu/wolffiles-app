@@ -903,7 +903,7 @@ return [
     'export_not_ready' => 'Export noch nicht bereit, bitte warte einen Moment.',
     'delete_account_title' => 'Account löschen',
     'delete_account_description' => 'Diese Aktion ist unwiderruflich. Dein Account und alle persönlichen Daten werden dauerhaft gelöscht.',
-    'delete_keeps_uploads' => 'Deine Uploads bleiben erhalten (anonymisiert)',
+    'delete_keeps_uploads' => 'Deine Uploads bleiben und gehen an das Wolffiles-Team. Beiträge und Kommentare zeigen „Gelöschter Nutzer“.',
     'delete_removes_profile' => 'Profil, Avatar und persönliche Daten werden gelöscht',
     'delete_removes_messages' => 'Private Nachrichten werden gelöscht',
     'delete_account_button' => 'Account dauerhaft löschen',
