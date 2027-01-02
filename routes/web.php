@@ -83,7 +83,8 @@ use App\Http\Controllers\Frontend\CampaignCreatorController;
 
 Route::prefix('tools')->name('tools.')->group(function () {
     Route::get('/campaign-creator', [CampaignCreatorController::class, 'index'])->name('campaign-creator');
-    Route::get('/campaign-creator/search-maps', [CampaignCreatorController::class, 'searchMaps'])->name('campaign-creator.search-maps');
+    // Jeder Buchstabe sucht neu: zählt nicht als Seitenaufruf
+    Route::get('/campaign-creator/search-maps', [CampaignCreatorController::class, 'searchMaps'])->middleware('throttle:90,1,campaign-maps')->withoutMiddleware(\App\Http\Middleware\TrackUserActivity::class)->name('campaign-creator.search-maps');
     Route::get("/nickname-generator", [\App\Http\Controllers\Frontend\NicknameGeneratorController::class, "index"])->name("nickname-generator");
     Route::get("/omni-bot", [\App\Http\Controllers\Frontend\OmnibotController::class, "index"])->name("omnibot");
     Route::get("/omni-bot/download/{map}", [\App\Http\Controllers\Frontend\OmnibotController::class, "download"])->name("omnibot.download");
