@@ -19,6 +19,7 @@ class DeleteUserAccount
             if (method_exists($user, 'sentMessages'))   $user->sentMessages()->delete();
             if (method_exists($user, 'receivedMessages')) $user->receivedMessages()->delete();
             if (method_exists($user, 'profileFields'))  $user->profileFields()->delete();
+            $user->fileLists()->delete(); // das Konto wird nur als gelöscht markiert, die Datenbank räumt hier nicht auf
             $user->notifications()->delete();
             $user->delete();
         });
