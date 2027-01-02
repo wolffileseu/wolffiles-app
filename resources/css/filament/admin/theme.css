@@ -14,6 +14,14 @@
 @source '../../../../resources/views/filament/**/*';
 @source '../../../../resources/views/forms/**/*';
 
+/* Flaggen-Zeichen unter Windows: Filament setzt 'Inter' als Schrift, diese Ergänzung liefert dafür nur die Flaggen. */
+@font-face {
+    font-family: 'Inter';
+    src: url('/fonts/TwemojiCountryFlags.woff2') format('woff2');
+    font-display: swap;
+    unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067,;
+}
+
 /* ------------------------------------------------------------------ *
  * Wolffiles-Look (seit v2.0.0): dunkel, Bernstein-Akzent, weiche Karten
  * ------------------------------------------------------------------ */

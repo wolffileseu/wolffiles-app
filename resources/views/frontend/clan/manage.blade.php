@@ -180,7 +180,7 @@
                         <div x-show="results.length > 0" x-cloak class="absolute z-20 left-0 mt-1 bg-gray-900 border border-gray-700 rounded-lg shadow-xl max-h-96 w-[420px] overflow-y-auto">
                             <template x-for="p in results" :key="p.id">
                                 <button type="button" @click="pick(p)" class="w-full px-3 py-2 text-left hover:bg-gray-800 flex items-center gap-2 text-sm">
-                                    <template x-if="p.country"><img :src="`https://flagcdn.com/${p.country.toLowerCase()}.svg`" class="w-4 h-3" :alt="p.country"></template>
+                                    <template x-if="p.country"><img :src="`/images/flags/${p.country.toLowerCase()}.svg`" class="w-4 h-3" :alt="p.country"></template>
                                     <span class="text-amber-400 flex-1" x-html="p.name_html || p.name"></span>
                                     <span class="text-gray-500 text-xs">ELO <span x-text="p.elo"></span></span>
                                 </button>

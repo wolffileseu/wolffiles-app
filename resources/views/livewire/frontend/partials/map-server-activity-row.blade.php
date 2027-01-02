@@ -2,7 +2,7 @@
    class="group flex items-center justify-between gap-3 p-3 bg-gray-900/40 hover:bg-gray-900/80 border border-gray-700/40 hover:border-amber-600/40 rounded-md transition-all">
     <div class="flex items-center gap-3 min-w-0 flex-1">
         @if($server->country_code)
-            <img src="https://flagcdn.com/24x18/{{ strtolower($server->country_code) }}.png"
+            <img src="/images/flags/{{ strtolower($server->country_code) }}.svg"
                  alt="{{ $server->country_code }}"
                  class="w-6 h-[18px] flex-shrink-0 rounded-sm shadow"
                  loading="lazy" width="24" height="18"
