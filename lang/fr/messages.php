@@ -973,4 +973,10 @@ return [
     'version_uploaded' => 'Mise en ligne : :date',
     'version_downloads' => ':count téléchargement|:count téléchargements',
     'version_download' => 'Télécharger :title',
+    'storage_database' => 'Taille de la base de données',
+    'storage_files' => 'Stockage des fichiers (S3)',
+    'storage_part_files' => 'Maps et autres fichiers',
+    'storage_part_other' => 'Aperçus et vues 3D',
+    'storage_part_archive' => 'Archives complètes',
+    'storage_measured' => 'État au :date, recalculé chaque jour',
 ];

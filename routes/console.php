@@ -77,9 +77,6 @@ Schedule::command('analytics:warm --period=1 --period=7')->everyTenMinutes()->wi
 Schedule::command('analytics:warm --period=30')->everyThirtyMinutes()->withoutOverlapping()->runInBackground();
 Schedule::command('analytics:warm --period=90 --period=all')->cron('15 */6 * * *')->withoutOverlapping()->runInBackground();
 
-// Refresh offline-server text report
-Schedule::command('tracker:offline-report -q')->everyTenMinutes()->withoutOverlapping();
-
 // Refresh offline-server text report every 10 min
 Schedule::command('tracker:offline-report -q')->everyTenMinutes()->withoutOverlapping();
 
@@ -152,3 +149,5 @@ Schedule::command('clamav:update')->dailyAt('04:40')->runInBackground()->without
 Schedule::command('wolffiles:virus-scan --budget=50')->hourlyAt(20)->runInBackground()->withoutOverlapping(180);
 // Neue Map-Videos des YouTube-Kanals bei den Dateien eintragen (nur mit YOUTUBE_API_KEY)
 Schedule::command('youtube:sync')->hourlyAt(35)->when(fn () => filled(config('services.youtube.key')))->runInBackground()->withoutOverlapping(30);
+// Größe von Datenbank und Dateispeicher für /statistics (listet den ganzen Speicher, dauert einige Minuten)
+Schedule::command('stats:storage')->dailyAt('06:45')->runInBackground()->withoutOverlapping(120);
