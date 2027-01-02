@@ -211,8 +211,12 @@ class TrackerExtendedController extends Controller
             $query->orderBy('r.rank', 'asc');
         }
 
-        $rankings = $query->paginate(50)->withQueryString();
         $lastComputed = DB::table('tracker_player_rankings_30d')->max('computed_at');
+        // Die Zahl ändert sich nur mit einer neuen Rangliste
+        $total = $lastComputed
+            ? Cache::remember("rankings30d:total:{$game}:{$lastComputed}", 3600, fn () => $query->getCountForPagination())
+            : 0;
+        $rankings = $query->paginate(50, total: $total)->withQueryString();
 
         $rawNames = $this->latestRawNames(collect($rankings->items())->pluck('player_id')->all());
 

@@ -46,8 +46,8 @@ class FileController extends Controller
         if ($tag = $request->input('tag')) {
             $query->whereHas('tags', fn ($q) => $q->where('slug', $tag));
         }
-        $files = FileSearch::families($query, $request->input('sort'), $search)
-            ->with(['category', 'screenshots', 'user', 'tags', 'familyMembers:id,family_id'])->paginate(24)->withQueryString();
+        $files = FileSearch::page(FileSearch::families($query, $request->input('sort'), $search)
+            ->with(['category', 'screenshots', 'user', 'tags', 'familyMembers:id,family_id']), 24);
         $categories = Category::whereNull('parent_id')
             ->where('is_active', true)
             ->with(['children' => fn ($q) => $q->withFamilyCount()])

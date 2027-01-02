@@ -47,8 +47,8 @@ class CategoryController extends Controller
 
         FileSearch::filters($query, $request);
 
-        $files = FileSearch::families($query, $request->input('sort'))
-            ->with(['category', 'screenshots', 'user', 'tags', 'familyMembers:id,family_id'])->paginate(24)->withQueryString();
+        $files = FileSearch::page(FileSearch::families($query, $request->input('sort'))
+            ->with(['category', 'screenshots', 'user', 'tags', 'familyMembers:id,family_id']), 24);
         $typeCounts = FileSearch::typeCounts($category);
 
         // #30 SEO

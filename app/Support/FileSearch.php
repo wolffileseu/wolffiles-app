@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Category;
 use App\Models\File;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -84,6 +85,20 @@ class FileSearch
         };
 
         return $query->orderByDesc('files.id');
+    }
+
+    /**
+     * Eine Seite der Liste: erst nur die Nummern sortieren, dann die Dateien dazu laden.
+     * Ganze Zeilen (Readme, Metadaten) zu sortieren dauert ein Vielfaches.
+     */
+    public static function page(Builder $query, int $perPage): LengthAwarePaginator
+    {
+        $page = (clone $query)->setEagerLoads([])->select('files.id')->paginate($perPage)->withQueryString();
+        $order = $page->getCollection()->pluck('id')->flip();
+        $files = File::query()->setEagerLoads($query->getEagerLoads())->where('status', 'approved')
+            ->whereIn('id', $order->keys())->get()->sortBy(fn (File $file) => $order[$file->id])->values();
+
+        return $page->setCollection($files);
     }
 
     /** Wie gut eine Datei passt (0 = genau), als SQL mit Werten. */

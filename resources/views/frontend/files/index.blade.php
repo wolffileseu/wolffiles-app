@@ -51,11 +51,7 @@
 
         {{-- Tag Quick Filters --}}
         @php
-            $popularTags = \App\Models\Tag::withCount(['files' => fn($q) => $q->where('status', 'approved')])
-                ->having('files_count', '>', 0)
-                ->orderByDesc('files_count')
-                ->limit(20)
-                ->get();
+            $popularTags = \App\Models\Tag::popular();
         @endphp
         @if($popularTags->isNotEmpty())
             <div class="flex flex-wrap gap-2 mb-6">
