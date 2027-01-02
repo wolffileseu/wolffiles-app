@@ -48,3 +48,20 @@ it('serves models but nothing else through the model path', function () {
 it('knows lightmaps, which must not become a JPG', function (string $path, bool $lightmap) {
     expect(App\Services\BspExtractorService::isLightmap($path))->toBe($lightmap);
 })->with([['maps/(UM)rush/lm_0000.tga', true], ['maps/rush.tga', false], ['textures/maps/x/lm_0000.tga', false]]);
+
+it('never takes the lightmap of another map', function () {
+    Illuminate\Support\Facades\Schema::create('shared_map_assets', function (Illuminate\Database\Schema\Blueprint $t) {
+        $t->string('stem');
+        $t->string('name');
+        $t->string('s3_key');
+        $t->integer('file_id');
+    });
+    $other = modelFile();
+    $file = modelFile(['slug' => 'zwei']);
+    Storage::disk('s3')->put("bsp/{$other->id}/assets/maps/alt/lm_0003.png", 'fremd');
+    Storage::disk('s3')->put("bsp/{$file->id}/assets/maps/neu/lm_0000.png", 'eigen');
+    App\Services\SharedAssetIndex::add($other->id, ["bsp/{$other->id}/assets/maps/alt/lm_0003.png"]);
+
+    expect($this->get("/tex-proxy/{$file->id}/maps/neu/lm_0000.png")->assertOk()->getContent())->toBe('eigen');
+    $this->get("/tex-proxy/{$file->id}/maps/neu/lm_0003.png")->assertOk()->assertHeader('X-Texture-Missing', '1');
+});

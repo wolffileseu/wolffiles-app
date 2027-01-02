@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Throwable;
 use App\Models\File;
 use App\Models\MissingTexture;
+use App\Services\BspExtractorService;
 use App\Services\GameAssetMapper;
 use App\Services\PoolAssetIndex;
 use App\Services\ShaderResolver;
@@ -57,6 +58,11 @@ class TexProxyController extends Controller
         // Modelle (Lampen, Fahrzeuge …) und ihre Texturlisten: nur genau diese Datei, sonst 404
         if (preg_match('#^models/[^\\\\]+\.(md3|skin)$#i', $path)) {
             return $this->model($fileId, $path);
+        }
+
+        // Lichtkarten passen nur zur eigenen Map: nie die gleichnamige Datei einer anderen nehmen
+        if (BspExtractorService::isLightmap($path)) {
+            return $this->tryS3($fileId, $path) ?? $this->tryGamePool($fileId, $path) ?? $this->placeholder();
         }
 
         // 0. Editor-Werkzeugtexturen (caulk, clip, nodraw …) werden im Spiel nie
