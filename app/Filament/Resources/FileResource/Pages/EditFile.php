@@ -4,6 +4,7 @@ namespace App\Filament\Resources\FileResource\Pages;
 
 use Filament\Actions\DeleteAction;
 use Exception;
+use App\Jobs\ScanFileForViruses;
 use App\Models\File;
 use App\Filament\Resources\FileResource;
 use App\Models\FileScreenshot;
@@ -15,6 +16,8 @@ use Illuminate\Support\Facades\Storage;
 /** @method File getRecord() */
 class EditFile extends EditRecord
 {
+    use \App\Filament\Concerns\KeepsScanResult;
+
     protected static string $resource = FileResource::class;
 
     protected function getHeaderActions(): array
@@ -27,6 +30,15 @@ class EditFile extends EditRecord
                 ->color('warning')
                 ->url(fn () => \App\Support\AdminUrl::website(route('admin.file-replace.show', $this->getRecord(), absolute: false)))
                 ->visible(fn () => auth()->user()?->can('update', $this->getRecord())),
+            Actions\Action::make('scanAgain')
+                ->label(__('Scan for viruses again'))
+                ->icon('heroicon-o-shield-check')
+                ->color('gray')
+                ->visible(fn () => auth()->user()?->can('update', $this->getRecord()))
+                ->action(function () {
+                    ScanFileForViruses::dispatch($this->getRecord());
+                    Notification::make()->title(__('The scan is running. Reload the page in about a minute.'))->success()->send();
+                }),
             DeleteAction::make(),
         ];
     }

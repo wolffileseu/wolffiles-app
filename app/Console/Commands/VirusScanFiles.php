@@ -181,7 +181,7 @@ class VirusScanFiles extends Command
                     Log::warning("VirusScan: INFECTED [{$file->id}] {$file->title}: {$threat}");
                 } elseif ($scan['code'] > 1) {
                     $this->errors++;
-                    $this->updateFile($file, true, null, 'Scan error: ' . mb_substr($scan['output'], 0, 200));
+                    $this->updateFile($file, true, null, 'Scan error: ' . mb_substr(ClamAv::error($scan), 0, 200));
                     Log::error("VirusScan: Error [{$file->id}]: {$scan['output']}");
                 } else {
                     $this->clean++;

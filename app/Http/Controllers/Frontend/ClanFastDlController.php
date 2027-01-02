@@ -8,6 +8,7 @@ use App\Models\FastDl\FastDlClan;
 use App\Models\FastDl\FastDlClanFile;
 use App\Models\FastDl\FastDlDirectory;
 use App\Models\FastDl\FastDlGame;
+use App\Services\MultipartUploadService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -141,10 +142,11 @@ class ClanFastDlController extends Controller
 
         $isMultipart = $request->filled('file_s3_key');
 
-        $rules = ['directory' => 'required|string|max:50'];
+        // Beides wird Teil des Speicherpfads: kein „..“ und kein Schrägstrich, sonst landet die Datei im Ordner anderer
+        $rules = ['directory' => ['required', 'string', 'max:50', 'regex:/\A(?!\.)[A-Za-z0-9_.\-]+\z/']];
         if ($isMultipart) {
-            $rules['file_s3_key'] = 'required|string|max:500';
-            $rules['file_filename'] = 'required|string|max:255';
+            $rules['file_s3_key'] = ['bail', 'required', 'string', 'max:500', MultipartUploadService::ownUpload('fastdl')];
+            $rules['file_filename'] = ['required', 'string', 'max:255', 'not_regex:#[/\\\\\x00-\x1F]|\A\.{1,2}\z#'];
             $rules['file_size'] = 'required|integer|min:1';
         } else {
             $rules['file'] = 'required|file|max:102400';

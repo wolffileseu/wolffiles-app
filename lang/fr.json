@@ -2425,5 +2425,7 @@
     "to": "à",
     "of": "sur",
     "results": " ",
-    "Verify your email address": "Confirmer l’adresse e-mail"
+    "Verify your email address": "Confirmer l’adresse e-mail",
+    "Scan for viruses again": "Relancer l'analyse antivirus",
+    "The scan is running. Reload the page in about a minute.": "L'analyse est en cours. Rechargez la page dans une minute environ."
 }

@@ -10,6 +10,7 @@ use App\Models\Demo;
 use App\Models\Category;
 use App\Models\Download;
 use App\Models\Tag;
+use App\Services\MultipartUploadService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -157,7 +158,7 @@ class DemoController extends Controller
         ];
 
         if ($isMultipart) {
-            $rules['file_s3_key'] = 'required|string|max:500';
+            $rules['file_s3_key'] = ['bail', 'required', 'string', 'max:500', MultipartUploadService::ownUpload('demos')];
             $rules['file_filename'] = 'required|string|max:255';
             $rules['file_size'] = 'required|integer|min:1';
             $rules['file_hash'] = 'nullable|string|size:64';

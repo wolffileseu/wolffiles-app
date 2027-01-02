@@ -18,5 +18,7 @@
     "to": "až",
     "of": "z",
     "results": "výsledků",
-    "Verify your email address": "Ověřit e-mailovou adresu"
+    "Verify your email address": "Ověřit e-mailovou adresu",
+    "Scan for viruses again": "Znovu zkontrolovat viry",
+    "The scan is running. Reload the page in about a minute.": "Kontrola probíhá. Načtěte stránku znovu asi za minutu."
 }

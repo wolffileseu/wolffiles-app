@@ -10,7 +10,9 @@ use App\Models\Tag;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use App\Services\AutoApproveService;
+use App\Services\MultipartUploadService;
 use App\Jobs\AnalyzeUploadedFile;
 use App\Jobs\ScanFileForViruses;
 
@@ -70,6 +72,10 @@ class FileUploadApiController extends Controller
         $validated = $request->validate($rules);
 
         $user = $request->user();
+
+        if ($isMultipart && ! MultipartUploadService::belongsTo($validated['file_s3_key'], $user->id, 'files')) {
+            throw ValidationException::withMessages(['file_s3_key' => ['This upload does not exist or has expired.']]);
+        }
 
         // ── Game mapping ─────────────────────────────────────────────────────
         // App sends "auto" / "et" / "rtcw" — DB stores "ET" / "RtCW" or null (auto-detect later)
@@ -259,10 +265,27 @@ class FileUploadApiController extends Controller
             ->files()
             ->with(['category', 'tags', 'primaryScreenshot'])
             ->latest()
-            ->paginate($request->get('per_page', 50));
+            ->paginate(max(1, min((int) $request->get('per_page', 50), 100)));
 
         return response()->json([
-            'data'         => $files->items(),
+            'data'         => array_map(fn (File $f) => [
+                'id'               => $f->id,
+                'title'            => $f->title,
+                'slug'             => $f->slug,
+                'status'           => $f->status,
+                'rejection_reason' => $f->rejection_reason,
+                'game'             => $f->game,
+                'version'          => $f->version,
+                'category'         => $f->category?->name,
+                'tags'             => $f->tags->pluck('name'),
+                'file_name'        => $f->file_name,
+                'file_size'        => $f->file_size,
+                'download_count'   => $f->download_count,
+                'thumbnail'        => $f->primaryScreenshot?->url,
+                'created_at'       => $f->created_at?->toIso8601String(),
+                'published_at'     => $f->published_at?->toIso8601String(),
+                'url'              => route('files.show', $f),
+            ], $files->items()),
             'total'        => $files->total(),
             'per_page'     => $files->perPage(),
             'current_page' => $files->currentPage(),

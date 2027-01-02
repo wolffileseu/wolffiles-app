@@ -1993,5 +1993,7 @@
     "to": "bis",
     "of": "von",
     "results": "Ergebnissen",
-    "Verify your email address": "E-Mail-Adresse bestätigen"
+    "Verify your email address": "E-Mail-Adresse bestätigen",
+    "Scan for viruses again": "Neu auf Viren prüfen",
+    "The scan is running. Reload the page in about a minute.": "Die Prüfung läuft. Lade die Seite in etwa einer Minute neu."
 }

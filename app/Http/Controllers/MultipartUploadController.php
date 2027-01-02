@@ -135,12 +135,17 @@ class MultipartUploadController extends Controller
         if (!$session || $session['user_id'] !== $request->user()->id) {
             return response()->json(['error' => __('site.invalid_or_expired_upload_session')], 403);
         }
+        if ($session['key'] !== $data['key']) {
+            return response()->json(['error' => 'Key mismatch'], 403);
+        }
 
         $location = $this->service->complete(
             $data['uploadId'],
             $data['key'],
             $data['parts']
         );
+
+        MultipartUploadService::remember($data['key'], $request->user()->id, $session['target']);
 
         // Cleanup session
         Cache::forget("mpu:{$data['uploadId']}");
@@ -177,6 +182,9 @@ class MultipartUploadController extends Controller
         $session = Cache::get("mpu:{$data['uploadId']}");
         if (!$session || $session['user_id'] !== $request->user()->id) {
             return response()->json(['error' => __('site.invalid_session')], 403);
+        }
+        if ($session['key'] !== $data['key']) {
+            return response()->json(['error' => 'Key mismatch'], 403);
         }
 
         $this->service->abort($data['uploadId'], $data['key']);

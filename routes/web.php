@@ -400,17 +400,21 @@ Route::get('/tex-proxy/{file_id}/{path}', App\Http\Controllers\TexProxyControlle
 
 // Shader-Liste einer Map (Autoloader fuer den 3D-Viewer)
 Route::get('/bsp-shaders/{file_id}', function (int $file_id) {
-    $urls = \Illuminate\Support\Facades\Cache::remember("bsp-shader-list:{$file_id}", 3600, function () use ($file_id) {
-        $out = [];
-        try {
+    try {
+        $urls = \Illuminate\Support\Facades\Cache::remember("bsp-shader-list:{$file_id}", 3600, function () use ($file_id) {
+            $out = [];
             foreach (\Illuminate\Support\Facades\Storage::disk('s3')->files("bsp/{$file_id}/assets/scripts") as $f) {
                 if (\Illuminate\Support\Str::endsWith(strtolower($f), '.shader')) {
                     $out[] = '/tex-proxy/'.$file_id.'/'.substr($f, strlen("bsp/{$file_id}/assets/"));
                 }
             }
-        } catch (\Throwable $e) {}
-        return $out;
-    });
+
+            return $out;
+        });
+    } catch (\Throwable) {
+        $urls = []; // Speicher nicht erreichbar: nicht merken, der nächste Aufruf versucht es wieder
+    }
+
     return response()->json($urls);
 })->where('file_id', '[0-9]{1,18}')->name('bsp.shaders')->withoutMiddleware(VIEWER_STATELESS);
 // Public API Documentation
@@ -662,25 +666,6 @@ Route::middleware("auth")->prefix("dm")->name("dm.")->group(function () {
     Route::post("/{conversation}/reply",   [DmController::class, "reply"])->name("reply")->whereNumber("conversation");
     Route::delete("/{conversation}",       [DmController::class, "softDelete"])->name("delete")->whereNumber("conversation");
 });
-
-// TEMPORARY DEBUG - REMOVE AFTER USE
-Route::get('/__omnibot_trigger/{id}', function (int $id) {
-    $start = microtime(true);
-    $startCwd = getcwd();
-    $file = App\Models\File::findOrFail($id);
-    $svc = app(App\Services\OmnibotWaypointService::class);
-    $result = $svc->scanFile($file);
-    $afterCwd = getcwd();
-    return response()->json([
-        'file_id' => $file->id,
-        'file_name' => $file->file_name,
-        'cwd_before' => $startCwd,
-        'cwd_after' => $afterCwd,
-        'result' => $result,
-        'duration_ms' => round((microtime(true) - $start) * 1000, 2),
-        'pid' => getmypid(),
-    ]);
-})->where('id', '[0-9]{1,18}');
 
 // Testserver System (public testing) 
 require __DIR__ . '/testserver-routes.php';

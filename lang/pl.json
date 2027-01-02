@@ -18,5 +18,7 @@
     "to": "–",
     "of": "z",
     "results": " ",
-    "Verify your email address": "Potwierdź adres e-mail"
+    "Verify your email address": "Potwierdź adres e-mail",
+    "Scan for viruses again": "Skanuj ponownie pod kątem wirusów",
+    "The scan is running. Reload the page in about a minute.": "Skanowanie trwa. Odśwież stronę za około minutę."
 }

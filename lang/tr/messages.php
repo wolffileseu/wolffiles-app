@@ -197,6 +197,7 @@ return [
     'file_info' => 'Dosya bilgileri',
     'file_request' => 'Dosya isteği',
     'file_size' => 'Boyut',
+    'upload_expired' => 'Bu yükleme bulunamadı veya süresi doldu. Lütfen dosyayı yeniden yükleyin.',
     'file_uploaded' => 'Dosya yüklendi',
     'file_uploaded_success' => 'Dosya başarıyla yüklendi',
     'file_uploaded_pending' => 'Gönderiminiz için teşekkür ederiz! Dosya, bir ekip üyesi tarafından incelenip onaylandıktan sonra burada görünecek.',

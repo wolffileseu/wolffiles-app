@@ -197,6 +197,7 @@ return [
     'file_info' => 'Informace o souboru',
     'file_request' => 'Žádost o soubor',
     'file_size' => 'Velikost',
+    'upload_expired' => 'Tento nahraný soubor neexistuje nebo jeho platnost vypršela. Nahrajte ho prosím znovu.',
     'file_uploaded' => 'Soubor nahrán',
     'file_uploaded_success' => 'Soubor byl úspěšně nahrán',
     'file_uploaded_pending' => 'Děkujeme za váš příspěvek! Soubor se zde objeví, jakmile ho zkontroluje a schválí člen týmu.',

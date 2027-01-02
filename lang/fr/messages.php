@@ -195,6 +195,7 @@ return [
     'file_info' => 'Infos du fichier',
     'file_request' => 'Demande de fichier',
     'file_size' => 'Taille',
+    'upload_expired' => 'Cet envoi n\'existe pas ou a expiré. Veuillez envoyer le fichier à nouveau.',
     'file_uploaded' => 'Fichier uploadé',
     'file_uploaded_success' => 'Fichier uploadé avec succès',
     'file_uploaded_pending' => 'Merci pour votre contribution ! Le fichier apparaîtra ici une fois examiné et approuvé par un membre de l\'équipe.',

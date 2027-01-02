@@ -34,6 +34,7 @@ class LogApiRequests
 
             // Query String kürzen + API Key rausfiltern falls vorhanden
             $qs = $request->getQueryString();
+            $qs = $qs === null ? null : preg_replace('/(^|&)api_key=[^&]*/i', '$1api_key=***', $qs);
             if ($qs && strlen($qs) > 500) {
                 $qs = substr($qs, 0, 500);
             }

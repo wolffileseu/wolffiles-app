@@ -26,9 +26,7 @@ class MatchController extends Controller
         $limit  = $this->limit($request, 25, 100);
         $offset = max(0, (int) $request->query('offset', 0));
 
-        $query = DB::table('tracker_matches as m')
-            ->leftJoin('tracker_servers as s', 's.id', '=', 'm.server_id')
-            ->orderByDesc('m.started_at');
+        $query = DB::table('tracker_matches as m')->orderByDesc('m.started_at')->orderByDesc('m.id');
 
         if ($request->filled('server_id')) {
             $query->where('m.server_id', (int) $request->query('server_id'));
@@ -38,12 +36,16 @@ class MatchController extends Controller
         }
 
         // fetch limit + 1 to compute has_more without an expensive COUNT
-        $rows = $query->offset($offset)->limit($limit + 1)->get([
-            'm.id', 'm.server_id', 's.hostname_clean as server_name',
-            'm.map_name', 'm.started_at', 'm.ended_at', 'm.duration_seconds',
-            'm.end_reason', 'm.player_count_max', 'm.player_count_avg',
-            'm.players_at_start', 'm.players_at_end', 'm.total_kills', 'm.total_deaths',
-        ]);
+        // Erst nur die Nummern aus dem Index, dann die Zeilen: sonst liest ein großes offset alles davor mit
+        $ids = $query->offset($offset)->limit($limit + 1)->pluck('m.id');
+        $rows = DB::table('tracker_matches as m')
+            ->leftJoin('tracker_servers as s', 's.id', '=', 'm.server_id')
+            ->whereIn('m.id', $ids)->orderByDesc('m.started_at')->orderByDesc('m.id')->get([
+                'm.id', 'm.server_id', 's.hostname_clean as server_name',
+                'm.map_name', 'm.started_at', 'm.ended_at', 'm.duration_seconds',
+                'm.end_reason', 'm.player_count_max', 'm.player_count_avg',
+                'm.players_at_start', 'm.players_at_end', 'm.total_kills', 'm.total_deaths',
+            ]);
 
         $hasMore = $rows->count() > $limit;
         $rows = $rows->take($limit);
@@ -242,12 +244,13 @@ class MatchController extends Controller
         $limit  = $this->limit($request, 25, 100);
         $offset = max(0, (int) $request->query('offset', 0));
 
+        // Erst die Nummern aus dem Index, siehe index()
+        $ids = DB::table('tracker_player_match_stats')->where('player_id', $player->id)
+            ->orderByDesc('created_at')->orderByDesc('id')->offset($offset)->limit($limit + 1)->pluck('id');
         $rows = DB::table('tracker_player_match_stats as ps')
             ->leftJoin('tracker_matches as m', 'm.id', '=', 'ps.match_id')
             ->leftJoin('tracker_servers as s', 's.id', '=', 'ps.server_id')
-            ->where('ps.player_id', $player->id)
-            ->orderByDesc('ps.created_at')
-            ->offset($offset)->limit($limit + 1)
+            ->whereIn('ps.id', $ids)->orderByDesc('ps.created_at')->orderByDesc('ps.id')
             ->get([
                 'ps.match_id', 'ps.server_id', 's.hostname_clean as server_name',
                 'm.map_name', 'm.started_at',

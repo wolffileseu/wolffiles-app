@@ -7,6 +7,32 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.80 – 2027-01-02
+
+### Neu
+- API: `GET /api/v1/files` mit Filtern (Spielart, Video, Autor, Jahr, Spiel, Kategorie), 10 Sortierungen und Blättern; dieselben Filter in Suche, latest, top, trending und random.
+- API-Seite in 8 Sprachen mit Beispielen für curl, JavaScript und PHP, „Ausprobieren“ und Filter. Dazu eine OpenAPI-3.1-Beschreibung unter `/api/v1/openapi.json`. Seite, Datei und Speicherzeiten kommen aus einer Quelle (`resources/docs/api.php`), Tests rufen jede beschriebene Adresse auf.
+
+### Verbessert
+- API-Antworten werden kurz gespeichert (ETag, Age, Cache-Control), Bestenlisten, Spielersuche, Matches und zufällige Datei sind schneller.
+- Map-Seiten warten beim ersten Aufruf nicht mehr auf den Dateispeicher (bis zu 17 s): Die Shader-Liste kommt erst mit der 3D-Ansicht. Auch die Seiten vieler Spieler öffnen schneller.
+- Eigene Limits je Bereich, mit 429 und Retry-After. Suchen: 120 je Minute.
+
+### Sicherheit
+- Große Uploads (Dateien, Demos, Clan-FastDL und API) lassen sich nur noch von dem Konto eintragen, das sie hochgeladen hat.
+- Clan-FastDL: Ordner- und Dateinamen dürfen nicht mehr aus dem Ordner des Clans herausführen.
+- Eine vergessene Test-Adresse für den Omni-Bot-Scan ist entfernt.
+
+### Behoben
+- `/api/v1/files/my` war nicht erreichbar, Fehler kamen teils als HTML, und `limit=-1` lieferte ganze Listen.
+- Die Clan-Liste der API enthielt E-Mail-Adressen und Verwaltungsfelder; versteckte Profile und Bots standen in Spielerlisten, Ranglisten und Clans.
+- Blättern in Bestenlisten ohne doppelte oder fehlende Spieler.
+- Virenprüfung: Ein abgebrochener Lauf galt als erledigt und wurde nie wiederholt. Jetzt wird stündlich neu geprüft, und die Meldung nennt den Grund.
+- Admin: Speichern machte aus „noch nicht geprüft“ einen Virusfund. Dazu neu: Knopf „Neu auf Viren prüfen“.
+
+### Geändert
+- `players_online` ist eine Zahl, ungültige Filterwerte geben 422, `limit` ist höchstens 500.
+
 ## 2.1.79 – 2027-01-02
 
 ### Verbessert

@@ -43,7 +43,7 @@ class KillController extends Controller
         $query = $this->baseQuery()->where($col, $player->id);
         $this->applyBotFilter($query, $request);
 
-        $rows = $query->orderByDesc('k.killed_at')
+        $rows = $query->orderByDesc('k.killed_at')->orderByDesc('k.id')
             ->offset($offset)->limit($limit + 1)
             ->get($this->columns());
 
@@ -77,7 +77,7 @@ class KillController extends Controller
         $query = $this->baseQuery()->where('k.server_id', $id);
         $this->applyBotFilter($query, $request);
 
-        $rows = $query->orderByDesc('k.killed_at')
+        $rows = $query->orderByDesc('k.killed_at')->orderByDesc('k.id')
             ->offset($offset)->limit($limit + 1)
             ->get($this->columns());
 

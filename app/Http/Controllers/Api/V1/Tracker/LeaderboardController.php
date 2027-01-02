@@ -99,9 +99,10 @@ class LeaderboardController extends Controller
         $col = self::METRICS[$metric]['players'];
 
         $q = DB::table('tracker_players as p')
-            ->where('p.is_bot', 0)
+            // + 0 und COALESCE: fast jede Zeile passt, der Index darauf macht die Abfrage nur langsam
+            ->whereRaw('p.is_bot + 0 = 0')
             ->where('p.status', '!=', 'hidden')
-            ->whereNull('p.merged_into');
+            ->whereRaw('COALESCE(p.merged_into, 0) = 0');
 
         if ($metric === 'elo') {
             // elo_games is currently always 0 (not populated); match the working
@@ -111,8 +112,9 @@ class LeaderboardController extends Controller
             $q->where('p.has_enhanced_data', 1);
         }
 
-        $rows = $q->orderByDesc("p.$col")
-            ->offset($offset)->limit($limit + 1)
+        // Erst nur die Nummern, dann die Zeilen: sonst schleppt die Sortierung bei großem offset alle Spalten mit
+        $ids = $q->orderByDesc("p.$col")->orderByDesc('p.id')->offset($offset)->limit($limit + 1)->pluck('p.id');
+        $rows = DB::table('tracker_players as p')->whereIn('p.id', $ids)->orderByDesc("p.$col")->orderByDesc('p.id')
             ->get([
                 'p.id', 'p.name', 'p.name_clean', 'p.name_html', 'p.country_code',
                 'p.elo_rating', 'p.total_xp', 'p.total_kills', 'p.total_deaths',
@@ -173,7 +175,7 @@ class LeaderboardController extends Controller
             ->where('p.is_bot', 0)
             ->where('p.status', '!=', 'hidden')
             ->whereNull('p.merged_into')
-            ->orderByDesc("r.$col")
+            ->orderByDesc("r.$col")->orderByDesc('r.player_id')
             ->offset($offset)->limit($limit + 1)
             ->get([
                 'r.player_id as id', 'p.name', 'p.name_clean', 'p.name_html', 'p.country_code',

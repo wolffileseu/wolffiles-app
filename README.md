@@ -42,7 +42,14 @@ Wolffiles.eu is a comprehensive file repository and gaming hub serving the ET/Rt
 * Server history, map statistics and peak player tracking
 * Master server polling for ET and RtCW
 * 30-day rolling server rankings (materialized snapshot, refreshed every 10 min)
-* Public tracker API with 10 endpoints under `/api/v1/tracker/`
+* Public tracker API under `/api/v1/tracker/`, documented at `/api-docs` (see Public API below)
+
+### 🔌 Public API
+
+* REST API under `/api/v1`: files, wiki, tutorials and the whole server tracker; reading needs no account
+* Documentation in all 8 languages at `/api-docs`, OpenAPI 3.1 file at `/api/v1/openapi.json`
+* Both are built from `resources/docs/api.php`; `tests/Feature/ApiDocsTest.php` compares it with the routes and `ApiContractTest.php` calls every documented JSON endpoint, so a new or changed endpoint has to be described there (texts in `lang/*/api.php`)
+* Short-lived response cache with `ETag`, `Age` and `Cache-Control`; 1200 requests per minute and IP, searches 120
 
 ### 🎨 Server Banners & Embeds
 

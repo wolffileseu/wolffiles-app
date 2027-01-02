@@ -53,11 +53,12 @@ class ScanFileForViruses implements ShouldQueue
             } elseif ($scan['code'] === 0) {
                 $this->file->update(['virus_scanned' => true, 'virus_clean' => true, 'virus_scan_result' => 'Clean']);
             } else {
-                throw new Exception($scan['output']);
+                throw new Exception(ClamAv::error($scan));
             }
         } catch (Exception $e) {
+            // Nicht als geprüft merken: wolffiles:virus-scan versucht es in der nächsten Stunde noch einmal
             $this->file->update([
-                'virus_scanned' => true,
+                'virus_scanned' => false,
                 'virus_clean' => null,
                 'virus_scan_result' => 'Scan error: ' . mb_substr($e->getMessage(), 0, 200),
             ]);

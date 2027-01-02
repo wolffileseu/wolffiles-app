@@ -58,7 +58,7 @@ class MapController extends Controller
         }
 
         $rows = $query
-            ->orderByDesc("a.$sortCol")
+            ->orderByDesc("a.$sortCol")->orderBy('m.id')
             ->offset($offset)->limit($limit + 1)
             ->get([
                 'm.id', 'm.name', 'm.name_clean', 'm.file_id', 'm.screenshot_path',
@@ -152,7 +152,7 @@ class MapController extends Controller
 
         $rows = DB::table('tracker_server_map_stats')
             ->where('server_id', $id)
-            ->orderByDesc('total_time_minutes')
+            ->orderByDesc('total_time_minutes')->orderBy('id')
             ->offset($offset)->limit($limit + 1)
             ->get(['map_name', 'times_played', 'total_time_minutes', 'avg_players', 'peak_players', 'last_played_at']);
 

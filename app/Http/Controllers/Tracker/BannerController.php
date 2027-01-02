@@ -76,9 +76,9 @@ class BannerController extends Controller
 
         // Cache the fully rendered HTML (60s) — saves both the data queries
         // AND the Blade rendering on every iframe load. Cache key includes
-        // width and language so different embeds don't collide; the response is
+        // width, shown blocks and language so different embeds don't collide; the response is
         // private because the language depends on the visitor.
-        $cacheKey = "banner:server:{$server->id}:embed:html:w{$width}:".app()->getLocale().":v4";
+        $cacheKey = "banner:server:{$server->id}:embed:html:w{$width}:".implode('', array_map('intval', array_slice($opts, 0, 3))).':'.app()->getLocale().':v5';
         $html = Cache::remember(
             $cacheKey,
             now()->addSeconds(30),

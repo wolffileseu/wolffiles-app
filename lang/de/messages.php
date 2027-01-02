@@ -197,6 +197,7 @@ return [
     'file_info' => 'Datei-Info',
     'file_request' => 'Datei-Anfrage',
     'file_size' => 'Größe',
+    'upload_expired' => 'Dieser Upload existiert nicht oder ist abgelaufen. Bitte lade die Datei noch einmal hoch.',
     'file_uploaded' => 'Datei hochgeladen',
     'file_uploaded_success' => 'Datei erfolgreich hochgeladen',
     'file_uploaded_pending' => 'Vielen Dank für deine Einreichung! Die Datei erscheint hier, sobald sie von einem Teammitglied geprüft und freigegeben wurde.',

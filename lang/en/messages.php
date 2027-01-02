@@ -197,6 +197,7 @@ return [
     'file_info' => 'File info',
     'file_request' => 'File request',
     'file_size' => 'Size',
+    'upload_expired' => 'This upload does not exist or has expired. Please upload the file again.',
     'file_uploaded' => 'File uploaded',
     'file_uploaded_success' => 'File uploaded successfully',
     'file_uploaded_pending' => 'Thank you for your submission! The file will appear here once it has been reviewed and approved by a team member.',

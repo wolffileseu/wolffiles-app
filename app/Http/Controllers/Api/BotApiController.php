@@ -45,9 +45,9 @@ class BotApiController extends Controller
             $c = $c->filter(fn ($x) => $x['file']->id === $id);
         }
         $c = $c->first();
-        abort_if(! $c, 404, 'Keine Wegpunkte für diese Map');
+        abort_if(! $c, 404, 'No waypoints for this map.');
         $file = $c['file'];
-        abort_if(($file->file_size ?? 0) > self::MAX_ARCHIVE, 413);
+        abort_if(($file->file_size ?? 0) > self::MAX_ARCHIVE, 413, 'Archive is too large.');
 
         $data = \Illuminate\Support\Facades\Cache::remember("bots:zip:{$file->id}:{$name}", 86400, fn () => base64_encode($this->extract($file, $c['entries'])));
 
@@ -67,7 +67,7 @@ class BotApiController extends Controller
             $archive = $tmp . '/src.' . strtolower(pathinfo($file->file_path, PATHINFO_EXTENSION) ?: 'zip');
             file_put_contents($archive, Storage::disk('s3')->get($file->file_path));
             $helper = new ArchiveHelper($archive);
-            abort_unless($helper->open(), 422, 'Archiv nicht lesbar');
+            abort_unless($helper->open(), 422, 'Archive cannot be read.');
             $wanted = array_map('strtolower', $entries);
             $zipPath = $tmp . '/out.zip';
             $zip = new ZipArchive();
@@ -82,7 +82,7 @@ class BotApiController extends Controller
             }
             $zip->close();
             $helper->close();
-            abort_if($added === 0, 404, 'Wegpunkte im Archiv nicht gefunden');
+            abort_if($added === 0, 404, 'Waypoints not found in the archive.');
 
             return file_get_contents($zipPath);
         } finally {

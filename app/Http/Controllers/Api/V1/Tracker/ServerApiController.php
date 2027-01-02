@@ -56,7 +56,7 @@ class ServerApiController extends Controller
 
         $rows = $query
             ->orderByDesc('s.is_online')
-            ->orderByDesc('s.last_seen_at')
+            ->orderByDesc('s.last_seen_at')->orderByDesc('s.id')
             ->offset($offset)->limit($limit + 1)
             ->get([
                 's.id', 's.game_id', 's.hostname_clean', 's.hostname_html',

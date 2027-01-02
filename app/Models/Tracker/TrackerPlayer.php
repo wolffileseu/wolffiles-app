@@ -65,6 +65,11 @@ class TrackerPlayer extends Model
     public function isClaimed(): bool { return $this->claimed_by_user_id !== null; }
 
     public function scopeActive($query) { return $query->where('status', 'active'); }
+    /**
+     * Für öffentliche Listen: nicht versteckt, nicht in ein anderes Profil überführt. COALESCE mit Absicht: fast jede Zeile
+     * erfüllt das, MariaDB nähme sonst den Index darauf und sortierte alle Spieler, statt den der Sortierung zu lesen.
+     */
+    public function scopeListed($query) { return $query->where('status', '!=', 'hidden')->whereRaw('COALESCE(merged_into, 0) = 0'); }
     public function scopeTopElo($query) { return $query->orderByDesc('elo_rating'); }
 
     /**

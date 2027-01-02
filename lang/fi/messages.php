@@ -196,6 +196,7 @@ return [
     'file_info' => 'Tiedoston tiedot',
     'file_request' => 'Pyydä tiedostoa',
     'file_size' => 'Koko',
+    'upload_expired' => 'Tätä latausta ei ole tai se on vanhentunut. Lähetä tiedosto uudelleen.',
     'file_uploaded' => 'Tiedosto ladattu',
     'file_uploaded_success' => 'Tiedosto ladattu onnistuneesti',
     'file_uploaded_pending' => 'Kiitos tiedostosta! Se ilmestyy tähän heti, kun tiimimme on tarkistanut ja hyväksynyt sen.',

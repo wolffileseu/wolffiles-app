@@ -195,6 +195,7 @@ return [
     'file_info' => 'Informacje o pliku',
     'file_request' => 'Prośba o przesłanie pliku',
     'file_size' => 'Rozmiar',
+    'upload_expired' => 'Ten przesłany plik nie istnieje lub wygasł. Prześlij plik ponownie.',
     'file_uploaded' => 'Plik przesłany (uploadowany)',
     'file_uploaded_success' => 'Plik został przesłany (uploadowany) pomyślnie',
     'file_uploaded_pending' => 'Dziękujemy za przesłanie pliku! Plik pojawi się tutaj po sprawdzeniu i zatwierdzeniu przez członka zespołu.',

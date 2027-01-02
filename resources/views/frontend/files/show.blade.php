@@ -406,26 +406,21 @@
                             if (progressBar) progressBar.style.width = pct + '%';
                         };
 
-                        @php
-$bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.$file->id, 3600, function () use ($file) {
-    $out = [];
-    try {
-        foreach (\Illuminate\Support\Facades\Storage::disk('s3')->files('bsp/'.$file->id.'/assets/scripts') as $f) {
-            if (\Illuminate\Support\Str::endsWith(strtolower($f), '.shader')) {
-                $out[] = '/tex-proxy/'.$file->id.'/'.substr($f, strlen('bsp/'.$file->id.'/assets/'));
-            }
-        }
-    } catch (\Throwable $e) {}
-    return $out;
-});
-@endphp
                         var shaderList = @json(App\Services\GameAssetMapper::fallbackShaderUrls($file->game));
                         shaderList.push('scripts/all_shaders.shader');
-@foreach($bspShaderUrls as $bspU)
-                        shaderList.push(window.location.origin + @json($bspU));
-@endforeach
-                        bspViewer.map.loadShaders(shaderList);
-                        bspViewer.map.load('/bsp-proxy/{{ $file->id }}', 5);
+                        // Die eigenen Shader der Map erst hier holen: Stockt der Speicher, wartet sonst die ganze Seite.
+                        // Ohne Antwort in 8 Sekunden startet die Ansicht ohne sie.
+                        var shaderAbort = new AbortController();
+                        var shaderTimer = setTimeout(function() { shaderAbort.abort(); }, 8000);
+                        fetch('/bsp-shaders/{{ $file->id }}', { signal: shaderAbort.signal })
+                            .then(function(r) { return r.ok ? r.json() : []; })
+                            .catch(function() { return []; })
+                            .then(function(own) {
+                                clearTimeout(shaderTimer);
+                                own.forEach(function(url) { shaderList.push(window.location.origin + url); });
+                                bspViewer.map.loadShaders(shaderList);
+                                bspViewer.map.load('/bsp-proxy/{{ $file->id }}', 5);
+                            });
 
                         // === CONTROLS ===
 

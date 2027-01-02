@@ -21,6 +21,7 @@ use App\Services\Tracker\MapPeaks;
 use App\Services\StatisticsService;
 use App\Support\FileSearch;
 use App\Support\VersionSuggestions;
+use App\Services\MultipartUploadService;
 use Illuminate\Http\Request;
 use App\Notifications\NewFileUploaded;
 use App\Models\User;
@@ -304,7 +305,7 @@ class FileController extends Controller
         ];
 
         if ($isMultipart) {
-            $rules['file_s3_key'] = 'required|string|max:500';
+            $rules['file_s3_key'] = ['bail', 'required', 'string', 'max:500', MultipartUploadService::ownUpload('files')];
             $rules['file_filename'] = 'required|string|max:255';
             $rules['file_size'] = 'required|integer|min:1';
             $rules['file_hash'] = 'nullable|string|size:64';

@@ -197,6 +197,7 @@ return [
     'file_info' => 'Bestandsinfo',
     'file_request' => 'Bestandsaanvraag',
     'file_size' => 'Grootte',
+    'upload_expired' => 'Deze upload bestaat niet of is verlopen. Upload het bestand opnieuw.',
     'file_uploaded' => 'Bestand geüpload',
     'file_uploaded_success' => 'Bestand succesvol geüpload',
     'file_uploaded_pending' => 'Bedankt voor je inzending! Het bestand verschijnt hier zodra het is gecontroleerd en goedgekeurd door een teamlid.',

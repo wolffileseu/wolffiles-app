@@ -534,14 +534,17 @@ class TrackerExtendedController extends Controller
     // ── API Endpoints ──
     public function apiRankings(Request $request)
     {
-        $period = $request->get('period', 'alltime');
+        $period = (string) $request->string('period', 'alltime');
+        // Die Doku nannte lange month und week
+        $period = ['month' => 'monthly', 'week' => 'weekly', 'day' => 'daily'][$period] ?? $period;
         $latestDate = TrackerRanking::where('period', $period)->max('period_date');
         if (!$latestDate) return response()->json(['data' => []]);
 
         return response()->json(
             TrackerRanking::with('player:id,name,name_clean,country_code,elo_rating')
+                ->join('tracker_players as p', 'p.id', '=', 'tracker_rankings.player_id')->where('p.status', '!=', 'hidden')
                 ->where('period', $period)->where('period_date', $latestDate)
-                ->orderBy('rank')->paginate($request->get('limit', 50))
+                ->orderBy('rank')->orderBy('tracker_rankings.id')->paginate(self::apiLimit($request), ['tracker_rankings.*'])->appends($request->only('period', 'limit'))
         );
     }
 
@@ -550,8 +553,19 @@ class TrackerExtendedController extends Controller
         $query = TrackerClan::where('status', 'active')->where(function ($q) {
             $q->where('member_count', '>', 0)->orWhere('is_verified', true);
         });
-        if ($q = $request->get('q')) $query->where(fn($qr) => $qr->where('tag_clean', 'LIKE', "%{$q}%")->orWhere('name', 'LIKE', "%{$q}%"));
-        return response()->json($query->orderByDesc('member_count')->paginate($request->get('limit', 50)));
+        if ($q = (string) $request->string('q')) $query->where(fn($qr) => $qr->where('tag_clean', 'LIKE', "%{$q}%")->orWhere('name', 'LIKE', "%{$q}%"));
+
+        // Nur öffentliche Spalten, keine E-Mail und keine Verwaltungsfelder
+        return response()->json($query->orderByDesc('member_count')->orderBy('id')->paginate(self::apiLimit($request), [
+            'id', 'tag', 'tag_clean', 'name', 'description', 'website', 'discord', 'country', 'country_code',
+            'member_count', 'active_member_count', 'avg_elo', 'total_play_time_minutes', 'status', 'is_verified',
+            'first_seen_at', 'last_seen_at', 'created_at', 'updated_at',
+        ])->appends($request->only('q', 'limit')));
+    }
+
+    private static function apiLimit(Request $request): int
+    {
+        return max(1, min((int) $request->input('limit', 50), 500));
     }
 
     // === MATCH BROWSER (Commit 1) ===
