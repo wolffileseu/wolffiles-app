@@ -320,6 +320,9 @@
     .wiki-tablewrap > .wikitable { width: max-content; }
     .wikitable th, .wikitable td { max-width: 16rem; }
 }
+/* Mehr Spalten, als Platz ist (wiki-theme.js): Hinweis darüber, rechter Rand läuft aus */
+.wiki-tablewrap.is-wide::before { content: "↔"; display: block; position: sticky; left: 0; width: max-content; font-size: 16px; line-height: 1; color: var(--wiki-text-muted); padding-bottom: 0.25rem; }
+.wiki-tablewrap.is-wide:not(.is-end) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
 
 /* ===== Lists ===== */
 .wiki-bodycontent ul.wiki-list,
