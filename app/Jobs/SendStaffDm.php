@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\Pm\PmMessage;
 use App\Models\User;
 use App\Services\DiscordDm;
 use App\Services\StaffDm;
@@ -68,6 +69,16 @@ class SendStaffDm implements ShouldQueue
             return;
         }
 
+        // Private Nachrichten: bis zu welcher in dieser Unterhaltung schon gemeldet wurde
+        if ($this->kind === 'pm') {
+            $conversation = PmMessage::whereKey($this->id)->value('conversation_id');
+            $last = (int) PmMessage::where('conversation_id', $conversation)->max('id');
+            $told = "staff-dm:pm:{$conversation}:{$user->id}";
+            if (Cache::get($told, 0) >= $this->id) {
+                return;
+            }
+        }
+
         $payload = $this->withLocale($user->preferredLocale() ?? config('app.locale'), fn () => $test ? StaffDmMessage::test() : $this->payload($dm, $user));
         if (! $payload) {
             return;
@@ -77,6 +88,9 @@ class SendStaffDm implements ShouldQueue
 
         if ($result === 'sent') {
             Cache::put("staff-dm:sent:{$nonce}", 1, now()->addDay());
+            if ($this->kind === 'pm') {
+                Cache::put($told, $last, now()->addDays(3));
+            }
         }
         $user->refresh(); // Discord kann dauern: inzwischen geänderte Einstellungen nicht überschreiben
 
@@ -97,14 +111,20 @@ class SendStaffDm implements ShouldQueue
     private function payload(StaffDm $dm, User $user): ?array
     {
         $count = $dm->countFor($this->window, $user->id);
-        if ($count <= StaffDm::LIMIT) {
-            return StaffDmMessage::single($this->kind, $this->class, $this->id, $this->actor, $user);
+        $single = fn () => StaffDmMessage::single($this->kind, $this->class, $this->id, $this->actor, $user);
+        if ($this->kind !== 'pm' && $count <= 1) {
+            return $single();
         }
 
-        // Der erste Job des Zeitfensters verschickt die Zusammenfassung, auch wenn er es mehrmals versuchen muss
+        // Der erste Job des Zeitfensters verschickt die Zusammenfassung, auch wenn er es mehrmals versuchen muss.
+        // Bei privaten Nachrichten gilt das immer: eine Meldung je Unterhaltung mit der Zahl der ungelesenen.
         $key = "staff-dm:summary:{$this->window}:{$user->id}";
         Cache::add($key, $this->class.$this->id, now()->addDay());
 
-        return Cache::get($key) === $this->class.$this->id ? StaffDmMessage::summary($this->kind, $count, $user) : null;
+        if (Cache::get($key) !== $this->class.$this->id) {
+            return null;
+        }
+
+        return $this->kind === 'pm' ? $single() : StaffDmMessage::summary($this->kind, $count, $user);
     }
 }

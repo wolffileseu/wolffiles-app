@@ -13,6 +13,7 @@ use App\Models\Demo;
 use App\Models\File;
 use App\Models\ForumPost;
 use App\Models\LuaScript;
+use App\Models\Pm\PmMessage;
 use App\Models\Report;
 use App\Models\Support\Message;
 use App\Models\Support\Ticket;
@@ -38,6 +39,7 @@ class StaffDm
 {
     /** Art => Einträge, die dazu gehören. Die Reihenfolge gilt auch für die Einstellungen. */
     public const KINDS = [
+        'pm' => [PmMessage::class],
         'uploads' => [File::class],
         'published' => [File::class],
         'comments' => [Comment::class, WikiTalkMessage::class],
@@ -52,8 +54,8 @@ class StaffDm
         'viruses' => [File::class],
     ];
 
-    /** Steht ohnehin öffentlich auf der Website: dafür reicht es, zum Team zu gehören. */
-    private const PUBLIC_KINDS = ['published', 'comments', 'forum'];
+    /** Öffentlich auf der Website oder an den Empfänger selbst gerichtet: dafür reicht es, zum Team zu gehören. */
+    private const PUBLIC_KINDS = ['pm', 'published', 'comments', 'forum'];
 
     /** Mehr als so viele einer Art in einem Zeitfenster: eine Zusammenfassung statt einzelner Nachrichten. */
     public const LIMIT = 5;
@@ -123,6 +125,7 @@ class StaffDm
                 $m->status === 'approved' && ! $m->reviewed_by => 'published',
                 default => null,
             },
+            $m instanceof PmMessage => 'pm',
             $m instanceof Comment => $m->is_approved ? 'comments' : null,
             $m instanceof WikiTalkMessage => 'comments',
             $m instanceof ForumPost => 'forum',
@@ -152,13 +155,21 @@ class StaffDm
 
     private function queue(string $kind, Model $model, ?int $actor): void
     {
-        [$window, $end] = $this->window($kind);
-        $this->count($window, $actor);
+        // Private Nachrichten zählen je Unterhaltung und Absender, sonst stünden fremde mit in der Zahl
+        [$window, $end] = $this->window($model instanceof PmMessage ? "{$kind}{$model->conversation_id}.{$actor}" : $kind);
+        $number = $this->count($window, $actor);
 
-        // Erst am Ende des Zeitfensters: dann steht fest, ob einzeln oder zusammengefasst
+        // Die ersten gehen sofort und einzeln raus. Kommt mehr, wird der Rest bis zum Ende des Zeitfensters gesammelt.
+        if ($number <= self::LIMIT) {
+            [$window, $end] = ["{$window}-sofort{$number}", 0];
+        } else {
+            $window .= '-rest';
+            $this->count($window, $actor);
+        }
+
         SendStaffDm::dispatch($kind, $model::class, (int) $model->getKey(), $actor, $window)
             ->onQueue(config('support.queue'))
-            ->delay(max(0, $end - now()->timestamp) + 5);
+            ->delay(max(0, $end - now()->timestamp) + 3);
     }
 
     /** Eine Meldung darf nie den Vorgang stören, der sie ausgelöst hat. Ins Log kommt nur die Art des Fehlers. */
@@ -184,15 +195,19 @@ class StaffDm
         return [$id, (int) $end];
     }
 
-    private function count(string $window, ?int $actor): void
+    /** @return int die wievielte Meldung es im Zeitfenster ist */
+    private function count(string $window, ?int $actor): int
     {
         foreach (array_filter(["staff-dm:count:{$window}", $actor ? "staff-dm:count:{$window}:{$actor}" : null]) as $key) {
             Cache::add($key, 0, self::KEEP);
-            $count = Cache::increment($key);
+            Cache::increment($key);
         }
-        if (Cache::get("staff-dm:count:{$window}") > self::LIMIT) {
+        $number = (int) Cache::get("staff-dm:count:{$window}");
+        if ($number > self::LIMIT) {
             Cache::put('staff-dm:busy:'.Str::before($window, '-'), 1, self::LONG_WINDOW + self::WINDOW);
         }
+
+        return $number;
     }
 
     /** Ereignisse eines Zeitfensters ohne die eigenen des Empfängers. Ist der Cache leer: 0, dann geht alles einzeln raus. */

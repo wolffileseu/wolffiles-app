@@ -77,16 +77,20 @@ use App\Http\Controllers\Api\EasterEggController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Frontend\WikiController;
 use App\Http\Controllers\Admin\WikiMediaController;
+use App\Http\Controllers\Frontend\PmAttachmentController;
 use App\Http\Controllers\Frontend\TutorialController;
 use App\Http\Controllers\Frontend\CampaignCreatorController;
+use App\Http\Controllers\Frontend\OmnibotController;
 
 Route::prefix('tools')->name('tools.')->group(function () {
     Route::get('/campaign-creator', [CampaignCreatorController::class, 'index'])->name('campaign-creator');
-    Route::get('/campaign-creator/search-maps', [CampaignCreatorController::class, 'searchMaps'])->name('campaign-creator.search-maps');
+    // Jeder Buchstabe sucht neu: zählt nicht als Seitenaufruf
+    Route::get('/campaign-creator/search-maps', [CampaignCreatorController::class, 'searchMaps'])->middleware('throttle:90,1,campaign-maps')->withoutMiddleware(\App\Http\Middleware\TrackUserActivity::class)->name('campaign-creator.search-maps');
     Route::get("/nickname-generator", [\App\Http\Controllers\Frontend\NicknameGeneratorController::class, "index"])->name("nickname-generator");
-    Route::get("/omni-bot", [\App\Http\Controllers\Frontend\OmnibotController::class, "index"])->name("omnibot");
-    Route::get("/omni-bot/download/{map}", [\App\Http\Controllers\Frontend\OmnibotController::class, "download"])->name("omnibot.download");
-    Route::get("/omni-bot/download-all", [\App\Http\Controllers\Frontend\OmnibotController::class, "downloadAll"])->name("omnibot.download-all");
+    Route::get('/omni-bot', [OmnibotController::class, 'index'])->name('omnibot');
+    Route::get('/omni-bot/download/{map}', [OmnibotController::class, 'download'])->middleware('throttle:60,1,omnibot')->name('omnibot.download');
+    Route::get('/omni-bot/download-all', [OmnibotController::class, 'downloadAll'])->middleware('throttle:10,1,omnibot-all')->name('omnibot.download-all');
+    Route::post('/omni-bot/selection', [OmnibotController::class, 'selection'])->middleware('throttle:240,1,omnibot-selection')->name('omnibot.selection');
 });
 
 // Wiki (public)
@@ -121,6 +125,9 @@ Route::middleware(['auth'])->prefix('admin-tools/files/{file:id}')->name('admin.
     Route::get('/replace', [\App\Http\Controllers\Admin\FileReplaceController::class, 'show'])->name('show');
     Route::post('/replace', [\App\Http\Controllers\Admin\FileReplaceController::class, 'store'])->name('store');
 });
+
+// Admin: Anhang einer privaten Nachricht, wird protokolliert
+Route::middleware(['auth'])->get('admin-tools/pm-attachments/{attachment}', [PmAttachmentController::class, 'adminDownload'])->whereNumber('attachment')->name('admin.pm-attachment');
 
 Route::middleware(['auth'])->prefix('admin/wiki-media')->name('admin.wiki-media.')->group(function () {
     Route::post('/upload',    [WikiMediaController::class, 'upload'])->name('upload');
@@ -231,6 +238,9 @@ Route::post('/contact', [ContactController::class, 'send'])->name('contact.send'
 
 // User Profiles (public)
 Route::get('/user/{user}', [ProfileController::class, 'show'])->name('profile.show');
+
+// Abzeichen (public)
+Route::get('/achievements', [\App\Http\Controllers\Frontend\AchievementController::class, 'index'])->name('achievements.index');
 
 // RSS Feed
 Route::get('/rss/files', [RssFeedController::class, 'files'])->name('rss.files');
@@ -668,6 +678,8 @@ Route::middleware("auth")->prefix("dm")->name("dm.")->group(function () {
     Route::delete("/blocks/{block}",       [DmController::class, "unblockUser"])->name("blocks.destroy")->whereNumber("block");
     Route::get("/{conversation}",          [DmController::class, "show"])->name("show")->whereNumber("conversation");
     Route::post("/{conversation}/reply",   [DmController::class, "reply"])->name("reply")->whereNumber("conversation");
+    Route::get("/files/{attachment}",         [PmAttachmentController::class, "download"])->name("files.download")->whereNumber("attachment");
+    Route::get("/files/{attachment}/preview", [PmAttachmentController::class, "preview"])->name("files.preview")->whereNumber("attachment");
     Route::delete("/{conversation}",       [DmController::class, "softDelete"])->name("delete")->whereNumber("conversation");
 });
 

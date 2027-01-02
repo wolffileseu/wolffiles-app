@@ -37,9 +37,12 @@ class ForumController extends Controller
         $thread->incrementViews();
 
         $posts = $thread->posts()
-            ->with(['user', 'reactions.user:id,name'])
+            ->with([
+                'user' => fn ($q) => $q->withCount(['forumPosts', 'files as approved_files_count' => fn ($q) => $q->where('status', 'approved')]),
+                'user.roles', 'user.badges', 'reactions.user:id,name',
+            ])
             ->orderBy('created_at')
-            ->paginate(15);
+            ->paginate(ForumPost::PER_PAGE);
 
         return view('forum.thread', compact('category', 'thread', 'posts'));
     }
@@ -92,7 +95,7 @@ class ForumController extends Controller
         ]);
 
         return redirect()
-            ->route('forum.thread', [$category, $thread, 'page' => $thread->posts()->paginate(15)->lastPage()])
+            ->route('forum.thread', [$category, $thread, 'page' => $thread->posts()->paginate(ForumPost::PER_PAGE)->lastPage()])
             ->with('success', __('messages.forum_reply_posted'));
     }
 
@@ -118,7 +121,7 @@ class ForumController extends Controller
         ]);
 
         return redirect()
-            ->route('forum.thread', [$post->thread->category, $post->thread])
+            ->to($post->url())
             ->with('success', __('messages.forum_post_updated'));
     }
 
@@ -174,7 +177,7 @@ class ForumController extends Controller
 
     public function deleteThread(ForumThread $thread)
     {
-        abort_unless(auth()->user()->hasRole('admin'), 403);
+        abort_unless(auth()->user()->isAdmin(), 403);
 
         $category = $thread->category;
         $thread->posts()->delete();

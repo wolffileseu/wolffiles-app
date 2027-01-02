@@ -7,6 +7,98 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.94 – 2027-01-02
+
+### Behoben
+- Wiki auf dem Handy: Das Menü klappt jetzt über dem Artikel auf und liegt nicht mehr halb durchsichtig auf dem Text.
+
+## 2.1.93 – 2027-01-02
+
+### Neu
+- Omni-Bot-Seite neu: Suche, Filter, der echte Zustand jeder Map, eine Liste der meistgesuchten Maps ohne Bots und Anleitungen für ET: Legacy, ET 2.60b und RtCW.
+- Wegpunkte aus Uploads kommen erst nach Freigabe durch einen Admin auf die Seite und zu GitHub.
+
+### Behoben
+- Sicherheit: Verknüpfungen in 7z- und rar-Archiven können keine fremden Dateien mehr ausliefern.
+- Die Bot-Schnittstelle antwortet viel schneller, und die Omni-Bot-Seite ist viermal kleiner.
+
+## 2.1.92 – 2027-01-02
+
+### Neu
+- Kampagnen-Ersteller komplett neu: Maps suchen und ziehen, Texte mit Vorschau, fertiges Paket mit pk3, Server-Config und Liste der nötigen Dateien. Für ET gibt es Kampagne, Objective, Stopwatch und LMS, für RtCW Objective, Stopwatch und Checkpoint.
+- Vorhandene Kampagnen lassen sich einlesen und per Link teilen.
+
+### Behoben
+- Der Server startete oft die eingebaute Kampagne statt der eigenen.
+- Neue Uploads und Anhänge kommen im Zeitplan zuerst an die Virenprüfung.
+
+## 2.1.91 – 2027-01-02
+
+### Neu
+- Dateien in privaten Nachrichten: per Knopf, Ziehen oder Einfügen, bis 10 Dateien, 60 MB je Datei und 95 MB je Nachricht. Erlaubt sind Bilder, Dokumente, Archive und Spieldateien.
+- Die Dateien liegen nicht öffentlich: Laden können sie nur die Teilnehmer, der Empfänger erst nach der Virenprüfung.
+
+### Behoben
+- Nachrichten-Seiten stürzen nicht mehr ab, wenn das Konto des Absenders gelöscht ist.
+
+## 2.1.90 – 2027-01-02
+
+### Behoben
+- Virenprüfung neuer Uploads: Sie brach oft mit „clamscan stopped without a message“ ab, weil die Arbeitsprozesse zu wenig Speicher haben. Neue Dateien prüft jetzt ein eigener Lauf jede Minute, mehrere auf einmal.
+- Wird eine Datei während der Prüfung ersetzt, bekommt die neue Datei nicht mehr das Ergebnis der alten.
+
+## 2.1.89 – 2027-01-02
+
+### Neu
+- Abzeichen komplett überarbeitet: 41 Medaillen in Bronze, Silber, Gold, Platin und Diamant, mit eigener Übersichtsseite, Fortschritt und nächsten Zielen.
+- Die besten Abzeichen stehen im Profil und im Forum, in allen acht Sprachen.
+- Admins können besondere Abzeichen von Hand vergeben.
+
+### Behoben
+- Bisher wurde fast nur „First Upload“ vergeben, weil die Vergabe nach Namen suchte, die es nicht gab.
+
+### Hinweis
+- Vor einer späteren Rückkehr zu 2.1.88 oder älter zuerst mit dem neuen Code `php artisan migrate:rollback --step=1` ausführen. Das passt nur, solange `rework_badges` die letzte Migration ist.
+
+## 2.1.88 – 2027-01-02
+
+### Behoben
+- Wiki: Die Sprachauswahl in der Seitenleiste hatte keine Wirkung. Auch alte Links mit `?locale=en` funktionieren jetzt.
+
+## 2.1.87 – 2027-01-02
+
+### Geändert
+- Discord-Nachrichten fürs Team kommen sofort statt erst nach 3 Minuten. Treffen mehr als 5 einer Art kurz hintereinander ein, wird der Rest zu einer Nachricht zusammengefasst.
+- Startseite, Hall of Fame: Die Listen „Meiste Downloads“ und „Top bewertet“ zeigen 10 Dateien. Für „Top bewertet“ zählt schon die erste Bewertung; viele gute Bewertungen stehen vor einer einzelnen.
+
+### Behoben
+- Eine private Nachricht wurde gar nicht auf Discord gemeldet, wenn man sie in den ersten 3 Minuten schon auf der Website geöffnet hatte.
+
+## 2.1.86 – 2027-01-02
+
+### Neu
+- Forum: Beim Bearbeiten eines Beitrags gibt es dieselbe BBCode-Leiste mit Vorschau wie beim Schreiben. Nach dem Speichern geht es zurück zum Beitrag.
+
+### Behoben
+- Forum: Die geteilte Ansicht zeigt auch, was über die Knöpfe eingefügt wird.
+- Forum: Die Vorschau sichert Anführungszeichen ab. Fremder Text konnte sonst beim Zitieren Code in die Vorschau bringen.
+
+## 2.1.85 – 2027-01-02
+
+### Neu
+- Forum: Neben jedem Beitrag stehen jetzt Profilbild, Rolle, Abzeichen, Themenstarter, Zahl der Beiträge und Dateien, Mitglied seit, Clan und ein grüner Punkt, wenn jemand online ist. Name und Bild führen zum Profil.
+- Forum: Zitieren-Knopf, Nummer am Beitrag und Knopf für eine private Nachricht.
+
+### Behoben
+- Forum: Der Hauptaccount (super_admin) wird als Admin angezeigt und kann Themen moderieren.
+- Forum: Beiträge gelöschter Nutzer führen nicht mehr zu einer Fehlerseite.
+- Profil: Der grüne Online-Punkt wurde nie angezeigt.
+
+## 2.1.84 – 2027-01-02
+
+### Neu
+- Discord-Nachrichten fürs Team: Der Bot meldet auf Wunsch auch private Nachrichten auf Wolffiles. Es kommt eine Meldung je Unterhaltung mit Absender und Zahl der ungelesenen, nie der Text. Wer schon gelesen oder stummgeschaltet hat, bekommt nichts.
+
 ## 2.1.83 – 2027-01-02
 
 ### Verbessert

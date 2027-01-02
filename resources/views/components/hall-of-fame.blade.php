@@ -2,19 +2,8 @@
 {{-- Include on homepage or statistics: @include('components.hall-of-fame') --}}
 @php
     $topUploaders = \App\Support\TopLists::uploaders();
-
-    $topDownloaded = \App\Models\File::where('status', 'approved')
-        ->with('user')
-        ->orderByDesc('download_count')
-        ->limit(5)
-        ->get();
-
-    $topRated = \App\Models\File::where('status', 'approved')
-        ->where('rating_count', '>=', 3)
-        ->with('user')
-        ->orderByDesc('average_rating')
-        ->limit(5)
-        ->get();
+    $topDownloaded = \App\Support\TopLists::downloaded();
+    $topRated = \App\Support\TopLists::rated();
 @endphp
 
 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -64,7 +53,7 @@
                 <a href="{{ route('files.show', $file) }}" class="flex items-center space-x-3 hover:bg-gray-700/50 rounded px-2 py-1.5 -mx-2 transition-colors">
                     <span class="w-6 text-center text-sm font-bold {{ $i < 3 ? 'text-amber-400' : 'text-gray-500' }}">{{ $i + 1 }}</span>
                     <span class="text-sm text-gray-300 truncate flex-1">{{ $file->title }}</span>
-                    <span class="text-xs text-amber-400">★ {{ number_format($file->average_rating, 1) }}</span>
+                    <span class="text-xs text-amber-400">★ {{ number_format($file->average_rating, 1) }} <span class="text-gray-500" title="{{ __('messages.ratings') }}">({{ $file->rating_count }})</span></span>
                 </a>
             @endforeach
         </div>

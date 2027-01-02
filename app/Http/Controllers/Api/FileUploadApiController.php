@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 use App\Services\AutoApproveService;
 use App\Services\MultipartUploadService;
 use App\Jobs\AnalyzeUploadedFile;
-use App\Jobs\ScanFileForViruses;
+use App\Support\ClamAv;
 
 class FileUploadApiController extends Controller
 {
@@ -182,7 +182,7 @@ class FileUploadApiController extends Controller
 
         // Dispatch background jobs (same as web upload)
         AnalyzeUploadedFile::dispatch($file);
-        ScanFileForViruses::dispatch($file);
+        ClamAv::request($file);
 
         // ── Tags: firstOrCreate by slug, then sync ───────────────────────────
         if (!empty($validated['tags'])) {

@@ -6,13 +6,13 @@ use Log;
 use Exception;
 use Throwable;
 use App\Models\File;
-use App\Models\Badge;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use App\Services\OmnibotWaypointService;
 use App\Services\EmbeddingService;
 use App\Services\FileRelationMatcher;
 use App\Support\FileFamily;
+use App\Support\WaypointFiles;
 
 class FileObserver
 {
@@ -20,6 +20,7 @@ class FileObserver
 
     public function created(File $file): void
     {
+        $file->extracted_metadata && $this->indexWaypoints($file);
         $this->syncMapBotRelations($file, 'created');
     }
 
@@ -45,9 +46,13 @@ class FileObserver
     public function updated(File $file): void
     {
         if ($file->isDirty('status') && $file->status === 'approved') {
-            $this->checkBadges($file);
+            $this->countUploads($file);
             $this->scanForWaypoints($file);
             $this->indexEmbedding($file);
+        }
+
+        if ($file->wasChanged('extracted_metadata')) {
+            $this->indexWaypoints($file);
         }
 
         // Re-match map<->bot relations if a relevant field changed (issue #12)
@@ -104,35 +109,13 @@ class FileObserver
         }
     }
 
-    protected function checkBadges(File $file): void
+    /** Zahl der Uploads beim Nutzer; Abzeichen prüft der BadgeObserver. */
+    protected function countUploads(File $file): void
     {
         $user = $file->user;
         if (!$user) return;
 
-        $approvedCount  = $user->files()->where('status', 'approved')->count();
-        $totalDownloads = $user->files()->sum('download_count');
-
-        if ($approvedCount === 1) {
-            $badge = Badge::where('slug', 'first-upload')->first();
-            if ($badge && !$user->badges->contains($badge->id)) {
-                $user->badges()->attach($badge->id, ['earned_at' => now()]);
-            }
-        }
-
-        if ($approvedCount >= 10) {
-            $badge = Badge::where('slug', 'prolific-uploader')->first();
-            if ($badge && !$user->badges->contains($badge->id)) {
-                $user->badges()->attach($badge->id, ['earned_at' => now()]);
-            }
-        }
-
-        if ($totalDownloads >= 1000) {
-            $badge = Badge::where('slug', 'popular-files')->first();
-            if ($badge && !$user->badges->contains($badge->id)) {
-                $user->badges()->attach($badge->id, ['earned_at' => now()]);
-            }
-        }
-
+        $approvedCount = $user->files()->where('status', 'approved')->count();
         $user->update([
             'total_uploads' => $approvedCount,
             'is_trusted_uploader' => $approvedCount >= 10 ? 1 : $user->is_trusted_uploader,
@@ -144,11 +127,21 @@ class FileObserver
         try {
             $service = app(OmnibotWaypointService::class);
             $result  = $service->scanFile($file);
-            if (!empty($result['new'])) {
-                Log::info("Omnibot: Found " . count($result['new']) . " new waypoints in {$file->file_name}");
+            if ($n = count($result['new']) + count($result['pending'])) {
+                Log::info("Omnibot: {$n} Maps mit Wegpunkten aus {$file->file_name} warten auf Freigabe");
             }
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             Log::warning("Omnibot scan failed: " . $e->getMessage());
+        }
+    }
+
+    /** Nachschlageliste für /api/v1/bots; ein Fehler darf das Speichern nicht verhindern. */
+    protected function indexWaypoints(File $file): void
+    {
+        try {
+            WaypointFiles::sync($file);
+        } catch (Throwable $e) {
+            Log::warning("Omnibot: Dateiliste {$file->id} nicht übernommen: {$e->getMessage()}");
         }
     }
 

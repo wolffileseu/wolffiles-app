@@ -44,14 +44,13 @@
     <ul>
         @foreach($availableLocales as $loc)
             @if($loc !== app()->getLocale())
-                <li><a href="?locale={{ $loc }}">{{ $localeNames[$loc] ?? $loc }}</a></li>
+                <li><a href="{{ request()->fullUrlWithQuery(['lang' => $loc, 'locale' => null]) }}">{{ $localeNames[$loc] ?? $loc }}</a></li>
             @endif
         @endforeach
     </ul>
 @endif
 
 {{-- Theme Toggle --}}
-<h6>{{ __('site.ad') }}</h6>
 <button type="button" class="wiki-theme-toggle">☀️ {{ __('messages.light_mode') }}</button>
 
 {{-- Custom slot content --}}

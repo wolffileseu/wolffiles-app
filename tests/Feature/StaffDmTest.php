@@ -12,6 +12,7 @@ use App\Models\Demo;
 use App\Models\File;
 use App\Models\ForumThread;
 use App\Models\LuaScript;
+use App\Models\Pm\PmMessage;
 use App\Models\Report;
 use App\Models\Support\Category;
 use App\Models\Support\Message;
@@ -60,7 +61,7 @@ function dmTable(string $name, array $columns): void
 
 beforeEach(function () {
     createFileTables();
-    Schema::table('files', fn ($t) => [$t->integer('reviewed_by')->nullable(), $t->boolean('virus_scanned')->nullable(), $t->boolean('virus_clean')->nullable(), $t->string('virus_scan_result')->nullable()]);
+    Schema::table('files', fn ($t) => [$t->integer('reviewed_by')->nullable(), $t->boolean('virus_scanned')->nullable(), $t->boolean('virus_clean')->nullable(), $t->string('virus_scan_result')->nullable(), $t->string('rejection_reason')->nullable()]);
     Schema::table('categories', fn ($t) => $t->string('name_translations')->nullable());
     (require database_path('migrations/2026_02_10_122517_create_permission_tables.php'))->up();
     dmTable('users', ['name', 'email', 'discord_id', 'discord_username', 'locale', 'notification_preferences', 'is_active', 'last_activity_at', 'bio', 'website', 'telegram_username', 'clan', 'avatar', 'favorite_games', 'profile_data', 'birthday_day', 'birthday_month', 'remember_token', 'total_uploads', 'is_trusted_uploader']);
@@ -159,7 +160,7 @@ it('announces an upload that waits for approval', function () {
 
     // In der Anfrage selbst geht nichts an Discord, der Job wartet das Zeitfenster ab
     Http::assertNothingSent();
-    Queue::assertPushed(SendStaffDm::class, fn ($job) => $job->delay >= 180 && $job->queue === config('support.queue') && $job->kind === 'uploads');
+    Queue::assertPushed(SendStaffDm::class, fn ($job) => $job->delay === 3 && $job->queue === config('support.queue') && $job->kind === 'uploads');
 
     [$message] = sendDms();
     $embed = $message['embeds'][0];
@@ -400,13 +401,13 @@ it('sends one summary when many arrive together', function () {
     duringRequest($this, $this->bob, fn () => array_map(fn () => dmFile(), range(1, 4)));
     duringRequest($this, $clara, fn () => array_map(fn () => dmFile(['user_id' => $clara->id]), range(1, 3)));
 
-    // Anna: 7 neue, also eine Zusammenfassung. Clara: 4 fremde, also einzeln.
+    // Anna: 5 sofort, der Rest zusammen. Clara: 4 fremde, ihre eigenen zählen nicht.
     $titles = array_count_values(array_map(fn ($m) => $m['embeds'][0]['title'], sendDms()));
-    expect($titles)->toEqual(['7 neue: Uploads, die auf Freigabe warten' => 1, 'New upload is waiting for approval' => 4]);
+    expect($titles)->toEqual(['Neuer Upload wartet auf Freigabe' => 5, '2 weitere: Uploads, die auf Freigabe warten' => 1, 'New upload is waiting for approval' => 4]);
 
     // Danach wird länger gesammelt
     $this->travel(4)->minutes();
-    duringRequest($this, $this->bob, fn () => dmFile());
+    duringRequest($this, $this->bob, fn () => array_map(fn () => dmFile(), range(1, 6)));
     expect(Queue::pushed(SendStaffDm::class, fn ($job) => $job->delay > 800))->toHaveCount(1);
 });
 
@@ -492,7 +493,7 @@ it('lets the team choose the kinds in the settings', function () {
 
     // Ein Moderator sieht nur, was er auch im Admin-Bereich darf
     $mod = dmUser('Mod', [], 'moderator');
-    expect(StaffDm::kindsFor($mod))->toBe(['published', 'comments', 'forum']);
+    expect(StaffDm::kindsFor($mod))->toBe(['pm', 'published', 'comments', 'forum']);
     $this->actingAs($mod)->post('/my/settings/staff-dm', ['kinds' => ['tickets']])->assertSessionHasErrors('kinds.0');
 });
 
@@ -608,7 +609,7 @@ it('still sums up when the worker was down for hours', function () {
     duringRequest($this, $this->bob, fn () => array_map(fn () => dmFile(), range(1, 8)));
     $this->travel(5)->hours();
 
-    expect(array_map(fn ($m) => $m['embeds'][0]['title'], sendDms()))->toBe(['8 neue: Uploads, die auf Freigabe warten']);
+    expect(array_map(fn ($m) => $m['embeds'][0]['title'], sendDms()))->toBe([...array_fill(0, 5, 'Neuer Upload wartet auf Freigabe'), '3 weitere: Uploads, die auf Freigabe warten']);
 });
 
 it('counts events that arrive while a summary is pending, and starts anew afterwards', function () {
@@ -617,12 +618,12 @@ it('counts events that arrive while a summary is pending, and starts anew afterw
     $this->travel(2)->minutes();
     duringRequest($this, $this->bob, fn () => array_map(fn () => dmFile(), range(1, 2)));
     $this->travel(2)->minutes();
-    expect(array_map(fn ($m) => $m['embeds'][0]['title'], sendDms()))->toBe(['8 neue: Uploads, die auf Freigabe warten']);
+    expect(array_map(fn ($m) => $m['embeds'][0]['title'], sendDms()))->toBe([...array_fill(0, 5, 'Neuer Upload wartet auf Freigabe'), '3 weitere: Uploads, die auf Freigabe warten']);
 
     duringRequest($this, $this->bob, fn () => dmFile(['title' => 'Später']));
     $this->travel(16)->minutes();
     $messages = sendDms();
-    expect($messages)->toHaveCount(2)->and($messages[1]['embeds'][0]['description'])->toContain('Später');
+    expect($messages)->toHaveCount(7)->and($messages[6]['embeds'][0]['description'])->toContain('Später');
 });
 
 it('keeps settings that were changed while Discord was asked', function () {
@@ -648,4 +649,89 @@ it('explains when the Discord account belongs to another account', function () {
     $fake('12345');
     $this->withSession(['discord_state' => 's'])->get('/auth/discord/callback?code=1&state=s')->assertSessionHas('success');
     expect($this->bob->fresh()->discord_id)->toBe('12345');
+});
+
+it('tells only the receiver about a private message, once per conversation, without its text', function () {
+    discordFake();
+    Schema::table('pm_conversations', fn ($t) => [$t->text('subject')->nullable(), $t->integer('message_count')->default(0)]);
+    dmTable('pm_messages', ['conversation_id', 'sender_id', 'body', 'body_format', 'body_purged_at', 'edited_at']);
+    dmTable('pm_message_attachments', ['message_id', 'original_filename', 'purged_at']);
+    $max = dmUser('Max', ['pm'], 'moderator');
+    dmUser('Fremd', ['pm']);
+    $this->anna->forceFill(['notification_preferences' => ['discord_dm' => ['kinds' => ['pm'], 'error' => null]]])->save();
+    $join = fn ($c, $u, $more = []) => DB::table('pm_conversation_participants')->insert(['conversation_id' => $c, 'user_id' => $u] + $more + ['muted' => 0]);
+    foreach ([1, 2, 3, 4] as $c) {
+        DB::table('pm_conversations')->insert(['id' => $c]);
+        $join($c, $this->bob->id);
+    }
+    $join(1, $this->anna->id);
+    $join(2, $max->id);
+    $join(3, $this->anna->id, ['last_read_at' => now()->addMinute()]); // schon gelesen
+    $join(4, $this->anna->id, ['muted' => 1]);
+    $write = fn ($c, $as = null) => duringRequest($this, $as ?? $this->bob, fn () => PmMessage::create(['conversation_id' => $c, 'sender_id' => ($as ?? $this->bob)->id, 'body' => 'Geheim '.$c]));
+
+    array_map($write, [1, 1, 1, 2, 3, 4]);
+    expect(Queue::pushed(SendStaffDm::class)->map(fn ($job) => $job->delay)->unique()->all())->toBe([3]); // sofort
+    $messages = sendDms();
+    expect($messages)->toHaveCount(2)
+        ->and($messages[0]['embeds'][0]['title'])->toBe('Neue private Nachricht')
+        ->and($messages[0]['embeds'][0]['description'])->toContain('Bob')
+        ->and(collect($messages)->map(fn ($m) => $m['embeds'][0]['fields'][0]['value'])->sort()->values()->all())->toBe(['1', '3'])
+        ->and($messages[0]['components'][0]['components'][0]['url'])->toEndWith('/dm/1')
+        ->and(json_encode($messages))->not->toContain('Geheim');
+
+    // Meine Antwort meldet mir nichts, die nächste Nachricht nach dem Zeitfenster schon
+    $write(1, $this->anna);
+    $this->travel(20)->minutes();
+    expect(sendDms())->toHaveCount(2);
+    $write(1);
+    expect(sendDms())->toHaveCount(3);
+    // Was kurz danach kommt, wird nachgemeldet; gelesen wird nichts mehr gemeldet
+    $write(1);
+    $write(1);
+    expect(sendDms())->toHaveCount(4);
+    $write(1);
+    DB::table('pm_conversation_participants')->where(['conversation_id' => 1, 'user_id' => $this->anna->id])->update(['last_read_at' => now()->addSecond()]);
+    expect(sendDms())->toHaveCount(4);
+});
+
+it('shows who wrote a forum post, with picture, role and numbers', function () {
+    Storage::fake('s3');
+    dmTable('user_badges', ['user_id', 'badge_id', 'earned_at']);
+    Schema::table('badges', fn ($t) => [$t->text('name')->nullable(), $t->text('color')->nullable(), $t->text('description')->nullable()]);
+    dmTable('reactions', ['user_id', 'reactable_type', 'reactable_id', 'emoji', 'type']);
+    DB::table('badges')->insert(['id' => 1, 'name' => 'Legend', 'color' => '#FF5722']);
+    DB::table('user_badges')->insert(['user_id' => $this->bob->id, 'badge_id' => 1]);
+    DB::table('forum_categories')->insert(['id' => 1, 'name' => 'Mapping', 'slug' => 'mapping', 'is_locked' => 0]);
+    DB::table('forum_threads')->insert(['id' => 1, 'forum_category_id' => 1, 'user_id' => $this->bob->id, 'title' => 'Terrain', 'slug' => 'terrain', 'is_locked' => 0, 'is_pinned' => 0, 'posts_count' => 3]);
+    foreach ([$this->bob->id, $this->anna->id, 999] as $i => $id) {
+        DB::table('forum_posts')->insert(['forum_thread_id' => 1, 'user_id' => $id, 'body' => 'Text "'.$i.'" <b>', 'created_at' => now()->addSeconds($i)]);
+    }
+    dmFile(['status' => 'approved', 'user_id' => $this->bob->id]);
+    DB::table('users')->where('id', $this->bob->id)->update(['avatar' => 'avatars/b.jpg', 'clan' => 'Wölfe', 'created_at' => '2025-03-01']);
+
+    $url = route('forum.thread', ['mapping', 'terrain'], false);
+    $guest = $this->get($url)->assertOk()
+        ->assertSee('avatars/b.jpg')->assertSee('Wölfe')->assertSee('Thread starter')->assertSee('Legend')
+        ->assertSee('Deleted user')->assertDontSee('forum-quote')->assertDontSee('bob@example.com')->getContent();
+    expect(substr_count($guest, '>Admin<'))->toBe(1); // Anna hat nur super_admin
+
+    $this->actingAs($this->anna)->withCookie('locale', 'de')->get($url)->assertOk()
+        ->assertSee('data-body="Text &quot;0&quot; &lt;b&gt;"', false)->assertSee('/toggle-pin"', false);
+    $this->actingAs($this->bob)->get($url)->assertOk()->assertDontSee('/toggle-pin"', false);
+    $this->get('/forum')->assertOk();
+});
+
+it('edits a forum post with the full toolbar and returns to the post', function () {
+    DB::table('forum_categories')->insert(['id' => 1, 'name' => 'Mapping', 'slug' => 'mapping', 'is_locked' => 0]);
+    DB::table('forum_threads')->insert(['id' => 1, 'forum_category_id' => 1, 'user_id' => $this->bob->id, 'title' => 'Terrain', 'slug' => 'terrain', 'is_locked' => 0, 'posts_count' => 16]);
+    foreach (range(1, 16) as $i) {
+        DB::table('forum_posts')->insert(['id' => $i, 'forum_thread_id' => 1, 'user_id' => $this->bob->id, 'body' => '[b]Alt[/b] </textarea>', 'created_at' => now()->addSeconds($i)]);
+    }
+    $this->actingAs($this->anna)->get('/forum/post/16/edit')->assertOk()
+        ->assertSee('bbcodeEditor()', false)->assertSee('[b]Alt[/b] &lt;/textarea&gt;', false)->assertSee('terrain?page=2#post-16', false);
+    $this->put('/forum/post/16', ['body' => '[i]Neu[/i]'])->assertRedirect(route('forum.thread', ['mapping', 'terrain', 'page' => 2]).'#post-16');
+    $this->put('/forum/post/3', ['body' => 'x'])->assertSessionHasErrors('body');
+    $this->put('/forum/post/3', ['body' => 'Neu'])->assertRedirect(route('forum.thread', ['mapping', 'terrain']).'#post-3');
+    expect(DB::table('forum_posts')->find(16)->body)->toBe('[i]Neu[/i]');
 });

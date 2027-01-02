@@ -11,6 +11,8 @@ use App\Models\Demo;
 use App\Models\File;
 use App\Models\ForumPost;
 use App\Models\LuaScript;
+use App\Models\Pm\PmAttachment;
+use App\Models\Pm\PmMessage;
 use App\Models\Post;
 use App\Models\Report;
 use App\Models\Support\Message;
@@ -69,7 +71,7 @@ class StaffDmMessage
         }
         $who = ($kind === 'viruses' ? null : $author?->name) ?? $d['who'] ?? null;
 
-        $fields = array_filter([__('staff_dm.by') => $who] + ($d['fields'] ?? []), fn ($v) => filled($v));
+        $fields = array_filter([__('staff_dm.by') => $who === ($d['title'] ?? null) ? null : $who] + ($d['fields'] ?? []), fn ($v) => filled($v));
         $admin = isset($d['admin']) && StaffDm::inAdmin($to, $class) ? AdminUrl::to($d['admin']) : null;
 
         return self::payload([
@@ -122,6 +124,7 @@ class StaffDmMessage
                 'fields' => [$category => $m->category?->getTranslatedName(), $size => $m->file_size_formatted, __('staff_dm.virus_scan') => self::scan($m)],
                 'admin' => "files/{$m->id}/edit", 'site' => self::target($m),
             ],
+            $m instanceof PmMessage => self::pm($m, $to),
             $m instanceof Comment => $m->commentable ? [
                 'title' => $m->commentable->title, 'who' => $m->user?->name, 'text' => $m->body,
                 'admin' => "comments/{$m->id}/edit", 'site' => self::target($m),
@@ -183,6 +186,23 @@ class StaffDmMessage
             $m instanceof Message => $m->ticket ? self::ticket($m->ticket, 'new_ticket_reply', $to) : null,
             default => null,
         };
+    }
+
+    /** Nur für Teilnehmer und nur, solange etwas ungelesen ist. Der Text bleibt auf der Website, er ist privat. */
+    private static function pm(PmMessage $m, User $to): ?array
+    {
+        $me = $m->conversation?->participants()->where('user_id', $to->id)->whereNull('left_at')->where('muted', false)->first();
+        $new = $me ? $m->conversation->messages()->where('sender_id', '!=', $to->id)
+            ->when($me->last_read_at, fn ($q, $read) => $q->where('created_at', '>', $read)) : null;
+        $unread = $new?->count() ?? 0;
+        // Nur die Anzahl: auch Dateinamen sind privat
+        $files = $unread ? PmAttachment::whereIn('message_id', $new->select('id'))->whereNull('purged_at')->count() : 0;
+
+        return $unread ? [
+            'title' => $m->sender?->name, 'who' => $m->sender?->name,
+            'fields' => [__('staff_dm.unread') => (string) $unread, __('staff_dm.files') => $files ? (string) $files : null],
+            'site' => self::site('dm.show', $m->conversation_id),
+        ] : null;
     }
 
     private static function scan(File $file): string

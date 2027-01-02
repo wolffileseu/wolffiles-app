@@ -4,130 +4,68 @@ namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
 use App\Models\File;
+use App\Support\CampaignMaps;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 
 class CampaignCreatorController extends Controller
 {
-    /**
-     * Hardcoded stock maps (ET + RtCW) — always available, no PK3 download needed.
-     * Sending these inline (instead of loading all 3,400+ maps from DB) keeps the
-     * page payload at ~20KB instead of 505KB.
-     * Custom maps are loaded on-demand via searchMaps().
-     */
-    private const STOCK_MAPS = [
-        ['mapname' => 'battery',      'pk3' => 'pak0.pk3', 'game' => 'ET'],
-        ['mapname' => 'oasis',        'pk3' => 'pak0.pk3', 'game' => 'ET'],
-        ['mapname' => 'fueldump',     'pk3' => 'pak0.pk3', 'game' => 'ET'],
-        ['mapname' => 'goldrush',     'pk3' => 'pak0.pk3', 'game' => 'ET'],
-        ['mapname' => 'railgun',      'pk3' => 'pak0.pk3', 'game' => 'ET'],
-        ['mapname' => 'radar',        'pk3' => 'pak0.pk3', 'game' => 'ET'],
-        ['mapname' => 'mp_beach',     'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-        ['mapname' => 'mp_sub',       'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-        ['mapname' => 'beach',        'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-        ['mapname' => 'assault',      'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-        ['mapname' => 'village',      'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-        ['mapname' => 'destruction',  'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-        ['mapname' => 'chateau',      'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-        ['mapname' => 'depot',        'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-        ['mapname' => 'tram',         'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-        ['mapname' => 'ice',          'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-        ['mapname' => 'base',         'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-        ['mapname' => 'mp_castle',    'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-        ['mapname' => 'mp_depot',     'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-        ['mapname' => 'mp_village',   'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-        ['mapname' => 'mp_assault',   'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-        ['mapname' => 'mp_dam',       'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-        ['mapname' => 'mp_rocket',    'pk3' => 'pak0.pk3', 'game' => 'RtCW'],
-    ];
-
     public function index()
     {
-        $stockMaps = collect(self::STOCK_MAPS)->map(fn ($m) => [
-            'id'       => null,
-            'mapname'  => $m['mapname'],
-            'pk3'      => $m['pk3'],
-            'title'    => ucfirst($m['mapname']),
-            'slug'     => null,
-            'game'     => $m['game'],
-            'is_stock' => true,
-        ])->values();
-
-        // Fast COUNT(*) — no rows loaded
-        $mapCount = File::query()
-            ->whereNotNull('map_name')
-            ->where('map_name', '!=', '')
-            ->where('status', 'approved')
-            ->count();
-
-        $games = collect(['ET', 'RtCW', 'ETFortress', 'ET-Domination'])->values();
+        $count = Cache::remember('campaign_maps:count', 3600, fn () => CampaignMaps::query()->count());
 
         return view('frontend.tools.campaign-creator', [
-            'maps'     => $stockMaps,
-            'mapCount' => $mapCount,
-            'games'    => $games,
-            'seo'      => [
-                'title'       => __('messages.cc_seo_title'),
-                'description' => __('messages.cc_seo_description', ['count' => $mapCount]),
-                'canonical'   => route('tools.campaign-creator'),
+            'tool' => [
+                'stock' => $this->stock(),
+                'types' => collect(File::MAP_TYPES)->except('sp')->map(fn ($icon, $type) => $icon.' '.__("messages.map_type_{$type}"))->all(),
+                'urls' => [
+                    'search' => route('tools.campaign-creator.search-maps', [], false),
+                    'page' => route('files.show', '-slug-'),
+                    'download' => route('files.download', '-slug-'),
+                    'tool' => route('tools.campaign-creator'),
+                ],
+                't' => Arr::mapWithKeys(
+                    array_filter(trans('messages'), fn ($key) => str_starts_with($key, 'cc_'), ARRAY_FILTER_USE_KEY),
+                    fn ($text, $key) => [substr($key, 3) => $text]),
+            ],
+            'seo' => [
+                'title' => __('messages.cc_seo_title'),
+                'description' => __('messages.cc_seo_description', ['count' => $count]),
+                'canonical' => route('tools.campaign-creator'),
             ],
         ]);
     }
 
-    public function searchMaps(Request $request)
+    /** ?q=…&game=et&type=ctf sucht, ?names=a,b findet genaue Namen. */
+    public function searchMaps(Request $request): JsonResponse
     {
-        $query = trim((string) $request->input('q', ''));
+        $in = $request->validate([
+            'q' => ['nullable', 'string', 'max:80'],
+            'names' => ['nullable', 'string', 'max:4000'],
+            'game' => ['nullable', 'in:'.implode(',', array_keys(CampaignMaps::GAMES))],
+            'type' => ['nullable', 'in:'.implode(',', array_keys(File::MAP_TYPES))],
+        ]);
+        $game = $in['game'] ?? 'et';
 
-        if (mb_strlen($query) < 2) {
-            return response()->json([]);
+        if (isset($in['names'])) {
+            $names = array_filter(array_map(trim(...), explode(',', $in['names'])), fn ($n) => $n !== '' && strlen($n) < 64);
+
+            return response()->json(['found' => (object) CampaignMaps::byName($game, array_values($names))]);
         }
 
-        $maps = File::query()
-            ->whereNotNull('map_name')
-            ->where('map_name', '!=', '')
-            ->where('status', 'approved')
-            ->where(function ($q) use ($query) {
-                $q->where('map_name', 'LIKE', "%{$query}%")
-                  ->orWhere('title', 'LIKE', "%{$query}%")
-                  ->orWhere('file_name', 'LIKE', "%{$query}%");
-            })
-            ->select('id', 'title', 'map_name', 'file_name', 'slug', 'game')
-            ->orderBy('map_name')
-            ->limit(50)
-            ->get()
-            ->map(function ($file) {
-                $cleanMapName = $this->stripColorCodes($file->map_name);
-                return [
-                    'id'       => $file->id,
-                    'mapname'  => $cleanMapName,
-                    'pk3'      => $this->guessPk3Name($file->file_name, $cleanMapName),
-                    'title'    => $file->title,
-                    'slug'     => $file->slug,
-                    'game'     => $file->game ?? 'ET',
-                    'is_stock' => $this->isStockMap($cleanMapName),
-                ];
-            })
-            ->filter(fn ($m) => !empty($m['mapname']))
-            ->unique('mapname')
-            ->values();
-
-        return response()->json($maps);
+        return response()->json(CampaignMaps::search($game, trim($in['q'] ?? ''), $in['type'] ?? null));
     }
 
-    private function stripColorCodes(string $text): string
+    /** Maps, die zum Spiel gehören. Bilder nur für ET: unter den Namen von RtCW liegen dort Bilder von Umbauten für ET. */
+    private function stock(): array
     {
-        return trim(preg_replace('/\^[0-9a-zA-Z]/', '', $text));
-    }
-
-    private function guessPk3Name(string $fileName, string $mapName): string
-    {
-        $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-        if ($ext === 'pk3') return $fileName;
-        if ($this->isStockMap($mapName)) return 'pak0.pk3';
-        return strtolower($mapName) . '.pk3';
-    }
-
-    private function isStockMap(string $mapName): bool
-    {
-        return in_array(strtolower($mapName), array_column(self::STOCK_MAPS, 'mapname'), true);
+        return collect(CampaignMaps::STOCK)->map(fn ($maps, $game) => collect($maps)->map(fn ($m, $map) => [
+            'map' => $map,
+            'title' => $m[0],
+            'modes' => $m[1],
+            'thumb' => $game === 'et' && is_file(public_path("images/map-thumbs/{$map}.jpg")) ? asset("images/map-thumbs/{$map}.jpg") : null,
+        ])->values())->all();
     }
 }

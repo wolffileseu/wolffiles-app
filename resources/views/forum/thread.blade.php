@@ -29,7 +29,7 @@
             </h1>
 
             @auth
-                @if(auth()->user()->hasRole(['admin', 'moderator']))
+                @if(auth()->user()->isModerator())
                 <div class="flex items-center gap-2 flex-shrink-0" x-data="{ modOpen: false }">
                     <button @click="modOpen = !modOpen"
                             class="bg-gray-700 hover:bg-gray-600 text-gray-300 px-3 py-2 rounded-lg transition text-sm">
@@ -78,7 +78,7 @@
                             </div>
                         </div>
 
-                        @if(auth()->user()->hasRole('admin'))
+                        @if(auth()->user()->isAdmin())
                         <div class="border-t border-gray-700">
                             <form method="POST" action="{{ route('forum.delete-thread', $thread) }}"
                                   onsubmit="return confirm('{{ __('messages.forum_confirm_delete_thread') }}')">
@@ -105,25 +105,14 @@
             @foreach($posts as $post)
             <div class="bg-gray-800/50 border border-gray-700 rounded-lg overflow-hidden" id="post-{{ $post->id }}">
                 <div class="flex flex-col md:flex-row">
-                    <div class="md:w-44 bg-gray-800/80 p-4 flex md:flex-col items-center gap-3 border-b md:border-b-0 md:border-r border-gray-700">
-                        <div class="w-12 h-12 rounded-full bg-gray-600 flex items-center justify-center text-white font-bold text-lg">
-                            {{ strtoupper(substr($post->user->name, 0, 1)) }}
-                        </div>
-                        <div class="text-center">
-                            <div class="text-white font-medium text-sm">{{ $post->user->name }}<x-birthday-cake :user="$post->user" /></div>
-                            @if($post->user->hasRole('admin'))
-                                <span class="text-xs text-red-400">{{ __('messages.forum_admin') }}</span>
-                            @elseif($post->user->hasRole('moderator'))
-                                <span class="text-xs text-yellow-400">{{ __('messages.forum_moderator') }}</span>
-                            @endif
-                        </div>
-                    </div>
+                    @include('forum.partials.author')
 
-                    <div class="flex-1 p-5">
+                    <div class="flex-1 min-w-0 p-5">
                         <div class="flex items-center justify-between mb-4">
                             <a href="#post-{{ $post->id }}" class="text-gray-500 text-sm hover:text-gray-300 transition">
                                 {{ $post->created_at->format('d.m.Y, H:i') }}
                                 ({{ $post->created_at->diffForHumans() }})
+                                · #{{ $posts->firstItem() + $loop->index }}
                             </a>
                             <div class="flex items-center gap-2">
                                 @if($post->is_solution)
@@ -132,6 +121,12 @@
                                     </span>
                                 @endif
                                 @auth
+                                    @unless($thread->is_locked)
+                                    <button type="button" class="forum-quote text-gray-400 hover:text-white text-sm transition" title="{{ __('site.quote') }}" aria-label="{{ __('site.quote') }}"
+                                            data-name="{{ str_replace(['[', ']'], '', $post->user?->name ?? __('messages.forum_deleted_user')) }}" data-body="{{ $post->body }}">
+                                        <i class="fas fa-quote-left"></i>
+                                    </button>
+                                    @endunless
                                     @if($post->canEdit(auth()->user()))
                                     <a href="{{ route('forum.edit-post', $post) }}"
                                        class="text-gray-500 hover:text-white text-sm transition">
@@ -193,6 +188,19 @@
                     </div>
                 </form>
             </div>
+            <script>
+            // Zitieren: Beitrag ohne ältere Zitate darin unten ins Antwortfeld setzen
+            document.querySelectorAll('.forum-quote').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    var field = document.querySelector('textarea[name="body"]'), text = button.dataset.body, before;
+                    do { before = text; text = text.replace(/\[quote(?:=[^\]]*)?\](?:(?!\[quote)[\s\S])*?\[\/quote\]/gi, ''); } while (text !== before);
+                    field.value = (field.value.trim() ? field.value.trimEnd() + '\n\n' : '') + '[quote=' + button.dataset.name + ']' + text.trim() + '[/quote]\n';
+                    field.dispatchEvent(new Event('input', { bubbles: true }));
+                    field.scrollIntoView({ block: 'center' });
+                    field.focus();
+                });
+            });
+            </script>
             @else
             <div class="mt-8 bg-gray-800/50 border border-yellow-600/30 rounded-lg px-6 py-4 text-center text-yellow-400">
                 <i class="fas fa-lock mr-2"></i> {{ __('messages.forum_thread_locked') }}

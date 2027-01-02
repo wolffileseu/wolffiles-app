@@ -35,6 +35,7 @@ beforeEach(function () {
         Schema::dropIfExists($table);
     }
     createFileTables();
+    Schema::table('files', fn ($t) => [$t->boolean('virus_scanned')->nullable(), $t->boolean('virus_clean')->nullable(), $t->string('virus_scan_result')->nullable()]);
     foreach (['comments'] as $table) {
         Schema::hasTable($table) ?: Schema::create($table, fn ($t) => [$t->id(), $t->softDeletes()]);
     }
@@ -54,6 +55,8 @@ beforeEach(function () {
     $put('files', $file + ['id' => 1, 'title' => 'Goldrush', 'slug' => 'goldrush', 'map_name' => 'goldrush', 'map_type' => 'ctf', 'is_featured' => true, 'extracted_metadata' => json_encode(['file_list' => [['name' => 'x/goldrush.way'], ['name' => 'x/goldrush.gm']]])]);
     $put('files', $file + ['id' => 2, 'title' => 'Oasis', 'slug' => 'oasis', 'map_name' => 'oasis', 'map_type' => 'trickjump']);
     $put('files', $file + ['id' => 3, 'title' => 'GEHEIM ctf goldrush oasis', 'slug' => 'GEHEIM', 'map_name' => 'oasis', 'map_type' => 'ctf', 'status' => 'pending', 'is_featured' => true, 'extracted_metadata' => json_encode(['file_list' => [['name' => 'x/goldrush.way']]])]);
+    omnibotStorage(['et/nav/goldrush.way' => wayFile(), 'et/nav/goldrush_goals.gm' => goalsFile()]);
+    (require database_path('migrations/2027_01_02_160000_create_omnibot_tables.php'))->up();
     $put('file_screenshots', ['file_id' => 1, 'path' => 's/1.jpg', 'is_primary' => true]);
     $put('wiki_articles', ['title' => 'Mapping', 'slug' => 'mapping', 'content' => 'x', 'user_id' => 1, 'status' => 'published', 'published_at' => $now]);
     $put('wiki_articles', ['title' => 'GEHEIM mapping', 'slug' => 'GEHEIM', 'content' => 'x', 'user_id' => 1, 'status' => 'draft']);

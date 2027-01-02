@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\File;
 use App\Services\ArchiveHelper;
+use App\Services\Omnibot\Library;
+use App\Support\WaypointFiles;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -12,20 +14,27 @@ use Symfony\Component\HttpFoundation\Response;
 use ZipArchive;
 
 /**
- * Omni-Bot-Wegpunkte zu einer Map: findet Uploads, deren Archiv <map>.way enthält
- * (laut extracted_metadata.file_list), und liefert nur die Wegpunkt-Dateien als zip –
+ * Omni-Bot-Wegpunkte zu einer Map: der Eintrag der Sammlung (/tools/omni-bot) und die Uploads, deren Archiv <map>.way enthält
+ * (Nachschlageliste file_waypoints). Der Download liefert nur die Wegpunkt-Dateien als zip –
  * so muss kein Programm RAR/7z selbst entpacken.
  */
 class BotApiController extends Controller
 {
     private const MAX_ARCHIVE = 60 * 1024 * 1024;
 
-    public function index(string $mapName): JsonResponse
+    public function index(string $mapName, Library $library): JsonResponse
     {
         $name = $this->name($mapName);
 
         return response()->json([
             'map' => $name,
+            'collection' => collect(Library::GAMES)->map(fn ($game) => [$game, $library->find($game, $name)])
+                ->filter(fn ($x) => $x[1] && $x[1]['state'] !== 'broken')
+                ->map(fn ($x) => [
+                    'game' => $x[0], 'state' => $x[1]['state'], 'waypoints' => $x[1]['nodes'], 'goals' => $x[1]['goals'],
+                    'files' => $x[1]['files'], 'date' => $x[1]['date'] ?? null,
+                    'download_url' => route('tools.omnibot.download', ['map' => $x[1]['name'], 'game' => $x[0]]),
+                ])->values(),
             'results' => $this->candidates($name)->map(fn (array $c) => [
                 'id' => $c['file']->id,
                 'title' => $c['file']->title,
@@ -72,17 +81,19 @@ class BotApiController extends Controller
             $zipPath = $tmp . '/out.zip';
             $zip = new ZipArchive();
             $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
-            $added = 0;
+            $added = [];
+            $max = \App\Services\Omnibot\WayFile::MAX_BYTES; // die Größe in der Liste kann gelogen sein
             foreach ($helper->listEntries() as $e) {
                 $base = basename(str_replace('\\', '/', $e['name']));
-                if (in_array(strtolower($base), $wanted, true) && ($data = $helper->getFromName($e['name'])) !== null) {
+                $key = strtolower($base);
+                if (in_array($key, $wanted, true) && ! isset($added[$key]) && $e['size'] <= $max && ($data = $helper->getFromName($e['name'], $max + 1)) !== null && strlen($data) <= $max) {
                     $zip->addFromString($base, $data);
-                    $added++;
+                    $added[$key] = true;
                 }
             }
             $zip->close();
             $helper->close();
-            abort_if($added === 0, 404, 'Waypoints not found in the archive.');
+            abort_if(! $added, 404, 'Waypoints not found in the archive.');
 
             return file_get_contents($zipPath);
         } finally {
@@ -101,27 +112,15 @@ class BotApiController extends Controller
     /** @return Collection<int, array{file: File, entries: array<int, string>}> */
     private function candidates(string $name): Collection
     {
-        $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $name) . '.way%';
+        $entries = WaypointFiles::forMap($name);
 
-        return File::approved()->with('category')
-            ->where('extracted_metadata', 'like', $like)
-            ->orderByDesc('updated_at')->limit(50)->get()
-            ->map(function (File $f) use ($name) {
-                $list = $f->extracted_metadata['file_list'] ?? [];
-                $entries = [];
-                foreach ($list as $e) {
-                    $base = strtolower(basename(str_replace('\\', '/', $e['name'] ?? '')));
-                    if (in_array($base, ["{$name}.way", "{$name}_goals.gm", "{$name}.gm"], true)) {
-                        $entries[$base] = basename(str_replace('\\', '/', $e['name']));
-                    }
-                }
-
-                return isset($entries["{$name}.way"]) ? ['file' => $f, 'entries' => array_values($entries)] : null;
-            })
-            ->filter()
+        return File::approved()->with('category')->whereIn('id', $entries->keys())
+            ->orderByDesc('updated_at')->orderByDesc('id')
+            ->get(['id', 'title', 'slug', 'category_id', 'file_path', 'file_size', 'status', 'updated_at'])
+            ->map(fn (File $f) => ['file' => $f, 'entries' => $entries[$f->id]])
             // Bot-Kategorie zuerst, dann mit Ziel-Datei, dann kleinstes Archiv (Einzel-Map statt Komplettpaket)
             ->sortBy(fn ($c) => [
-                str_contains(strtolower($c['file']->category?->slug ?? ''), 'bots') ? 0 : 1,
+                str_contains(strtolower($c['file']->category->slug ?? ''), 'bots') ? 0 : 1,
                 count($c['entries']) > 1 ? 0 : 1,
                 (int) $c['file']->file_size,
             ])

@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\AnalyzeUploadedFile;
-use App\Jobs\ScanFileForViruses;
+use App\Support\ClamAv;
 use App\Models\FastDl\FastDlFile;
 use App\Models\File;
 use App\Models\FileVersion;
@@ -96,7 +96,7 @@ class FileReplaceService
         $this->forgetDerived($file);
 
         AnalyzeUploadedFile::dispatch($file->fresh(), true, $withImages);
-        ScanFileForViruses::dispatch($file->fresh());
+        ClamAv::request($file->fresh());
 
         return $file->fresh();
     }

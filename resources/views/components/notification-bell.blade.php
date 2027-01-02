@@ -53,6 +53,10 @@
                         $actor   = $data['uploader_name'] ?? '?';
                         $subject = $data['file_title'] ?? '';
                         $preview = '';
+                    } elseif ($type === 'BadgeEarned') {
+                        $actor   = $data['actor_name'] ?? config('app.name');
+                        $subject = '';
+                        $preview = App\Notifications\BadgeEarned::text($data);
                     } else {
                         $actor   = $data['actor_name'] ?? $data['uploader_name'] ?? $data['commenter_name'] ?? '?';
                         $subject = $data['file_title'] ?? $data['commentable_title'] ?? '';
