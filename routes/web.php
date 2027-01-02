@@ -126,6 +126,16 @@ Route::middleware(['auth'])->prefix('admin-tools/files/{file:id}')->name('admin.
 // Admin: Anhang einer privaten Nachricht, wird protokolliert
 Route::middleware(['auth'])->get('admin-tools/pm-attachments/{attachment}', [PmAttachmentController::class, 'adminDownload'])->whereNumber('attachment')->name('admin.pm-attachment');
 
+// Admin: Symbol-Prüfung. Ohne Besucherzählung und Website-Sprache, sonst schreibt jedes Vorschaubild mit
+Route::middleware(['auth'])->withoutMiddleware([\App\Http\Middleware\TrackUserActivity::class, \App\Http\Middleware\SetLocale::class])
+    ->prefix('admin-tools/symbol-review')->name('symbol-review.')->controller(\App\Http\Controllers\Admin\SymbolReviewController::class)->group(function () {
+        Route::get('/list', 'list')->name('list');
+        Route::get('/items', 'items')->name('items');
+        Route::get('/files', 'files')->name('files');
+        Route::post('/decide', 'decide')->name('decide');
+        Route::get('/{size}/{id}', 'image')->whereIn('size', ['thumb', 'preview'])->where('id', '[0-9]{1,18}')->name('image');
+    });
+
 Route::middleware(['auth'])->prefix('admin/wiki-media')->name('admin.wiki-media.')->group(function () {
     Route::post('/upload',    [WikiMediaController::class, 'upload'])->name('upload');
     Route::get('/pool',       [WikiMediaController::class, 'pool'])->name('pool');
@@ -285,8 +295,6 @@ Route::post('/files/{file}/rate-criterion', function (\Illuminate\Http\Request $
     // Comments
     Route::post('/comments', [CommentController::class, 'store'])->name('comments.store');
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
-    Route::get('/admin-tools/symbol-preview/{id}', fn (int $id) => \App\Filament\Pages\SymbolReview::previewResponse($id))
-        ->where('id', '[0-9]{1,18}')->name('symbol-review.preview');
     Route::post('/react/{type}/{id}', [\App\Http\Controllers\ReactionController::class, 'toggle'])
         ->whereIn('type', array_keys(\App\Models\Reaction::REACTABLES))->where('id', '[0-9]{1,18}')
         ->middleware('throttle:60,1')->name('reactions.toggle');

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\SymbolScanImage;
+use App\Support\SymbolGroups;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -43,7 +44,13 @@ class SymbolsImport extends Command
                 'source' => $r['source'] ?? 'image',
             ]);
             if (! empty($r['thumb'])) {
-                $img->thumb = base64_decode($r['thumb']);
+                $thumb = base64_decode($r['thumb']);
+                if ($img->exists && $img->thumb !== $thumb) {
+                    // Neues Vorschaubild: das Bild und alles, was mit ihm verglichen wurde, neu einordnen
+                    SymbolScanImage::where('group_id', $img->id)->update(['group_id' => null]);
+                    $img->fingerprint = $img->group_id = null;
+                }
+                $img->thumb = $thumb;
             }
             if (! empty($r['preview'])) {
                 $img->preview = base64_decode($r['preview']);
@@ -64,6 +71,7 @@ class SymbolsImport extends Command
 
         if ($img ?? null) {
             SymbolScanImage::syncFileFlags(array_keys($touched));
+            SymbolGroups::assign();
         }
         $this->info("Bilder: {$new} neu, {$upd} aktualisiert; Vorkommen: {$occ} neu");
 
