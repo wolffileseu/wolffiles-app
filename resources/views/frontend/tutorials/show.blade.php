@@ -1,4 +1,4 @@
-<x-layouts.app :title="$tutorial->title">
+<x-layouts.app :title="$tutorial->title" :seo="\App\Services\SeoService::forTutorial($tutorial)">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {{-- Breadcrumb --}}
         <nav class="text-sm text-gray-400 mb-6">
@@ -119,7 +119,7 @@
                                     <h3 class="text-lg font-semibold text-white mb-3">{{ $step->title }}</h3>
 
                                     @if($step->image_url)
-                                        <img src="{{ $step->image_url }}" alt="{{ __('site.step_n', ['n' => $step->step_number]) }}" class="rounded-lg mb-4 max-w-full border border-gray-600">
+                                        <img loading="lazy" src="{{ $step->image_url }}" alt="{{ __('site.step_n', ['n' => $step->step_number]) }}" class="rounded-lg mb-4 max-w-full border border-gray-600">
                                     @endif
 
                                     @if($step->video_url)

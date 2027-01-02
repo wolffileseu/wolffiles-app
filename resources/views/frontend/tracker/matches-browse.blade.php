@@ -1,4 +1,4 @@
-<x-layouts.app :title="__('tracker.match_browser') . ' - Wolffiles'">
+<x-layouts.app :title="__('tracker.match_browser')" :seo="['empty' => $matches->isEmpty()]">
 <div class="max-w-7xl mx-auto px-4 py-8">
 
     <div class="flex items-center justify-between mb-6">

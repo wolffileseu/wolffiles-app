@@ -5,7 +5,7 @@
 ])
 
 @if($category->image)
-    <img src="{{ \Illuminate\Support\Facades\Storage::disk('s3')->url($category->image) }}"
+    <img loading="lazy" src="{{ \Illuminate\Support\Facades\Storage::disk('s3')->url($category->image) }}"
          alt="{{ $category->name }}"
          class="{{ $imgClass }}">
 @elseif($category->icon)

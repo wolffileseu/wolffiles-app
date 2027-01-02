@@ -37,7 +37,7 @@
             @foreach($stats['countries'] as $country)
             <div class="flex items-center gap-2 bg-gray-700/50 rounded-lg px-3 py-2">
                 @if($country->country_code)
-                <img src="/images/flags/{{ strtolower($country->country_code) }}.svg" alt="{{ __('site.country_flag', ['country' => strtoupper($country->country_code)]) }}" class="w-5 h-3 rounded-sm object-cover">
+                <img width="20" height="12" loading="lazy" src="/images/flags/{{ strtolower($country->country_code) }}.svg" alt="{{ __('site.country_flag', ['country' => strtoupper($country->country_code)]) }}" class="w-5 h-3 rounded-sm object-cover">
                 @endif
                 <div class="flex-1 min-w-0">
                     <div class="text-white text-sm font-medium truncate">{{ \App\Helpers\CountryList::display($country->country_code, $country->country) ?? strtoupper($country->country_code) }}</div>

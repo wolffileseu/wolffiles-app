@@ -1,4 +1,4 @@
-<x-layouts.app :title="$category->name">
+<x-layouts.app :seo="$seo">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {{-- Breadcrumb --}}
         <nav class="text-sm text-gray-400 mb-6">

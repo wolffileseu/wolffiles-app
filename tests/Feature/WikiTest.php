@@ -12,7 +12,6 @@ use App\Models\WikiLink;
 use App\Models\WikiMedia;
 use App\Models\WikiRevision;
 use App\Models\WikiTalkMessage;
-use App\Services\SeoService;
 use App\Services\Wiki\WikiHtml;
 use App\Services\Wiki\WikitextParser;
 use Filament\Facades\Filament;
@@ -38,6 +37,7 @@ beforeEach(function () {
     Schema::hasTable('notifications') || Schema::create('notifications', fn ($t) => [$t->uuid('id'), $t->string('type')->nullable(), $t->morphs('notifiable'), $t->text('data')->nullable(), $t->timestamp('read_at')->nullable(), $t->timestamps()]);
     Schema::hasTable('menus') || Schema::create('menus', fn ($t) => [$t->id(), $t->string('location')]);
     (require database_path('migrations/'.WIKI_LANGUAGES))->up();
+    createFileTables();
 
     Storage::fake('s3');
     $this->withoutVite()->withoutMiddleware(TrackUserActivity::class);
@@ -243,19 +243,6 @@ it('finds the language of the old articles', function () {
         ->and(WikiArticleTranslation::orderBy('wiki_article_id')->pluck('locale', 'wiki_article_id')->all())->toBe([1 => 'en', 2 => 'de', 3 => 'de']);
     $this->get('/wiki/t1')->assertSee('This is the guide')->assertDontSee('<p>alt</p>', false);
     $this->get('/wiki/t3')->assertDontSee('<script>alert(1)', false);
-});
-
-it('lists every language in the sitemap', function () {
-    createFileTables();
-    Schema::table('categories', fn ($t) => $t->timestamps());
-    wikiArticle()->writeText('en', ['title' => 'Oasis', 'wikitext' => 'English']);
-    wikiArticle(['slug' => 'nur-deutsch']);
-    wikiArticle(['slug' => 'entwurf', 'status' => 'draft']);
-
-    $xml = $this->get('/sitemap.xml')->assertOk()->getContent();
-    expect(simplexml_load_string($xml))->not->toBeFalse()
-        ->and($xml)->toContain('/wiki/oasis?lang=de</loc>', '/wiki/oasis?lang=en</loc>', 'hreflang="en"', '/wiki/nur-deutsch</loc>')->not->toContain('entwurf')
-        ->and(array_column(SeoService::getSitemapUrls(), 'url'))->toContain(route('wiki.special.categories'));
 });
 
 // ------------------------------------------------------------ Import

@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Sluggable\HasSlug;
+use App\Models\Concerns\HasFixedSlug;
 use Spatie\Sluggable\SlugOptions;
 
 /**
@@ -21,7 +21,7 @@ use Spatie\Sluggable\SlugOptions;
  */
 class Page extends Model
 {
-    use SoftDeletes, HasSlug;
+    use SoftDeletes, HasFixedSlug;
 
     protected $fillable = [
         'user_id', 'title', 'slug', 'title_translations', 'content',
@@ -41,7 +41,7 @@ class Page extends Model
 
     public function getSlugOptions(): SlugOptions
     {
-        return SlugOptions::create()->generateSlugsFrom('title')->saveSlugsTo('slug');
+        return $this->fixedSlug('title');
     }
 
     public function getRouteKeyName(): string { return 'slug'; }

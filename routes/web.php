@@ -244,6 +244,14 @@ Route::get('/statistics', [StatisticsController::class, 'index'])->name('statist
 
 // Sitemap
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap')->withoutMiddleware(['web']);
+Route::get('/sitemaps/{part}.xml', [SitemapController::class, 'part'])->where('part', '[a-z]+(-\d+)?')->name('sitemap.part')->withoutMiddleware(['web']);
+// Nachweis für IndexNow, nur mit INDEXNOW_KEY
+Route::get('/indexnow.txt', function () {
+    $key = \App\Console\Commands\SeoIndexNow::key();
+    abort_if($key === null, 404);
+
+    return response($key, 200, ['Content-Type' => 'text/plain; charset=utf-8']);
+})->name('indexnow.key')->withoutMiddleware(['web']);
 
 // Contact
 Route::get('/contact', [ContactController::class, 'show'])->name('contact');

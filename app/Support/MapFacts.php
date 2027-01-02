@@ -103,7 +103,7 @@ class MapFacts
         return array_filter($item, fn ($v) => $v !== null);
     }
 
-    /** Nur eindeutige Fälle: ctf und Trickjump im Namen, oder die Map lässt allein Last Man Standing zu. */
+    /** Nur eindeutige Fälle: ctf, Trickjump und Hide & Seek im Namen, oder die Map lässt allein Last Man Standing zu. */
     public static function mapType(array $names, array $arenaTypes, int $maps = 1): ?string
     {
         if ($maps !== 1) {
@@ -111,12 +111,17 @@ class MapFacts
         }
         $found = [];
         foreach ($names as $name) {
-            $name = strtolower((string) $name);
+            // Farbcodes weg: "^2H&S" → "h&s"
+            $name = strtolower((string) preg_replace('/\^[^\s^]/', '', (string) $name));
             if (preg_match('/(?<![a-z])ctf(?![a-z])/', $name)) {
                 $found['ctf'] = true;
             }
             if (preg_match('/trick[\s_-]?jump|gamma[\s_-]?jump|(?<![a-z0-9])tj(?![a-z\'’])/u', $name)) {
                 $found['trickjump'] = true;
+            }
+            // radarhns, adlernest_hns, "ET Beach H&S"; nicht "johns" oder "bahns"
+            if (preg_match('/(?<![aeiou])hns(?![a-z])|hide\s*(?:and|n|\'n\'?|&)\s*seek|(?<![a-z0-9])h&s(?![a-z])/', $name)) {
+                $found['hns'] = true;
             }
         }
         $types = preg_split('/[\s,;]+/', strtolower(implode(' ', $arenaTypes)), -1, PREG_SPLIT_NO_EMPTY);

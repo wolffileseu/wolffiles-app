@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasFixedSlug;
 use App\Models\Concerns\HasReactions;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use App\Models\Tracker\TrackerMap;
@@ -13,11 +14,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 
 /**
  * @property \Carbon\Carbon|null $published_at
+ * @property \Carbon\Carbon|null $content_updated_at
+ * @property \Carbon\Carbon|null $youtube_published_at
  * @property int $id
  * @property string $title
  * @property string $slug
@@ -35,7 +37,7 @@ use Spatie\Sluggable\SlugOptions;
  */
 class File extends Model
 {
-    use HasFactory, HasReactions, HasSlug;
+    use HasFactory, HasReactions, HasFixedSlug;
 
     protected $table = 'files';
 
@@ -44,7 +46,7 @@ class File extends Model
 
     /** Spielarten von Maps und ihr Zeichen; Namen stehen in messages.map_type_* */
     public const MAP_TYPES = [
-        'objective' => '🎯', 'ctf' => '🚩', 'tdm' => '⚔️', 'dm' => '💀', 'lms' => '🛡️', 'trickjump' => '🤸',
+        'objective' => '🎯', 'ctf' => '🚩', 'tdm' => '⚔️', 'dm' => '💀', 'lms' => '🛡️', 'trickjump' => '🤸', 'hns' => '🙈',
         'sniper' => '🔭', 'panzer' => '🚀', 'frag' => '💥', 'fun' => '🎉', 'race' => '🏁', 'sp' => '👤', 'coop' => '🤝',
     ];
 
@@ -69,9 +71,33 @@ class File extends Model
         'playable_status', 'playable_error', 'playable_processed_at',
     ];
 
+    /** Felder, die auf der Dateiseite stehen: Ändert sich eins davon, ist die Seite neu (siehe content_updated_at). */
+    private const PAGE_FIELDS = ['title', 'description', 'description_html', 'version', 'original_author', 'map_name', 'map_type', 'game',
+        'category_id', 'released', 'objectives', 'youtube_id', 'readme_content', 'notice_translations', 'file_path', 'file_name', 'file_size'];
+
+    protected static function booted(): void
+    {
+        static::updating(function (File $file) {
+            if ($file->isDirty(self::PAGE_FIELDS)) {
+                $file->content_updated_at = now();
+            }
+            if ($file->isDirty('youtube_id')) {
+                $file->youtube_published_at = null; // gehörte zum alten Video, youtube:sync holt das neue
+            }
+        });
+    }
+
+    /** Wann sich die Seite zuletzt wirklich geändert hat; null, wenn kein Datum bekannt ist. */
+    public function contentDate(): ?\Carbon\Carbon
+    {
+        return collect([$this->published_at ?? $this->created_at, $this->content_updated_at])->filter()->max();
+    }
+
     protected function casts(): array
     {
         return [
+            'content_updated_at' => 'datetime',
+            'youtube_published_at' => 'datetime',
             'title_translations' => 'array',
             'description_translations' => 'array',
             'notice_translations' => 'array',
@@ -209,9 +235,12 @@ class File extends Model
 
     public function getSlugOptions(): SlugOptions
     {
-        return SlugOptions::create()
-            ->generateSlugsFrom('title')
-            ->saveSlugsTo('slug');
+        // Vor der Freigabe kennt noch niemand die Adresse: Ein berichtigter Titel gilt auch für sie
+        if ($this->exists && $this->getOriginal('status') !== 'approved' && $this->isDirty('title')) {
+            return SlugOptions::create()->generateSlugsFrom('title')->saveSlugsTo('slug');
+        }
+
+        return $this->fixedSlug('title');
     }
 
     public function getRouteKeyName(): string
@@ -487,8 +516,9 @@ class File extends Model
     public function isApproved(): bool { return $this->status === 'approved'; }
     public function isRejected(): bool { return $this->status === 'rejected'; }
 
-    public function incrementDownloads(): void { $this->increment('download_count'); }
-    public function incrementViews(): void { $this->increment('view_count'); }
+    // Aufrufe und Downloads sind keine Änderung an der Datei: updated_at bleibt
+    public function incrementDownloads(): void { static::withoutTimestamps(fn () => $this->incrementQuietly('download_count')); }
+    public function incrementViews(): void { static::withoutTimestamps(fn () => $this->incrementQuietly('view_count')); }
 
     public function recalculateRating(): void
     {

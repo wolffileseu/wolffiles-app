@@ -1,4 +1,4 @@
-<x-layouts.app :title="__('site.server_rankings')">
+<x-layouts.app :title="__('site.server_rankings')" :seo="['empty' => $rankings->isEmpty()]">
 <div class="max-w-7xl mx-auto px-4 py-8">
 
     {{-- Header --}}

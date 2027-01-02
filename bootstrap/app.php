@@ -13,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->prepend(\App\Http\Middleware\CanonicalHost::class);
         $middleware->validateCsrfTokens(except: [
             'donate/paypal-ipn',
         ]);
@@ -20,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(append: [
             \App\Http\Middleware\LogApiRequests::class,
         ]);
-        $middleware->web(append: [
+        $middleware->web(prepend: [\App\Http\Middleware\NoSessionForCrawlers::class], append: [
             \App\Http\Middleware\SecurityHeaders::class,
             \App\Http\Middleware\TrackUserActivity::class,
             \App\Http\Middleware\SetLocale::class,

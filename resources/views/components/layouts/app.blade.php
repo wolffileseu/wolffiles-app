@@ -4,15 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ?? 'Wolffiles.eu' }} - {{ config('app.name') }}</title>
+    {{-- Titel, Beschreibung, canonical, hreflang, robots, Open Graph und strukturierte Daten --}}
+    @php $head = \App\Services\SeoService::resolve($seo ?? [], $title ?? null); @endphp
+    @include('components.seo-meta', ['head' => $head])
     @include('partials.favicon')
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
-    {{-- #30 Dynamic SEO Meta Tags --}}
-    @include('components.seo-meta', ['seo' => $seo ?? []])
-
-    {{-- JSON-LD Structured Data --}}
-    @include('components.json-ld', $jsonLd ?? ['type' => 'website'])
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="{{ asset('css/easter-egg.css') }}">
@@ -126,7 +122,7 @@
                         </form>
                     </div>
 
-                    @include('components.locale-switcher')
+                    @include('components.locale-switcher', ['alternates' => $head['alternates']])
 
                     {{-- #21 Theme Toggle --}}
                     @include('components.theme-toggle')
@@ -140,7 +136,7 @@
                     @auth
                         <div class="relative" x-data="{ open: false }">
                             <button @click="open = !open" class="text-gray-300 hover:text-white flex items-center space-x-2">
-                                <img src="{{ auth()->user()->avatar_url }}" class="w-8 h-8 rounded-full" width="32" height="32" loading="lazy">
+                                <img alt="{{ auth()->user()->name }}" src="{{ auth()->user()->avatar_url }}" class="w-8 h-8 rounded-full" width="32" height="32" loading="lazy">
                                 <span class="text-sm hidden sm:inline">{{ auth()->user()->name }}</span>
                             </button>
                             <div x-show="open" @click.away="open = false" x-cloak

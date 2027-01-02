@@ -1113,6 +1113,7 @@ return [
     'map_type_dm' => 'Ölüm maçı',
     'map_type_lms' => 'Son kalan kazanır',
     'map_type_trickjump' => 'Trickjump',
+    'map_type_hns' => 'Saklambaç (Hide & Seek)',
     'map_type_sniper' => 'Sniper',
     'map_type_panzer' => 'Panzerfaust',
     'map_type_frag' => 'Frag haritası',

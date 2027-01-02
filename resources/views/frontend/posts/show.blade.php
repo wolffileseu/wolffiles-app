@@ -1,4 +1,4 @@
-<x-layouts.app :title="$post->translated_title" :seo="$seo ?? []" :jsonLd="$jsonLd ?? []">
+<x-layouts.app :title="$post->translated_title" :seo="$seo">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
         <nav class="text-sm text-gray-400 mb-6">
@@ -23,7 +23,7 @@
 
             <div class="flex items-center space-x-4 text-sm text-gray-500 mb-6">
                 <div class="flex items-center space-x-2">
-                    <img src="{{ $post->user?->avatar_url }}" class="w-6 h-6 rounded-full">
+                    <img width="24" height="24" loading="lazy" alt="" src="{{ $post->user?->avatar_url }}" class="w-6 h-6 rounded-full">
                     <a href="{{ route('profile.show', $post->user) }}" class="text-amber-400 hover:underline">{{ $post->user?->name }}</a>
                 </div>
                 <span>{{ $post->published_at?->translatedFormat('d. F Y') }}</span>

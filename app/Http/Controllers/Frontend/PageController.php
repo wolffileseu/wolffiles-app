@@ -43,8 +43,7 @@ class PageController extends Controller
             $page->_rendered = true;
         }
 
-        $seo          = SeoService::defaults();
-        $seo["title"] = $title;
+        $seo = SeoService::forPage($page, $title, $content);
 
         $view_name = "frontend" . "." . "pages" . "." . "show";
         return view($view_name, compact("page", "title", "content", "seo"));

@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Sluggable\HasSlug;
+use App\Models\Concerns\HasFixedSlug;
 use Spatie\Sluggable\SlugOptions;
 
 /**
@@ -28,7 +28,7 @@ use Spatie\Sluggable\SlugOptions;
  */
 class Demo extends Model
 {
-    use HasFactory, SoftDeletes, HasSlug;
+    use HasFactory, SoftDeletes, HasFixedSlug;
 
     protected $fillable = [
         'user_id', 'category_id', 'reviewed_by', 'title', 'slug',
@@ -67,7 +67,7 @@ class Demo extends Model
 
     public function getSlugOptions(): SlugOptions
     {
-        return SlugOptions::create()->generateSlugsFrom('title')->saveSlugsTo('slug');
+        return $this->fixedSlug('title');
     }
 
     public function getRouteKeyName(): string { return 'slug'; }
@@ -167,6 +167,6 @@ class Demo extends Model
     public function isPending(): bool { return $this->status === 'pending'; }
     public function isApproved(): bool { return $this->status === 'approved'; }
     public function isRejected(): bool { return $this->status === 'rejected'; }
-    public function incrementDownloads(): void { $this->increment('download_count'); }
-    public function incrementViews(): void { $this->increment('view_count'); }
+    public function incrementDownloads(): void { static::withoutTimestamps(fn () => $this->incrementQuietly('download_count')); }
+    public function incrementViews(): void { static::withoutTimestamps(fn () => $this->incrementQuietly('view_count')); }
 }

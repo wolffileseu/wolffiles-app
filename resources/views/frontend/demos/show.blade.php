@@ -1,4 +1,4 @@
-<x-layouts.app :title="$demo->title">
+<x-layouts.app :title="$demo->title" :seo="\App\Services\SeoService::forDemo($demo)">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
         {{-- Breadcrumb --}}
@@ -114,7 +114,7 @@
                             @foreach($demo->screenshots as $ss)
                                 @php $ssUrl = Storage::disk('s3')->url($ss->path); @endphp
                                 @if($ssUrl)
-                                    <img src="{{ $ssUrl }}" alt="{{ __('site.screenshot') }}" class="rounded-lg w-full h-32 object-cover cursor-pointer hover:opacity-80 transition-opacity">
+                                    <img loading="lazy" src="{{ $ssUrl }}" alt="{{ __('site.screenshot') }}" class="rounded-lg w-full h-32 object-cover cursor-pointer hover:opacity-80 transition-opacity">
                                 @endif
                             @endforeach
                         </div>

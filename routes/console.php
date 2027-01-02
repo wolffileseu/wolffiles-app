@@ -166,3 +166,7 @@ Schedule::command('wolffiles:virus-scan --budget=50')->hourlyAt(20)->runInBackgr
 Schedule::command('youtube:sync')->everyTenMinutes()->when(fn () => filled(config('services.youtube.key')))->runInBackground()->withoutOverlapping(30);
 // Größe von Datenbank und Dateispeicher für /statistics (listet den ganzen Speicher, dauert einige Minuten)
 Schedule::command('stats:storage')->dailyAt('06:45')->runInBackground()->withoutOverlapping(120);
+// Sitemap für Suchmaschinen (fertige Dateien, /sitemap.xml baut nichts mehr selbst)
+Schedule::command('sitemap:build')->hourlyAt(35)->runInBackground()->withoutOverlapping(30);
+// Abgelaufene Sitzungen löschen (session.lottery ist aus)
+Schedule::command('sessions:prune')->dailyAt('04:10')->runInBackground()->withoutOverlapping(60);

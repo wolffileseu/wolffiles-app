@@ -1112,6 +1112,7 @@ return [
     'map_type_dm' => 'Deathmatch',
     'map_type_lms' => 'Viimeinen elossa',
     'map_type_trickjump' => 'Trickjump',
+    'map_type_hns' => 'Piilosilla (Hide & Seek)',
     'map_type_sniper' => 'Sniper',
     'map_type_panzer' => 'Panzerfaust',
     'map_type_frag' => 'Frag-kartta',

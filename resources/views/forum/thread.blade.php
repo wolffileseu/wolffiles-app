@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-layouts.app :seo="$seo">
     <div class="max-w-6xl mx-auto px-4 py-8">
 
         <nav class="text-sm text-gray-400 mb-6">
@@ -213,4 +213,4 @@
             </div>
         @endauth
     </div>
-</x-app-layout>
+</x-layouts.app>

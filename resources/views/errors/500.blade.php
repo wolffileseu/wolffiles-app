@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
     <title>500 - {{ __('site.server_error') }} | Wolffiles.eu</title>
     @vite(['resources/css/app.css'])
     @include('partials.favicon')

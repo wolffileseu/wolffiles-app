@@ -1,4 +1,4 @@
-<x-layouts.app :title="$server->hostname_clean ?: $server->full_address">
+<x-layouts.app :title="$server->hostname_clean ?: $server->full_address" :seo="\App\Services\SeoService::forServer($server)">
 @php
 $canManageServer = auth()->check() && (
     $server->claimed_by_user_id === auth()->id()
@@ -295,7 +295,7 @@ $canManageServer = auth()->check() && (
                             <td class="px-4 py-2 text-center text-xs">
                                 <template x-if="p.is_bot">
                                     <span class="inline-flex items-center gap-1 text-orange-400 font-semibold" title="{{ __('site.bot') }}">
-                                        <img src="/images/server-properties/filter_bots.png" class="w-3.5 h-3.5" style="image-rendering: pixelated;" alt="{{ __('site.bot') }}">
+                                        <img width="14" height="14" loading="lazy" src="/images/server-properties/filter_bots.png" class="w-3.5 h-3.5" style="image-rendering: pixelated;" alt="{{ __('site.bot') }}">
                                         {{ __('messages.tracker_bot_badge') }}
                                     </span>
                                 </template>
@@ -817,7 +817,7 @@ function playerChart() {
                     @php $cfg = config('tracker-weapons.'.$wm->weapon_bit); @endphp
                     @if($cfg)
                     <div class="flex items-center gap-3 bg-gray-900/40 rounded p-2.5 hover:bg-gray-900/70 transition">
-                        <img src="/img/tracker/weapons/{{ $cfg['icon'] }}"
+                        <img width="40" height="40" src="/img/tracker/weapons/{{ $cfg['icon'] }}"
                              alt="{{ $cfg['name'] }}"
                              class="w-10 h-10 object-contain flex-shrink-0"
                              loading="lazy">

@@ -20,6 +20,7 @@ use App\Services\SeoService;
 use App\Services\Tracker\MapPeaks;
 use App\Services\StatisticsService;
 use App\Support\FileSearch;
+use App\Support\RelatedFiles;
 use App\Support\VersionSuggestions;
 use App\Services\MultipartUploadService;
 use Illuminate\Http\Request;
@@ -73,22 +74,18 @@ class FileController extends Controller
         $file->load(['category.parent', 'screenshots', 'user', 'tags', 'comments.user', 'comments.reactions.user:id,name', 'reactions.user:id,name']);
         TrackRecentlyViewed::addFile($file->id);
         $versions = $file->familyVersions();
-        $related = File::familyHeads()
-            ->when($file->family_id, fn ($q, $family) => $q->where(fn ($q2) => $q2->whereNull('family_id')->orWhere('family_id', '!=', $family)))
-            ->where('category_id', $file->category_id)
-            ->where('id', '!=', $file->id)
-            ->limit(6)->get();
+        $related = RelatedFiles::groups($file);
+        $article = RelatedFiles::article($file);
         $userRating = auth()->check() ? Rating::where('user_id', auth()->id())->where('file_id', $file->id)->first() : null;
         $isFavorited = auth()->check() ? $file->favorites()->where('user_id', auth()->id())->exists() : false;
         $seo = SeoService::forFile($file);
-        $jsonLd = ['type' => 'file', 'file' => $file];
 
         // Live-Server-Stats for this map (Issue #5)
         // Cached 10 min — stats change slowly + page gets heavy traffic
         $mapLiveStats = $this->getMapLiveStats($file);
 
         return view('frontend.files.show', compact(
-            'file', 'versions', 'related', 'userRating', 'isFavorited', 'seo', 'jsonLd', 'mapLiveStats'
+            'file', 'versions', 'related', 'article', 'userRating', 'isFavorited', 'seo', 'mapLiveStats'
         ));
     }
 
