@@ -9,7 +9,7 @@
     $action = 'inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-600 px-3 py-2 text-sm text-gray-200 hover:border-amber-500 hover:text-amber-400 transition-colors';
     $box = 'w-[calc(100%-2rem)] max-w-md rounded-lg border border-gray-700 bg-gray-800 p-0 text-gray-100 backdrop:bg-black/60';
     $seo = $owner ? [] : array_filter([
-        'title' => $list->name, 'description' => $list->description ?: __('lists.by', ['name' => $list->user->name]).' · '.$count,
+        'title' => $list->name, 'description' => $list->description ?: __('lists.by', ['name' => $list->user->display_name]).' · '.$count,
         'og:title' => $list->name, 'og:description' => $list->description, 'og:url' => $url, 'canonical' => $url, 'og:image' => $cover, 'image' => $cover,
         'robots' => $list->visibility === 'public' ? null : 'noindex, nofollow',
     ]);
@@ -20,7 +20,7 @@
         @if($owner)
             <a href="{{ route('profile.favorites') }}" class="hover:text-amber-400">{{ __('lists.menu') }}</a> /
         @else
-            <a href="{{ route('profile.show', $list->user) }}" class="hover:text-amber-400">{{ $list->user->name }}</a> /
+            <x-user-name :user="$list->user" /> /
         @endif
         <span class="text-gray-300">{{ $list->name }}</span>
     </nav>
@@ -40,7 +40,7 @@
                     @include('frontend.lists._visibility', ['visibility' => $list->visibility]) ·
                     <span title="{{ $count }}"><span x-ref="total">{{ $total }}</span> / {{ \App\Models\FileList::MAX_FILES }}</span> ·
                 @else
-                    {!! str_replace('§', '<a href="'.e(route('profile.show', $list->user)).'" class="text-amber-400 hover:underline">'.e($list->user->name).'</a>', e(__('lists.by', ['name' => '§']))) !!} · {{ $count }} ·
+                    {!! str_replace('§', trim(view('components.user-name', ['user' => $list->user, 'attributes' => new \Illuminate\View\ComponentAttributeBag])->render()), e(__('lists.by', ['name' => '§']))) !!} · {{ $count }} ·
                 @endif
                 <time datetime="{{ $list->updated_at->toIso8601String() }}">{{ __('lists.updated', ['date' => $list->updated_at->isoFormat(app()->getLocale() === 'fi' ? 'L' : 'LL')]) }}</time>
             </p>

@@ -39,7 +39,7 @@
                                     <em>{{ __('site.title_deleted', ['title' => $rev->title]) }}</em>
                                 @endif
                             </td>
-                            <td>{{ $rev->user?->name ?? '?' }}</td>
+                            <td>{{ $rev->user?->display_name ?? '?' }}</td>
                             <td style="font-size: 12px; color: var(--wiki-text-muted);">
                                 {{ $rev->change_summary ?: '—' }}
                             </td>

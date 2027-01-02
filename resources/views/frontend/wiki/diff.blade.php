@@ -8,14 +8,14 @@
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; font-size: 13px;">
             <div style="background: var(--wiki-bg-alt); padding: 0.75rem; border-radius: 3px; border-left: 3px solid #b91c1c;">
                 <strong>{{ __('site.revision_n', ['n' => $left->revision_number]) }}</strong> {{ __('site.old') }}<br>
-                {{ $left->created_at->format('d.m.Y H:i') }} — {{ $left->user?->name ?? '?' }}<br>
+                {{ $left->created_at->format('d.m.Y H:i') }} — {{ $left->user?->display_name ?? '?' }}<br>
                 @if($left->change_summary)
                     <em style="color: var(--wiki-text-muted);">{{ $left->change_summary }}</em>
                 @endif
             </div>
             <div style="background: var(--wiki-bg-alt); padding: 0.75rem; border-radius: 3px; border-left: 3px solid #15803d;">
                 <strong>{{ __('site.revision_n', ['n' => $right->revision_number]) }}</strong> {{ __('site.new') }}<br>
-                {{ $right->created_at->format('d.m.Y H:i') }} — {{ $right->user?->name ?? '?' }}<br>
+                {{ $right->created_at->format('d.m.Y H:i') }} — {{ $right->user?->display_name ?? '?' }}<br>
                 @if($right->change_summary)
                     <em style="color: var(--wiki-text-muted);">{{ $right->change_summary }}</em>
                 @endif

@@ -5,7 +5,7 @@
 ])
 
 @auth
-    @if($user && auth()->id() !== $user->id)
+    @if($user && ! $user->isGone() && auth()->id() !== $user->id)
         <a href="{{ route('dm.compose', ['to' => $user->id]) }}"
            class="inline-flex items-center gap-1 text-gray-400 hover:text-amber-400 transition-colors {{ $size === 'md' ? 'text-sm' : 'text-xs' }}"
            title="{{ __('messages.dm_send_message') }}">

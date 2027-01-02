@@ -1,7 +1,7 @@
 {{-- Wer den Beitrag geschrieben hat: am Rechner eine Spalte, am Handy eine Kopfzeile. Nur Angaben, die auch im öffentlichen Profil stehen. --}}
 @php($author = $post->user)
 <div class="md:w-48 flex-shrink-0 bg-gray-800/80 p-4 border-b md:border-b-0 md:border-r border-gray-700">
-    @if($author)
+    @if($author && ! $author->isGone())
         <div class="flex md:flex-col items-center gap-3">
             <a href="{{ route('profile.show', $author) }}" class="relative flex-shrink-0 w-14 h-14 md:w-20 md:h-20" aria-hidden="true" tabindex="-1">
                 <span class="flex w-full h-full rounded-full bg-gray-600 items-center justify-center text-white font-bold text-2xl">{{ mb_strtoupper(mb_substr($author->name, 0, 1)) }}</span>
@@ -58,7 +58,7 @@
     @else
         <div class="flex md:flex-col items-center gap-3 text-sm text-gray-400">
             <span class="w-14 h-14 md:w-20 md:h-20 rounded-full bg-gray-700 flex items-center justify-center text-2xl">?</span>
-            {{ __('messages.forum_deleted_user') }}
+            {{ App\Models\User::label($author) }}
         </div>
     @endif
 </div>

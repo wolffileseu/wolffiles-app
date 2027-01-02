@@ -40,7 +40,7 @@ class PostController extends Controller
     public function show(Post $post)
     {
         abort_unless($post->is_published, 404);
-        $post->load(["user", "clan", "tags", "reactions.user:id,name"]);
+        $post->load(["user", "clan", "tags", 'reactions.user:'.\App\Models\User::NAME_COLUMNS]);
         Post::withoutTimestamps(fn () => $post->incrementQuietly("view_count"));
         $seo    = SeoService::forPost($post);
         return view("frontend.posts.show", compact("post", "seo"));

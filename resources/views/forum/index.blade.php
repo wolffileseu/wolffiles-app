@@ -62,7 +62,7 @@
                         @if($latest = $sub->latest_post)
                         <div class="w-48 text-right hidden lg:block">
                             <div class="text-white truncate">{{ $latest->thread->title }}</div>
-                            <div>{{ __('messages.forum_by') }} {{ $latest->user?->name ?? __('messages.forum_deleted_user') }} · {{ $latest->created_at->diffForHumans() }}</div>
+                            <div>{{ __('messages.forum_by') }} {{ $latest->user?->display_name ?? __('messages.forum_deleted_user') }} · {{ $latest->created_at->diffForHumans() }}</div>
                         </div>
                         @endif
                     </div>

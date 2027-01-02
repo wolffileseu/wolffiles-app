@@ -31,11 +31,57 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string $name
  * @property string $email
  * @property bool $is_active
+ * @property string|null $deleted_by self|admin
+ * @property-read string $display_name
  * @property-read Collection $badges
  */
 class User extends Authenticatable implements FilamentUser, HasLocalePreference
 {
-    use HasApiTokens, HasFactory, Notifiable, HasRoles, SoftDeletes;
+    use HasApiTokens, HasFactory, HasRoles, SoftDeletes;
+    use Notifiable { notify as protected sendNotification; }
+
+    /** Für with('user:…'): alles, was displayName braucht. */
+    public const NAME_COLUMNS = 'id,name,is_active,deleted_at,deleted_by';
+
+    protected static function booted(): void
+    {
+        // Löscht jemand das eigene Konto, hat DeleteUserAccount „self“ schon eingetragen
+        static::deleting(function (User $user) {
+            if (! $user->isForceDeleting() && $user->deleted_by === null) {
+                $user->forceFill(['deleted_by' => 'admin'])->saveQuietly();
+            }
+        });
+        static::restoring(fn (User $user) => $user->forceFill(['deleted_by' => null]));
+    }
+
+    /** Gelöscht oder gesperrt: Inhalte bleiben, Name und Profil sind nicht mehr öffentlich. */
+    public function isGone(): bool
+    {
+        return $this->trashed() || $this->is_active === false;
+    }
+
+    /** Name für öffentliche Seiten. In der Verwaltung steht weiter der echte Name. */
+    public function getDisplayNameAttribute(): string
+    {
+        return match (true) {
+            ! $this->isGone() => (string) $this->name,
+            $this->trashed() && $this->deleted_by !== 'admin' => __('messages.forum_deleted_user'),
+            default => __('messages.user_blocked'),
+        };
+    }
+
+    public static function label(?User $user): string
+    {
+        return $user->display_name ?? __('messages.forum_deleted_user');
+    }
+
+    /** An gelöschte Konten geht keine Mail und keine Benachrichtigung mehr. */
+    public function notify($instance): void
+    {
+        if (! $this->trashed()) {
+            $this->sendNotification($instance);
+        }
+    }
 
     protected $fillable = [
         'name', 'email', 'password', 'avatar', 'discord_id',
@@ -139,6 +185,9 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
 
     public function canAccessPanel(Panel $panel): bool
     {
+        if ($this->isGone()) {
+            return false;
+        }
         if ($panel->getId() !== 'admin') {
             return true;
         }
@@ -226,7 +275,7 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
     /** Hat heute Geburtstag (nur Tag/Monat gespeichert). 29.2. wird in Nicht-Schaltjahren am 28.2. gefeiert. */
     public function hasBirthdayToday(): bool
     {
-        if (! $this->birthday_day || ! $this->birthday_month) {
+        if (! $this->birthday_day || ! $this->birthday_month || $this->isGone()) {
             return false;
         }
         $now = now();
@@ -239,6 +288,9 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
 
     public function getAvatarUrlAttribute(): string
     {
+        if ($this->isGone()) {
+            return 'https://ui-avatars.com/api/?name=%3F&background=4b5563&color=fff';
+        }
         if ($this->avatar) {
             return Storage::disk('s3')->url($this->avatar);
         }

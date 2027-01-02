@@ -50,9 +50,9 @@ class DmController extends Controller
                 "conversation" => function ($q) {
                     $q->with([
                         "latestMessage" => fn ($q) => $q->withCount(["attachments" => fn ($q) => $q->whereNull("purged_at")]),
-                        "latestMessage.sender:id,name,avatar",
+                        "latestMessage.sender:avatar,".User::NAME_COLUMNS,
                         "participants" => function ($q2) {
-                            $q2->whereNull("left_at")->with("user:id,name,avatar");
+                            $q2->whereNull("left_at")->with("user:avatar,".User::NAME_COLUMNS);
                         },
                     ]);
                 },
@@ -89,12 +89,12 @@ class DmController extends Controller
 
         // Load messages with sender + edits
         $messages = $conversation->messages()
-            ->with(["sender:id,name,avatar", "attachments"])
+            ->with(["sender:avatar,".User::NAME_COLUMNS, "attachments"])
             ->orderBy("created_at")
             ->get();
 
         $participants = $conversation->participants()
-            ->with("user:id,name,avatar")
+            ->with("user:avatar,".User::NAME_COLUMNS)
             ->whereNull("left_at")
             ->get();
 

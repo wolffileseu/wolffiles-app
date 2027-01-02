@@ -61,7 +61,7 @@ class Post extends Model
 
     public function getRouteKeyName(): string { return "slug"; }
 
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
+    public function user(): BelongsTo { return $this->belongsTo(User::class)->withTrashed(); }
     public function clan(): BelongsTo { return $this->belongsTo(Clan::class); }
     public function comments(): MorphMany { return $this->morphMany(Comment::class, "commentable"); }
     public function tags() { return $this->morphToMany(Tag::class, "taggable"); }

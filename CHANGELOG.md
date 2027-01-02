@@ -7,6 +7,15 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.107 – 2027-01-02
+
+### Geändert
+- Löscht jemand das eigene Konto, bleiben Uploads, Kommentare, Beiträge, private Nachrichten und öffentliche Listen stehen und zeigen „User Deleted“. Uploads gehen nicht mehr an das Hauptkonto.
+- Sperrt oder löscht ein Admin ein Konto, bleiben die Inhalte ebenfalls stehen und zeigen „User Blocked“. Profil, Avatar und Nachrichtenknopf sind dann weg, in der Verwaltung steht weiter der echte Name.
+
+### Behoben
+- Gesperrte Konten werden sofort abgemeldet, auch in der API. Bisher half die Sperre erst beim nächsten Login.
+
 ## 2.1.106 – 2027-01-02
 
 ### Behoben

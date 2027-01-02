@@ -29,7 +29,7 @@
             <h1 class="text-3xl font-bold text-white mb-3">{{ $tutorial->title }}</h1>
 
             <div class="flex flex-wrap items-center gap-4 text-sm text-gray-500">
-                <span>{{ __('site.by_author') }} <strong class="text-gray-300">{{ $tutorial->user?->name }}</strong></span>
+                <span>{{ __('site.by_author') }} <strong class="text-gray-300">{{ $tutorial->user?->display_name }}</strong></span>
                 <span>{{ $tutorial->published_at?->format('d.m.Y') }}</span>
                 <span>👁 {{ $tutorial->view_count }} {{ __('site.views') }}</span>
                 @if($tutorial->helpful_count + $tutorial->not_helpful_count > 0)
@@ -237,11 +237,11 @@
                 @foreach($tutorial->comments as $comment)
                     <div class="flex space-x-3">
                         <div class="w-8 h-8 rounded-full bg-gray-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                            {{ strtoupper(substr($comment->user?->name ?? '?', 0, 2)) }}
+                            {{ strtoupper(substr($comment->user?->display_name ?? '?', 0, 2)) }}
                         </div>
                         <div>
                             <div class="text-sm">
-                                <strong class="text-gray-300">{{ $comment->user?->name }}</strong><x-birthday-cake :user="$comment->user" />
+                                <strong class="text-gray-300">{{ $comment->user?->display_name }}</strong><x-birthday-cake :user="$comment->user" />
                                 <x-dm-button :user="$comment->user" />
                                 <span class="text-gray-500 text-xs ml-2">{{ $comment->created_at->diffForHumans() }}</span>
                             </div>

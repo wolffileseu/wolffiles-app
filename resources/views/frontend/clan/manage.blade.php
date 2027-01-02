@@ -434,7 +434,7 @@
                 <tbody class="divide-y divide-gray-700/50">
                     @foreach($clan->managers as $mgr)
                     <tr class="hover:bg-gray-700/30">
-                        <td class="px-4 py-3 text-gray-200">{{ $mgr->user->name ?? __('site.unknown') }} @if($mgr->user_id === auth()->id())<span class="text-gray-500 text-xs">{{ __('site.you') }}</span>@endif</td>
+                        <td class="px-4 py-3 text-gray-200">{{ $mgr->user->display_name ?? __('site.unknown') }} @if($mgr->user_id === auth()->id())<span class="text-gray-500 text-xs">{{ __('site.you') }}</span>@endif</td>
                         <td class="px-4 py-3">
                             @if($mgr->role === 'leader')
                                 <span class="px-2 py-0.5 rounded-full text-xs uppercase tracking-wide border text-amber-400 border-amber-500/40 bg-amber-900/10">{{ __('site.role_owner') }}</span>
@@ -453,7 +453,7 @@
                         <td class="px-4 py-3 text-right">
                             <div class="flex gap-2 justify-end items-center">
                             @if($isOwner && $mgr->role !== 'leader' && $mgr->user_id !== auth()->id())
-                                <form method="POST" action="{{ route('clan.manage.manager.transfer', [$clan, $mgr->id]) }}" onsubmit="return confirm(@js(__('site.transfer_ownership_to_name_you_will_become_an', ['name' => $mgr->user->name ?? '?'])))">
+                                <form method="POST" action="{{ route('clan.manage.manager.transfer', [$clan, $mgr->id]) }}" onsubmit="return confirm(@js(__('site.transfer_ownership_to_name_you_will_become_an', ['name' => $mgr->user->display_name ?? '?'])))">
                                     @csrf
                                     <button class="text-amber-400 hover:text-amber-300 text-xs" title="{{ __('site.transfer_ownership') }}">{{ __('site.transfer') }}</button>
                                 </form>

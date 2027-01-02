@@ -189,7 +189,7 @@
                 @foreach($file->comments as $comment)
                     <div class="border-b border-gray-700 py-4 last:border-0">
                         <div class="flex items-center space-x-2 mb-2">
-                            <span class="font-medium text-amber-400">{{ $comment->user?->name ?? __('messages.forum_deleted_user') }}</span><x-birthday-cake :user="$comment->user" />
+                            <span class="font-medium text-amber-400">{{ $comment->user?->display_name ?? __('messages.forum_deleted_user') }}</span><x-birthday-cake :user="$comment->user" />
                             <x-dm-button :user="$comment->user" />
                             <span class="text-gray-500 text-xs">{{ $comment->created_at->diffForHumans() }}</span>
                             @if(auth()->check() && (auth()->id() === $comment->user_id || auth()->user()->isModerator()))
@@ -366,11 +366,9 @@
                         <div class="flex justify-between items-center">
                             <dt class="text-gray-400">{{ __('messages.uploaded_by') }}</dt>
                             <dd class="text-gray-200 flex items-center gap-2">
-                                <a href="{{ route('profile.show', $file->user) }}" class="text-amber-400 hover:underline">
-                                    {{ $file->user->name }}
-                                </a>
+                                <x-user-name :user="$file->user" />
                                 @auth
-                                    @if(auth()->id() !== $file->user->id)
+                                    @if(auth()->id() !== $file->user->id && ! $file->user->isGone())
                                         <a href="{{ route('dm.compose', ['to' => $file->user->id]) }}"
                                            class="text-gray-400 hover:text-amber-400 transition-colors"
                                            title="{{ __('messages.dm_send_message') }}">

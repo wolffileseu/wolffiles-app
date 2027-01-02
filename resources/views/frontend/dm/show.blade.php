@@ -19,7 +19,7 @@
                 </h1>
                 <p class="text-sm text-gray-400 mt-1">
                     @foreach($participants as $p)
-                        <span>{{ $p->user?->name ?? __('messages.dm_user') }}</span>@if(!$loop->last), @endif
+                        <span>{{ $p->user?->display_name ?? __('messages.dm_user') }}</span>@if(!$loop->last), @endif
                     @endforeach
                 </p>
                 @if($conversation->locked)
@@ -35,7 +35,7 @@
                     <div class="p-4 {{ $isMine ? 'bg-gray-800/30' : '' }}">
                         <div class="flex items-baseline justify-between gap-3 mb-2">
                             <strong class="text-white">
-                                {{ $msg->sender?->name ?? __('messages.dm_user') }}@if($isMine) <span class="text-xs text-gray-500 font-normal">({{ __('site.word_you') }})</span>@endif
+                                {{ $msg->sender?->display_name ?? __('messages.dm_user') }}@if($isMine) <span class="text-xs text-gray-500 font-normal">({{ __('site.word_you') }})</span>@endif
                             </strong>
                             <span class="text-xs text-gray-500">
                                 {{ $msg->created_at->format('Y-m-d H:i') }}

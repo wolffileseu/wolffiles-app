@@ -42,7 +42,7 @@ class ForumController extends Controller
         $posts = $thread->posts()
             ->with([
                 'user' => fn ($q) => $q->withCount(['forumPosts', 'files as approved_files_count' => fn ($q) => $q->where('status', 'approved')]),
-                'user.roles', 'user.badges', 'reactions.user:id,name',
+                'user.roles', 'user.badges', 'reactions.user:'.\App\Models\User::NAME_COLUMNS,
             ])
             ->orderBy('created_at')
             ->paginate(ForumPost::PER_PAGE);

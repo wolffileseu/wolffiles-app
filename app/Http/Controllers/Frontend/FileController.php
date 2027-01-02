@@ -71,7 +71,7 @@ class FileController extends Controller
         }
 
         $file->incrementViews();
-        $file->load(['category.parent', 'screenshots', 'user', 'tags', 'comments.user', 'comments.reactions.user:id,name', 'reactions.user:id,name']);
+        $file->load(['category.parent', 'screenshots', 'user', 'tags', 'comments.user', 'comments.reactions.user:'.User::NAME_COLUMNS, 'reactions.user:'.User::NAME_COLUMNS]);
         TrackRecentlyViewed::addFile($file->id);
         $versions = $file->familyVersions();
         $related = RelatedFiles::groups($file);

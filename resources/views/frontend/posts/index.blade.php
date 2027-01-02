@@ -41,7 +41,7 @@
                     </h2>
                     <p class="text-gray-400">{{ $post->excerpt ?? Str::limit(strip_tags($post->translated_content), 300) }}</p>
                     <div class="mt-4 flex items-center space-x-4 text-sm text-gray-500">
-                        <span>{{ __("messages.by_author") }} {{ $post->user?->name }}</span>
+                        <span>{{ __("messages.by_author") }} {{ $post->user?->display_name }}</span>
                         <span>{{ $post->view_count }} {{ __("messages.views_count") }}</span>
                         <a href="{{ route('posts.show', $post) }}" class="text-amber-400 hover:text-amber-300">{{ __('messages.read_more') }} →</a>
                     </div>
@@ -74,7 +74,7 @@
                             <p class="text-gray-400 text-sm mb-2 line-clamp-2">{{ $post->excerpt ?? Str::limit(strip_tags($post->translated_content), 200) }}</p>
                             <div class="flex items-center gap-4 text-xs text-gray-500">
                                 <span>{{ $post->published_at?->format('d.m.Y') }}</span>
-                                <span>{{ __("messages.by_author") }} {{ $post->user?->name }}</span>
+                                <span>{{ __("messages.by_author") }} {{ $post->user?->display_name }}</span>
                                 <span>{{ $post->view_count }} {{ __("messages.views_count") }}</span>
                             </div>
                         </div>

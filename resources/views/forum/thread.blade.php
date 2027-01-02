@@ -123,7 +123,7 @@
                                 @auth
                                     @unless($thread->is_locked)
                                     <button type="button" class="forum-quote text-gray-400 hover:text-white text-sm transition" title="{{ __('site.quote') }}" aria-label="{{ __('site.quote') }}"
-                                            data-name="{{ str_replace(['[', ']'], '', $post->user?->name ?? __('messages.forum_deleted_user')) }}" data-body="{{ $post->body }}">
+                                            data-name="{{ str_replace(['[', ']'], '', $post->user?->display_name ?? __('messages.forum_deleted_user')) }}" data-body="{{ $post->body }}">
                                         <i class="fas fa-quote-left"></i>
                                     </button>
                                     @endunless
@@ -155,7 +155,7 @@
                         @if($post->edited_at)
                         <div class="mt-4 text-xs text-gray-600 italic">
                             <i class="fas fa-pencil-alt mr-1"></i>
-                            {{ __('messages.forum_edited_by', ['name' => $post->editor?->name ?? __('site.unknown'), 'date' => $post->edited_at->format('d.m.Y, H:i')]) }}
+                            {{ __('messages.forum_edited_by', ['name' => $post->editor?->display_name ?? __('site.unknown'), 'date' => $post->edited_at->format('d.m.Y, H:i')]) }}
                         </div>
                         @endif
 

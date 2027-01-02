@@ -105,7 +105,7 @@ class SendDailyDigest extends Command
         $result = [];
 
         Comment::query()
-            ->with(['user:id,name', 'commentable'])
+            ->with(['user:'.\App\Models\User::NAME_COLUMNS, 'commentable'])
             ->where('is_approved', true)
             ->whereBetween('created_at', [$from, $until])
             ->orderBy('created_at')
@@ -117,7 +117,7 @@ class SendDailyDigest extends Command
                 }
                 $result[$ownerId][] = [
                     'title' => $c->commentable->title ?? $c->commentable->name ?? '—',
-                    'user'  => $c->user?->name ?? '—',
+                    'user'  => $c->user?->display_name ?? '—',
                     'body'  => \Illuminate\Support\Str::limit(strip_tags($c->body), 120),
                 ];
             });

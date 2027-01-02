@@ -37,7 +37,7 @@
                     @foreach($luaScript->comments as $comment)
                         <div class="border-b border-gray-700 py-4 last:border-0">
                             <div class="flex items-center space-x-2 mb-2">
-                                <span class="font-medium text-amber-400">{{ $comment->user?->name }}</span><x-birthday-cake :user="$comment->user" />
+                                <span class="font-medium text-amber-400">{{ $comment->user?->display_name }}</span><x-birthday-cake :user="$comment->user" />
                                 <x-dm-button :user="$comment->user" />
                                 <span class="text-gray-500 text-xs">{{ $comment->created_at->diffForHumans() }}</span>
                             </div>
@@ -73,7 +73,7 @@
                         </div>
                         <div class="flex justify-between">
                             <dt class="text-gray-400">{{ __('messages.author') }}</dt>
-                            <dd><a href="{{ route('profile.show', $luaScript->user) }}" class="text-amber-400 hover:underline">{{ $luaScript->user?->name }}</a></dd>
+                            <dd><x-user-name :user="$luaScript->user" /></dd>
                         </div>
                         <div class="flex justify-between">
                             <dt class="text-gray-400">{{ __('messages.downloads') }}</dt>

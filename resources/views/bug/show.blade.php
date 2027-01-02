@@ -90,7 +90,7 @@
                     @forelse($task->comments as $comment)
                         <article class="p-6">
                             <div class="flex items-center justify-between mb-2 text-sm">
-                                <strong class="text-gray-800 dark:text-gray-200">{{ $comment->user?->name ?? $comment->author_name ?? __('site.anonymous') }}</strong>
+                                <strong class="text-gray-800 dark:text-gray-200">{{ $comment->user?->display_name ?? $comment->author_name ?? __('site.anonymous') }}</strong>
                                 <span class="text-xs text-gray-400">{{ $comment->created_at->diffForHumans() }}@if($comment->edited_at) · {{ __('site.edited') }} @endif</span>
                             </div>
                             <div class="prose prose-sm dark:prose-invert max-w-none">
@@ -134,7 +134,7 @@
                         @foreach($task->history as $h)
                             <div class="flex items-center gap-2">
                                 <span class="text-gray-400 whitespace-nowrap">{{ $h->created_at->diffForHumans() }}</span>
-                                <span class="font-medium">{{ $h->user?->name ?? __('site.system') }}</span>
+                                <span class="font-medium">{{ $h->user?->display_name ?? __('site.system') }}</span>
                                 <span>{{ __('site.history_changed') }}</span>
                                 <code class="text-indigo-600 dark:text-indigo-400">{{ $h->field }}</code>
                                 @if($h->old_value)

@@ -274,7 +274,7 @@ class SeoService
             'canonical' => route('posts.show', $post),
             'og:type' => 'article',
             'breadcrumbs' => [[__('messages.home'), route('home')], [__('site.news'), route('posts.index')], [$post->translated_title, route('posts.show', $post)]],
-            'schema' => [StructuredData::article('NewsArticle', $post->translated_title, $description, route('posts.show', $post), $post->published_at ?? $post->created_at, null, $post->user?->name)],
+            'schema' => [StructuredData::article('NewsArticle', $post->translated_title, $description, route('posts.show', $post), $post->published_at ?? $post->created_at, null, $post->user?->display_name)],
         ];
     }
 
@@ -462,7 +462,7 @@ class SeoService
             'canonical' => $url,
             'og:type' => 'article',
             'breadcrumbs' => [[__('messages.home'), route('home')], [__('site.tutorials'), route('tutorials.index')], [$tutorial->title, $url]],
-            'schema' => [StructuredData::article('Article', $tutorial->title, $description, $url, $tutorial->published_at, null, $tutorial->user?->name)],
+            'schema' => [StructuredData::article('Article', $tutorial->title, $description, $url, $tutorial->published_at, null, $tutorial->user?->display_name)],
         ];
     }
 }

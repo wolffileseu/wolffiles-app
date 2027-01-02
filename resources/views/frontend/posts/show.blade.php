@@ -24,7 +24,7 @@
             <div class="flex items-center space-x-4 text-sm text-gray-500 mb-6">
                 <div class="flex items-center space-x-2">
                     <img width="24" height="24" loading="lazy" alt="" src="{{ $post->user?->avatar_url }}" class="w-6 h-6 rounded-full">
-                    <a href="{{ route('profile.show', $post->user) }}" class="text-amber-400 hover:underline">{{ $post->user?->name }}</a>
+                    <x-user-name :user="$post->user" />
                 </div>
                 <span>{{ $post->published_at?->translatedFormat('d. F Y') }}</span>
                 <span>{{ $post->view_count }} {{ __("messages.views_count") }}</span>

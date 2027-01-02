@@ -72,7 +72,7 @@
                             </a>
                         </div>
                         <div class="text-sm text-gray-500 mt-1">
-                            {{ __('messages.forum_by') }} <span class="text-gray-300">{{ $thread->user?->name ?? __('messages.forum_deleted_user') }}</span>
+                            {{ __('messages.forum_by') }} <span class="text-gray-300">{{ $thread->user?->display_name ?? __('messages.forum_deleted_user') }}</span>
                             · {{ $thread->created_at->diffForHumans() }}
                         </div>
                     </div>
@@ -84,7 +84,7 @@
                     </div>
                     <div class="hidden sm:block sm:col-span-4 text-right text-sm text-gray-400">
                         @if($thread->lastPostUser)
-                            <span class="text-gray-300">{{ $thread->lastPostUser->name }}</span><br>
+                            <span class="text-gray-300">{{ $thread->lastPostUser->display_name }}</span><br>
                             {{ $thread->last_post_at?->diffForHumans() }}
                         @endif
                     </div>
