@@ -56,6 +56,7 @@ class LuaScriptResource extends Resource
                 ->label(__('LUA File'))
                 ->disk('s3')
                 ->directory('lua-scripts')->visibility('public')
+                ->downloadable() // sonst kann niemand ein wartendes Skript lesen
                 ->acceptedFileTypes(['.lua', 'text/x-lua', 'application/octet-stream'])
                 ->required(),
             Grid::make(3)->schema([
@@ -64,7 +65,7 @@ class LuaScriptResource extends Resource
                 Select::make('status')->options([
                     'pending' => __('Pending'), 'approved' => __('Approved'),
                     'rejected' => __('Rejected'),
-                ])->default('pending'),
+                ])->default('pending')->live(), // sonst erscheint das Feld für den Grund erst nach dem Speichern
             ]),
             CheckboxList::make('compatible_mods')
                 ->options([
@@ -87,7 +88,7 @@ class LuaScriptResource extends Resource
                 TextColumn::make('title')->searchable()->sortable(),
                 TextColumn::make('category.name'),
                 TextColumn::make('version'),
-                TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
+                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => __(ucfirst($state)))->color(fn (string $state) => match ($state) {
                     'approved' => 'success', 'pending' => 'warning', 'rejected' => 'danger', default => 'gray',
                 }),
                 TextColumn::make('download_count')->label(__('Downloads'))->sortable(),
@@ -95,6 +96,10 @@ class LuaScriptResource extends Resource
                 TextColumn::make('created_at')->dateTime('d.m.Y'),
             ])
             ->defaultSort('created_at', 'desc')
+            ->filters([
+                \Filament\Tables\Filters\SelectFilter::make('status')
+                    ->options(['pending' => __('Pending'), 'approved' => __('Approved'), 'rejected' => __('Rejected')]),
+            ])
             ->recordActions([EditAction::make(), DeleteAction::make()])
             ->toolbarActions([DeleteBulkAction::make()]);
     }

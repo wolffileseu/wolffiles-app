@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -71,6 +72,22 @@ class MapAssetIndex
         }
 
         return null;
+    }
+
+    /** Name des Ordners mit den Lichtkarten (maps/<Name>/lm_0000.…), der zur .bsp passende oder der einzige. */
+    public static function lightmapFolder(int $fileId, string $bspName): ?string
+    {
+        $names = [];
+        foreach (array_keys(self::all($fileId)) as $path) {
+            if (preg_match('#^maps/([^/]+)/lm_\d+\.#', $path, $m)) {
+                $names[$m[1]] = Str::slug($m[1]) === Str::slug($bspName);
+            }
+        }
+
+        $match = array_search(true, $names, true);
+
+        // Mehrere Maps und keine passt: lieber das einfache Licht als das einer fremden Map
+        return $match !== false ? (string) $match : (count($names) === 1 ? (string) array_key_first($names) : null);
     }
 
     public static function stem(string $path): string

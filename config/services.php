@@ -83,6 +83,7 @@ return [
     'omnibot' => [
         'github_repo' => env('GITHUB_REPO', 'wolffileseu/omnibot-waypoints'),
         'github_token' => env('GITHUB_TOKEN', ''),
+        'clone_url' => null, // nur für Tests: anderes Repository zum Lesen
     ],
 
 

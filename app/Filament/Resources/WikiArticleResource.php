@@ -59,7 +59,7 @@ class WikiArticleResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        return static::getModel()::where('status', 'pending')->count() ?: null;
+        return static::getModel()::waiting()->count() ?: null;
     }
 
     public static function getNavigationBadgeColor(): ?string
@@ -78,7 +78,7 @@ class WikiArticleResource extends Resource
                     ->icon('heroicon-o-identification')
                     ->schema([
                         TextInput::make('title')
-                            ->label(__('Titel (Master, Deutsch)'))
+                            ->label(__('Titel'))
                             ->required()
                             ->maxLength(255)
                             ->live(onBlur: true)
@@ -87,6 +87,15 @@ class WikiArticleResource extends Resource
                                     $set('slug', Str::slug($state));
                                 }
                             })
+                            ->columnSpanFull(),
+
+                        Select::make('locale')
+                            ->label(__('Sprache des Haupttexts'))
+                            ->options(static::languages())
+                            ->default('en')
+                            ->required()
+                            // Mit mehreren Sprachen würde der Haupttext sonst eine Übersetzung überschreiben
+                            ->disabled(fn (?WikiArticle $record) => $record && $record->translations()->count() > 1)
                             ->columnSpanFull(),
 
                         Grid::make(3)->schema([
@@ -358,22 +367,16 @@ class WikiArticleResource extends Resource
                             ->label('')
                             ->content(new HtmlString(
                                 '<div style="background:#1f2937; padding:0.5rem 0.75rem; border-radius:4px; font-size:12px; color:#9ca3af;">'
-                                . 'Deutsch ist Master und wird oben im Wikitext-Tab editiert. Hier nur weitere Sprachen.'
+                                . e(__('Der Haupttext steht im Tab „Wikitext“. Hier nur die weiteren Sprachen.'))
                                 . '</div>'
                             ))
                             ->columnSpanFull(),
 
                         Repeater::make('translations')
-                            ->relationship(modifyQueryUsing: fn ($query) => $query->where('locale', '!=', 'de'))
+                            ->relationship(modifyQueryUsing: fn ($query) => $query->whereHas('article', fn ($a) => $a->whereColumn('wiki_articles.locale', '!=', 'wiki_article_translations.locale')))
                             ->schema([
                                 Select::make('locale')
-                                    ->options([
-                                        'en' => __('English'),
-                                        'fr' => __('Français'),
-                                        'nl' => __('Nederlands'),
-                                        'pl' => __('Polski'),
-                                        'tr' => __('Türkçe'),
-                                    ])
+                                    ->options(fn (Get $get) => array_diff_key(static::languages(), [$get('../../locale') => 1]))
                                     ->required()
                                     ->distinct(),
                                 TextInput::make('title')->required()->maxLength(255),
@@ -460,6 +463,26 @@ class WikiArticleResource extends Resource
         ]);
     }
 
+    /** @return array<string, string> */
+    protected static function languages(): array
+    {
+        return collect(WikiArticle::LOCALES)->mapWithKeys(fn ($l) => [$l => config("languages.{$l}.name")])->all();
+    }
+
+    /** Vorgeschlagene Änderungen mit Vergleich zum jetzigen Text */
+    protected static function changesHtml(WikiArticle $record): HtmlString
+    {
+        return new HtmlString($record->pendingEdits()->with('user')->get()->map(function ($edit) use ($record) {
+            $now = $record->translation($edit->locale);
+            $diff = (new \App\Services\Wiki\WikitextDiff)->renderSideBySide(
+                "{$now?->title}\n\n{$now?->wikitext}", "{$edit->title}\n\n{$edit->wikitext}");
+
+            return '<p style="margin:0.75rem 0;"><strong>#' . $edit->id . ' ' . e($edit->user?->name ?? '?') . '</strong> · ' . e($edit->locale)
+                . ' · ' . $edit->created_at->format('d.m.Y H:i') . ($edit->change_summary ? ' · <em>' . e($edit->change_summary) . '</em>' : '') . '</p>'
+                . '<div style="overflow:auto; max-height:60vh;">' . $diff . '</div>';
+        })->implode(''));
+    }
+
     /**
      * Render-Helper für Live-Preview.
      */
@@ -467,8 +490,8 @@ class WikiArticleResource extends Resource
     {
         if (trim($wikitext) === '') return '';
         try {
-            $parser = WikitextParser::make(['locale' => 'de', 'namespace' => 'main']);
-            return $parser->parse($wikitext)->html;
+            $parser = WikitextParser::make(['locale' => app()->getLocale(), 'namespace' => 'main']);
+            return \App\Services\Wiki\WikiHtml::present($parser->parse($wikitext)->html, app()->getLocale());
         } catch (Throwable $e) {
             return '<div style="color:#ef4444;">Render-Fehler: ' . htmlspecialchars($e->getMessage()) . '</div>';
         }
@@ -498,6 +521,7 @@ class WikiArticleResource extends Resource
             ])
             ->defaultSort('updated_at', 'desc')
             ->filters([
+                \Filament\Tables\Filters\Filter::make('waiting')->label(__('⏳ Wartet auf Review'))->query(fn ($query) => $query->waiting()),
                 SelectFilter::make('status')
                     ->options(['draft' => __('Draft'), 'pending' => __('Pending'), 'published' => __('Published'), 'archived' => __('Archived')]),
                 SelectFilter::make('namespace')
@@ -508,6 +532,7 @@ class WikiArticleResource extends Resource
             ])
             ->recordActions([
                 Action::make('approve')
+                    ->authorize('update')
                     ->icon('heroicon-o-check')
                     ->color('success')
                     ->requiresConfirmation()
@@ -515,6 +540,32 @@ class WikiArticleResource extends Resource
                     ->action(function (WikiArticle $record) {
                         $record->update(['status' => 'published', 'published_at' => now(), 'approved_by' => auth()->id()]);
                         Notification::make()->title(__('Article published!'))->success()->send();
+                    }),
+                Action::make('changes')
+                    ->label(__('Änderungen prüfen'))
+                    ->icon('heroicon-o-clipboard-document-check')
+                    ->color('warning')
+                    ->authorize('update')
+                    ->visible(fn (WikiArticle $record) => $record->pendingEdits()->exists())
+                    ->modalWidth('7xl')
+                    ->modalContent(fn (WikiArticle $record) => static::changesHtml($record))
+                    ->schema([
+                        Select::make('edit')
+                            ->label(__('Änderung'))
+                            ->options(fn (WikiArticle $record) => $record->pendingEdits()->with('user')->get()
+                                ->mapWithKeys(fn ($e) => [$e->id => "#{$e->id} " . ($e->user?->name ?? '?') . " ({$e->locale})"]))
+                            ->default(fn (WikiArticle $record) => $record->pendingEdits()->value('id'))
+                            ->required(),
+                        Select::make('decision')
+                            ->label(__('Entscheidung'))
+                            ->options(['approve' => __('Approve'), 'reject' => __('Reject')])
+                            ->default('approve')
+                            ->required(),
+                    ])
+                    ->action(function (WikiArticle $record, array $data) {
+                        $edit = $record->pendingEdits()->findOrFail($data['edit']);
+                        $data['decision'] === 'approve' ? $edit->approve(auth()->id()) : $edit->reject(auth()->id());
+                        Notification::make()->title($data['decision'] === 'approve' ? __('Änderung übernommen') : __('Änderung abgelehnt'))->success()->send();
                     }),
                 Action::make('view')
                     ->icon('heroicon-o-eye')

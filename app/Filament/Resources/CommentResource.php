@@ -124,6 +124,7 @@ class CommentResource extends Resource
                     ->openUrlInNewTab()
                     ->visible(fn (Comment $record) => $record->commentable !== null),
                 Action::make('approve')
+                    ->authorize('update')
                     ->icon('heroicon-o-check')
                     ->color('success')
                     ->action(fn (Comment $record) => $record->update(['is_approved' => true]))
@@ -134,6 +135,8 @@ class CommentResource extends Resource
             ->toolbarActions([
                 DeleteBulkAction::make(),
                 BulkAction::make('approve_all')
+                    ->visible(fn () => auth()->user()?->can('update_comment'))
+                    ->authorizeIndividualRecords('update')
                     ->label(__('Approve Selected'))
                     ->icon('heroicon-o-check')
                     ->color('success')

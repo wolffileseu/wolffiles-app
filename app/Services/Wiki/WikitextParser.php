@@ -4,14 +4,12 @@ namespace App\Services\Wiki;
 
 use Illuminate\Support\Facades\Storage;
 use Throwable;
-use App\Models\WikiArticle;
 use Illuminate\Support\Str;
 
 class WikitextParser
 {
     private string $locale;
     private ?int $articleId;
-    private ?string $articleSlug;
     private string $namespace;
 
     private array $stash = [];
@@ -19,21 +17,19 @@ class WikitextParser
 
     private ParseResult $result;
 
-    public function __construct(string $locale = 'de', ?int $articleId = null, string $namespace = 'main', ?string $articleSlug = null)
+    public function __construct(string $locale = 'en', ?int $articleId = null, string $namespace = 'main')
     {
         $this->locale       = $locale;
         $this->articleId    = $articleId;
-        $this->articleSlug  = $articleSlug;
         $this->namespace    = $namespace;
     }
 
     public static function make(array $context = []): self
     {
         return new self(
-            $context['locale']       ?? 'de',
+            $context['locale']       ?? 'en',
             $context['article_id']   ?? null,
             $context['namespace']    ?? 'main',
-            $context['article_slug'] ?? null,
         );
     }
 
@@ -48,7 +44,8 @@ class WikitextParser
             return $this->result;
         }
 
-        $text = str_replace(["\r\n", "\r"], "\n", $wikitext);
+        // \x01 bis \x03 sind unsere eigenen Platzhalter und haben in der Eingabe nichts zu suchen
+        $text = str_replace(["\r\n", "\r", "\x01", "\x02", "\x03"], ["\n", "\n", '', '', ''], $wikitext);
 
         $text = $this->extractMagicWords($text);
 
@@ -62,6 +59,7 @@ class WikitextParser
         $text = $this->stashNowiki($text);
         $text = $this->stashRefs($text);
         $text = $this->stashCodeFences($text);
+        $text = $this->stashInlineCode($text);
 
         $text = $this->stashEmphasis($text);
 
@@ -71,10 +69,10 @@ class WikitextParser
         $text = $this->parseHeadings($text);
         $text = $this->parseLists($text);
         $text = $this->parseHorizontalRules($text);
+        $text = $this->parseFiles($text);
         $text = $this->parseInline($text);
         $text = $this->parseTemplates($text);
         $text = $this->parseCategories($text);
-        $text = $this->parseFiles($text);
         $text = $this->wrapParagraphs($text);
         $text = $this->unstash($text);
         $text = $this->unstashEmphasis($text);
@@ -83,6 +81,17 @@ class WikitextParser
 
         $this->result->html = $text;
         return $this->result;
+    }
+
+    /** Die ersten Sätze des Fließtexts, höchstens 200 Zeichen; ohne Inhaltsverzeichnis, Tabellen und Code. */
+    public static function excerpt(string $html): string
+    {
+        preg_match_all('~<p>(.*?)</p>~s', $html, $m);
+        // Nur eine Liste: dann deren Einträge
+        $parts = trim(strip_tags(implode('', $m[1]))) !== '' ? $m[1] : (preg_match_all('~<li>(.*?)</li>~s', $html, $li) ? [implode(', ', $li[1])] : []);
+        $text = html_entity_decode(strip_tags(preg_replace('~<sup.*?</sup>~s', '', implode(' ', $parts))), ENT_QUOTES, 'UTF-8');
+
+        return Str::limit(trim(preg_replace('/\s+/u', ' ', $text)), 197, '…', true);
     }
 
     private function extractMagicWords(string $text): string
@@ -110,17 +119,35 @@ class WikitextParser
         return null;
     }
 
-    private function stash(string $content, string $tag = 'STASH'): string
+    /**
+     * Fertiges HTML gegen einen Platzhalter tauschen, damit spätere Schritte nichts mehr darin ersetzen.
+     * $inline: steht im Fließtext; sonst ein eigener Block ohne <p> darum.
+     */
+    private function stash(string $content, string $tag = 'STASH', bool $inline = false): string
     {
-        $token = "\x01" . $tag . '_' . (++$this->stashCounter) . "\x01";
+        $mark = $inline ? "\x03" : "\x01";
+        $token = $mark . $tag . '_' . (++$this->stashCounter) . $mark;
         $this->stash[$token] = $content;
         return $token;
+    }
+
+    /** Schon maskierter Text als Wert eines Attributs: ohne Platzhalter, genau einmal maskiert. */
+    private function attr(string $text): string
+    {
+        $text = preg_replace('/\x01[^\x01]*\x01|\x02[^\x02]*\x02|\x03[^\x03]*\x03/', '', $text);
+
+        return htmlspecialchars(html_entity_decode($text, ENT_QUOTES, 'UTF-8'), ENT_QUOTES, 'UTF-8');
+    }
+
+    private function label(string $key): string
+    {
+        return htmlspecialchars(__('wiki.' . $key, [], $this->locale), ENT_QUOTES, 'UTF-8');
     }
 
     private function stashNowiki(string $text): string
     {
         return preg_replace_callback('/<nowiki>(.*?)<\/nowiki>/is', function ($m) {
-            return $this->stash(htmlspecialchars($m[1], ENT_QUOTES, 'UTF-8'), 'NOWIKI');
+            return $this->stash(htmlspecialchars($m[1], ENT_QUOTES, 'UTF-8'), 'NOWIKI', true);
         }, $text);
     }
 
@@ -132,22 +159,30 @@ class WikitextParser
             $this->result->footnotes[$idx] = $content;
             $n = $idx + 1;
             $sup = '<sup class="wiki-ref"><a href="#wiki-fn-' . $n . '" id="wiki-fnref-' . $n . '">[' . $n . ']</a></sup>';
-            return $this->stash($sup, 'REF');
+            return $this->stash($sup, 'REF', true);
         }, $text);
     }
 
     private function stashCodeFences(string $text): string
     {
-        return preg_replace_callback('/```([a-zA-Z0-9_-]*)\n(.*?)\n```/s', function ($m) {
+        return preg_replace_callback('/^```([a-zA-Z0-9_-]*)[ \t]*\n(.*?)\n```[ \t]*$/ms', function ($m) {
             $lang = $m[1] !== '' ? ' class="language-' . htmlspecialchars($m[1], ENT_QUOTES, 'UTF-8') . '"' : '';
             $body = htmlspecialchars($m[2], ENT_QUOTES, 'UTF-8');
             return $this->stash('<pre class="wiki-code"><code' . $lang . '>' . $body . '</code></pre>', 'CODE');
         }, $text);
     }
 
+    /** <code>…</code> im Text, wie es der Knopf im Editor einfügt */
+    private function stashInlineCode(string $text): string
+    {
+        return preg_replace_callback('/<code>([^\n]+?)<\/code>/i', function ($m) {
+            return $this->stash('<code class="wiki-inline-code">' . htmlspecialchars($m[1], ENT_QUOTES, 'UTF-8') . '</code>', 'ICODE', true);
+        }, $text);
+    }
+
     private function unstash(string $text): string
     {
-        for ($i = 0; $i < 5; $i++) {
+        for ($i = 0; $i < 20; $i++) {
             $new = strtr($text, $this->stash);
             if ($new === $text) break;
             $text = $new;
@@ -166,17 +201,7 @@ class WikitextParser
 
             // ===== MediaWiki-Tabelle: {| ... |} =====
             if (preg_match('/^\s*\{\|(.*)$/', $line, $tm)) {
-                $tableAttrsRaw = html_entity_decode(trim($tm[1]), ENT_QUOTES, 'UTF-8');
-                $safeAttrs = '';
-                if (preg_match_all('/(class|id|style|border|cellpadding|cellspacing)=("[^"]*"|\'[^\']*\'|[^\s]+)/i', $tableAttrsRaw, $am, PREG_SET_ORDER)) {
-                    foreach ($am as $a) {
-                        $val = trim($a[2], "\"\'");
-                        $safeAttrs .= ' ' . strtolower($a[1]) . '="' . htmlspecialchars($val, ENT_QUOTES, 'UTF-8') . '"';
-                    }
-                }
-                if ($safeAttrs === '') {
-                    $safeAttrs = ' class="wikitable"';
-                }
+                $safeAttrs = $this->tableAttributes(html_entity_decode($tm[1], ENT_QUOTES, 'UTF-8'));
 
                 $i++;
                 $rows = [];
@@ -241,7 +266,7 @@ class WikitextParser
                     $html .= '</tr>';
                 }
                 $html .= '</table>';
-                $out[] = $this->stash($html, 'TABLE');
+                $out[] = $this->stash('<div class="wiki-tablewrap" tabindex="0">' . $html . '</div>', 'TABLE');
                 continue;
             }
 
@@ -258,18 +283,18 @@ class WikitextParser
                 }
                 $html = '<table class="wikitable"><thead><tr>';
                 foreach ($headers as $h) {
-                    $html .= '<th>' . $h . '</th>';
+                    $html .= '<th>' . $this->parseInline($h) . '</th>';
                 }
                 $html .= '</tr></thead><tbody>';
                 foreach ($rows as $r) {
                     $html .= '<tr>';
                     foreach ($r as $c) {
-                        $html .= '<td>' . $c . '</td>';
+                        $html .= '<td>' . $this->parseInline($c) . '</td>';
                     }
                     $html .= '</tr>';
                 }
                 $html .= '</tbody></table>';
-                $out[] = $this->stash($html, 'TABLE');
+                $out[] = $this->stash('<div class="wiki-tablewrap" tabindex="0">' . $html . '</div>', 'TABLE');
                 continue;
             }
 
@@ -279,12 +304,39 @@ class WikitextParser
         return implode("\n", $out);
     }
 
+    /**
+     * Von den Angaben hinter {| bleiben nur harmlose: fremde Klassen oder position:fixed
+     * könnten sonst die ganze Seite überdecken.
+     */
+    private function tableAttributes(string $raw): string
+    {
+        $class = ['wikitable'];
+        $style = [];
+        preg_match_all('/\b(class|style)\s*=\s*("[^"]*"|\'[^\']*\'|\S+)/i', $raw, $m, PREG_SET_ORDER);
+        foreach ($m as [, $name, $value]) {
+            $value = trim($value, "\"'");
+            if (strtolower($name) === 'class') {
+                $class = array_merge($class, preg_grep('/^(?:sortable|wiki-[\w-]+)$/', preg_split('/\s+/', $value)));
+                continue;
+            }
+            foreach (explode(';', $value) as $rule) {
+                if (preg_match('/^\s*(width|text-align|background|background-color|color|border|font-size|font-weight)\s*:\s*([\w\s#.,%-]+)$/i', $rule, $r)) {
+                    $style[] = strtolower($r[1]) . ':' . trim($r[2]);
+                }
+            }
+        }
+
+        return ' class="' . implode(' ', array_unique($class)) . '"'
+            . ($style ? ' style="' . htmlspecialchars(implode(';', $style), ENT_QUOTES, 'UTF-8') . '"' : '');
+    }
+
     private function splitTableRow(string $line): array
     {
         $line = trim($line);
         $line = preg_replace('/^\|/', '', $line);
         $line = preg_replace('/\|$/', '', $line);
-        return array_map('trim', explode('|', $line));
+        // Nicht an [[Seite|Text]] trennen
+        return array_map('trim', preg_split('/\[\[[^\]\n]*\]\](*SKIP)(*F)|\|/', $line));
     }
 
     private function parseHeadings(string $text): string
@@ -298,7 +350,7 @@ class WikitextParser
             function ($m) use ($self, &$usedAnchors, &$sectionCounter) {
                 $level = strlen($m[1]);
                 $text  = trim($m[2]);
-                $plainText = strip_tags($text);
+                $plainText = $this->headingText($text);
 
                 $baseAnchor = Str::slug($plainText) ?: 'section';
                 $anchor = $baseAnchor;
@@ -316,31 +368,21 @@ class WikitextParser
                     'number' => (string) $sectionCounter,
                 ];
 
-                $editLink = '';
-                $slug = $self->articleSlugInternal();
-                if ($slug) {
-                    $editUrl = \App\Support\AdminUrl::to('wiki-articles/' . rawurlencode($slug) . '/edit') . '#section-' . $sectionCounter;
-                    $editLink = '<span class="wiki-editsection">[<a href="' . htmlspecialchars($editUrl, ENT_QUOTES, 'UTF-8') . '" '
-                        . 'data-section="' . $sectionCounter . '" '
-                        . 'class="wiki-editsection-link">bearbeiten</a>]</span>';
-                }
-
                 return '<h' . $level . ' id="' . $anchor . '" class="wiki-heading">'
-                    . $editLink . '<span class="wiki-headline">' . $text . '</span>'
+                    . '<span class="wiki-headline">' . $text . '</span>'
                     . '</h' . $level . '>';
             },
             $text
         );
     }
 
-    public function articleIdInternal(): ?int
+    /** Überschrift ohne Auszeichnung für das Inhaltsverzeichnis; bleibt maskiert. */
+    private function headingText(string $text): string
     {
-        return $this->articleId;
-    }
+        $text = preg_replace('/\[\[(?:[^\]\|]*\|)?([^\]]*)\]\]|\[https?:\/\/\S+\s+([^\]]*)\]/', '$1$2', $text);
+        $text = preg_replace_callback('/\x03[^\x03]*\x03/', fn ($m) => strip_tags($this->stash[$m[0]] ?? ''), $text);
 
-    public function articleSlugInternal(): ?string
-    {
-        return $this->articleSlug;
+        return trim(preg_replace('/\x02[^\x02]*\x02/', '', $text));
     }
 
     private function parseLists(string $text): string
@@ -448,48 +490,49 @@ class WikitextParser
                 }
             }
 
-            $slugified = Str::slug($slug);
-            $title = $display ?: $slug;
-
-            $exists = WikiArticle::where('namespace', $ns)
-                ->where('slug', $slugified)
-                ->exists();
+            // [[seite#abschnitt|Text]] und [[#abschnitt|Text]]
+            [$page, $anchor] = array_pad(explode('#', html_entity_decode($slug, ENT_QUOTES, 'UTF-8'), 2), 2, '');
+            $slugified = Str::slug($page);
+            $anchor = $anchor !== '' ? '#' . Str::slug($anchor) : '';
+            $title = $display ?: ltrim($slug, '#');
+            if ($slugified === '') {
+                return $anchor === '' ? $title : $this->stash('<a href="' . $anchor . '">' . $title . '</a>', 'LINK', true);
+            }
 
             $this->result->links[] = [
                 'namespace' => $ns,
                 'slug'      => $slugified,
                 'title'     => $slug,
-                'exists'    => $exists,
             ];
 
-            $url = '/wiki/' . ($ns !== 'main' ? $ns . ':' : '') . $slugified;
-            $cls = $exists ? 'wikilink' : 'wikilink wikilink-new';
-            $titleAttr = $exists ? '' : ' title="' . htmlspecialchars($slug, ENT_QUOTES, 'UTF-8') . ' (Seite existiert noch nicht)"';
+            // Ob es die Seite gibt, entscheidet erst WikiHtml::present() beim Anzeigen
+            $url = '/wiki/' . ($ns !== 'main' ? $ns . ':' : '') . $slugified . $anchor;
 
-            return '<a href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '" class="' . $cls . '"' . $titleAttr . '>'
-                . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</a>';
+            return $this->stash('<a href="' . $url . '" class="wikilink">' . $title . '</a>', 'LINK', true);
         }, $text);
 
         $text = preg_replace_callback('/\[((?:https?|ftp):\/\/[^\s\]]+)\s+([^\]]+)\]/', function ($m) {
-            return '<a href="' . htmlspecialchars($m[1], ENT_QUOTES, 'UTF-8')
+            return $this->stash('<a href="' . $this->attr($m[1])
                 . '" class="external" rel="nofollow noopener" target="_blank">'
-                . $m[2] . '</a>';
+                . $m[2] . '</a>', 'LINK', true);
         }, $text);
 
         $extCounter = 0;
         $text = preg_replace_callback('/\[((?:https?|ftp):\/\/[^\s\]]+)\]/', function ($m) use (&$extCounter) {
             $extCounter++;
-            return '<a href="' . htmlspecialchars($m[1], ENT_QUOTES, 'UTF-8')
+            return $this->stash('<a href="' . $this->attr($m[1])
                 . '" class="external external-autonumber" rel="nofollow noopener" target="_blank">['
-                . $extCounter . ']</a>';
+                . $extCounter . ']</a>', 'LINK', true);
         }, $text);
 
-        $text = preg_replace_callback('/(?<![">=])(https?:\/\/[^\s<]+[^\s<\.,;:\)\]])/', function ($m) {
-            return '<a href="' . htmlspecialchars($m[1], ENT_QUOTES, 'UTF-8')
+        // Nackte Adressen; Satzzeichen am Ende gehören nicht dazu
+        $text = preg_replace_callback('/(?<!=)https?:\/\/(?:(?!&(?:quot|#039|lt|gt);)[^\s<\x01-\x03])+/', function ($m) {
+            $url = preg_replace('/(?:[.,:)\]]|(?<!&amp);)+$/', '', $m[0]);
+
+            return $this->stash('<a href="' . $this->attr($url)
                 . '" class="external external-bare" rel="nofollow noopener" target="_blank">'
-                . htmlspecialchars($m[1], ENT_QUOTES, 'UTF-8') . '</a>';
+                . $url . '</a>', 'LINK', true) . substr($m[0], strlen($url));
         }, $text);
-
 
         return $text;
     }
@@ -513,27 +556,20 @@ class WikitextParser
             'important' => 'achtung',
             'wichtig'   => 'achtung',
         ];
-        $calloutLabels = [
-            'info'    => 'Info',
-            'hinweis' => 'Hinweis',
-            'warnung' => 'Warnung',
-            'achtung' => 'Achtung',
-        ];
-
         $text = preg_replace_callback(
             '/\{\{\s*([A-Za-z]+)\s*\|(.+?)\}\}/s',
-            function ($m) use ($calloutMap, $calloutLabels) {
+            function ($m) use ($calloutMap) {
                 $name = strtolower(trim($m[1]));
                 if (!isset($calloutMap[$name])) {
                     return $m[0]; // unbekanntes Template, durchreichen
                 }
                 $type = $calloutMap[$name];
-                $label = $calloutLabels[$type];
+                $label = $this->label('callout_' . $type);
 
                 // Inhalt durch Inline-Parser jagen (Files, Links, Bold/Italic)
                 $body = trim($m[2]);
                 $body = $this->parseFiles($body);
-                $body = $this->parseInline($body);
+                $body = preg_replace('/\n{2,}/', '<br><br>', $this->parseInline($body));
 
                 return $this->stash(
                     '<div class="wiki-callout wiki-callout-' . $type . '" role="note" aria-label="' . $label . '">'
@@ -584,49 +620,48 @@ class WikitextParser
             $widthAttr = $width ? ' width="' . $width . '"' : '';
             $alignClass = $align ? ' wiki-img-' . $align : '';
 
-            $img = '<img src="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '"'
-                 . ' alt="' . htmlspecialchars($caption ?? $path, ENT_QUOTES, 'UTF-8') . '"'
+            $url = $this->attr($url);
+            $img = '<img src="' . $url . '"'
+                 . ' alt="' . $this->attr($caption ?? $path) . '"'
                  . $widthAttr . ' class="wiki-img' . $alignClass . '" loading="lazy">';
 
             if ($thumb || $caption) {
-                $cap = $caption ? '<figcaption>' . htmlspecialchars($caption, ENT_QUOTES, 'UTF-8') . '</figcaption>' : '';
-                return '<figure class="wiki-figure' . $alignClass . '">' . $img . $cap . '</figure>';
+                $cap = $caption ? '<figcaption>' . $caption . '</figcaption>' : '';
+                $style = $width ? ' style="--wiki-img:' . $width . 'px"' : '';
+                return $this->stash('<figure class="wiki-figure' . $alignClass . '"' . $style . '>'
+                    . '<a class="wiki-zoom" href="' . $url . '" target="_blank" rel="noopener">' . $img . '</a>' . $cap . '</figure>', 'FIGURE');
             }
-            return $img;
+            return $this->stash($img, 'IMG', true);
         }, $text);
     }
 
     private function wrapParagraphs(string $text): string
     {
-        $blocks = preg_split('/\n{2,}/', $text);
         $out = [];
-        $blockOpeners = ['<h1', '<h2', '<h3', '<h4', '<h5', '<h6',
-                         '<ul', '<ol', '<dl', '<table', '<pre', '<hr',
-                         '<figure', '<blockquote', '<div', "\x01"];
+        foreach (preg_split('/\n{2,}/', $text) as $block) {
+            if (trim($block) === '') continue;
 
-        foreach ($blocks as $block) {
-            $trim = trim($block);
-            if ($trim === '') continue;
-
-            $isBlock = false;
-            foreach ($blockOpeners as $opener) {
-                if (str_starts_with($trim, $opener)) {
-                    $isBlock = true;
-                    break;
+            $afterBlock = false;
+            $lines = [];
+            $flush = function () use (&$out, &$lines, &$afterBlock) {
+                if ($lines) {
+                    // Text direkt unter einer Überschrift oder Liste: Zeilen laufen weiter wie bisher
+                    $out[] = '<p>' . implode($afterBlock ? "\n" : "<br>\n", $lines) . '</p>';
+                    $lines = [];
+                }
+            };
+            foreach (explode("\n", trim($block)) as $line) {
+                if (preg_match('/^\s*(?:<\/?(?:h[1-6]|ul|ol|dl|li|dt|dd|hr)\b|\x01|\x02TOCMARK)/', $line)) {
+                    $flush();
+                    $out[] = trim($line);
+                    $afterBlock = true;
+                } elseif (trim($line) !== '') {
+                    $lines[] = $line;
                 }
             }
-            if (!$isBlock && preg_match('/^\x01[A-Z]+_\d+\x01$/', $trim)) {
-                $isBlock = true;
-            }
-
-            if ($isBlock) {
-                $out[] = $trim;
-            } else {
-                $withBreaks = nl2br($trim, false);
-                $out[] = '<p>' . $withBreaks . '</p>';
-            }
+            $flush();
         }
-        return implode("\n\n", $out);
+        return implode("\n", $out);
     }
 
     private function appendFootnotes(string $text): string
@@ -637,12 +672,9 @@ class WikitextParser
         $html = '<div class="wiki-footnotes"><ol>';
         foreach ($this->result->footnotes as $i => $note) {
             $n = $i + 1;
-            $rendered = htmlspecialchars($note, ENT_QUOTES, 'UTF-8');
-            $rendered = preg_replace_callback('/\[((?:https?|ftp):\/\/[^\s\]]+)\s+([^\]]+)\]/', function ($m) {
-                return '<a href="' . htmlspecialchars($m[1], ENT_QUOTES, 'UTF-8')
-                    . '" class="external" rel="nofollow noopener" target="_blank">'
-                    . htmlspecialchars($m[2], ENT_QUOTES, 'UTF-8') . '</a>';
-            }, $rendered);
+            $rendered = $this->stashEmphasis($this->stashInlineCode($note));
+            $rendered = $this->parseInline(htmlspecialchars($rendered, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+            $rendered = $this->unstashEmphasis($this->unstash($rendered));
             $html .= '<li id="wiki-fn-' . $n . '">'
                   . $rendered
                   . ' <a href="#wiki-fnref-' . $n . '" class="wiki-fn-back">&#8593;</a>'
@@ -667,14 +699,14 @@ class WikitextParser
             return str_replace("\x02TOCMARK\x02", '', $text);
         }
 
-        $html = '<div class="wiki-toc" id="toc"><div class="wiki-toc-title">Inhaltsverzeichnis</div><ul>';
+        $html = '<div class="wiki-toc" id="toc"><div class="wiki-toc-title">' . $this->label('toc') . '</div><ul>';
         foreach ($toc as $i => $entry) {
             $indent = str_repeat('&nbsp;&nbsp;', max(0, $entry['level'] - 1));
             $html .= '<li class="wiki-toc-l' . $entry['level'] . '">'
                   . $indent
                   . '<a href="#' . htmlspecialchars($entry['anchor'], ENT_QUOTES, 'UTF-8') . '">'
                   . '<span class="wiki-toc-num">' . $entry['number'] . '</span> '
-                  . htmlspecialchars($entry['text'], ENT_QUOTES, 'UTF-8')
+                  . $entry['text'] // schon maskiert
                   . '</a></li>';
         }
         $html .= '</ul></div>';
@@ -683,8 +715,7 @@ class WikitextParser
             return str_replace("\x02TOCMARK\x02", $html, $text);
         }
 
-        $text = preg_replace('/(<h[1-6][^>]*>)/', $html . "\n$1", $text, 1);
-        return $text;
+        return preg_replace_callback('/<h[1-6][^>]*>/', fn ($m) => $html . "\n" . $m[0], $text, 1);
     }
 
     private function stashEmphasis(string $text): string

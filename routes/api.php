@@ -24,7 +24,7 @@ Route::prefix('v1')->middleware(['throttle:1200,1,api', 'api.cache'])->group(fun
     Route::get('/files/trending', [FileApiController::class, 'trending']);
     Route::get('/files/featured', [FileApiController::class, 'featured']);
     Route::get('/bots/{mapName}', [\App\Http\Controllers\Api\BotApiController::class, 'index'])->where('mapName', '[A-Za-z0-9_\-\.\(\)\[\]]+')
-        ->middleware('throttle:120,1,waypoints'); // durchsucht alle Dateilisten, rund 0,6 s je Map
+        ->middleware('throttle:120,1,waypoints');
     Route::get('/files/by-map/{mapName}', [FileApiController::class, 'byMap'])->where('mapName', '[A-Za-z0-9_\-\.\(\)\[\]]+');
     Route::get('/files/{file}', [FileApiController::class, 'show']);
     Route::get('/stats', [FileApiController::class, 'stats']);

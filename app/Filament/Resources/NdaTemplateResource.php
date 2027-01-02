@@ -20,6 +20,7 @@ use Filament\Tables\Table;
 
 class NdaTemplateResource extends Resource
 {
+    use \App\Filament\Concerns\AdminOnly;
     use \App\Filament\Concerns\TranslatesResourceLabels;
 
     protected static ?string $model = NdaTemplate::class;

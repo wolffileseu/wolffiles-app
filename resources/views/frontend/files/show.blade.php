@@ -56,7 +56,7 @@
             <div class="flex items-start justify-between gap-4 mb-4">
                 <h1 class="text-3xl font-bold text-white">{{ $file->display_title }}</h1>
                 @auth
-                    @if(auth()->user()->isAdmin())
+                    @can('update', $file)
                         <a href="{{ route('filament.admin.resources.files.edit', ['record' => $file->slug]) }}"
                            target="_blank"
                            class="shrink-0 inline-flex items-center gap-2 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium rounded-md transition-colors shadow-sm border border-amber-500/50"
@@ -66,7 +66,7 @@
                             </svg>
                             <span>{{ __('messages.edit') }}</span>
                         </a>
-                    @endif
+                    @endcan
                 @endauth
             </div>
 
@@ -186,6 +186,12 @@
                             <span class="font-medium text-amber-400">{{ $comment->user?->name }}</span><x-birthday-cake :user="$comment->user" />
                             <x-dm-button :user="$comment->user" />
                             <span class="text-gray-500 text-xs">{{ $comment->created_at->diffForHumans() }}</span>
+                            @if(auth()->check() && (auth()->id() === $comment->user_id || auth()->user()->isModerator()))
+                                <form method="POST" action="{{ route('comments.destroy', $comment) }}" class="ml-auto">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="text-gray-400 hover:text-red-400 text-xs px-2 py-1" onclick="return confirm(@js(__('site.delete_this_comment')))">{{ __('messages.delete') }}</button>
+                                </form>
+                            @endif
                         </div>
                         <p class="text-gray-300">{{ $comment->body }}</p>
                         @include('partials.reactions', ['reactable' => $comment, 'compact' => true, 'align' => 'start'])

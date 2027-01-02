@@ -195,6 +195,7 @@ class AppServiceProvider extends ServiceProvider
         // Register observers
         File::observe(FileObserver::class);
         WikiArticle::observe(WikiArticleObserver::class);
+        \App\Models\WikiArticleTranslation::observe(\App\Observers\WikiArticleTranslationObserver::class);
 
         // PM (Direct Messages) view composer: provides $dmUnreadCount in layouts
         View::composer(

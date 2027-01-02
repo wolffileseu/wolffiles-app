@@ -1,5 +1,5 @@
-<x-layouts.wiki :title="__('site.new_discussion_title').' '.$article->title" :article="$article" active-tab="read" page-type="talk">
-    <h1 class="wiki-firstheading">{{ __('site.new_discussion_about_title', ['title' => $article->title]) }}</h1>
+<x-layouts.wiki :title="__('site.new_discussion_title').' '.$article->localizedTitle()" :article="$article" active-tab="read" page-type="talk">
+    <h1 class="wiki-firstheading">{{ __('site.new_discussion_about_title', ['title' => $article->localizedTitle()]) }}</h1>
     <div class="wiki-subtitle">
         {{ __('site.start_a_new_discussion_thread') }}
         <a href="{{ route('wiki.talk', $article->slug) }}">← {{ __('site.back_to_the_discussions') }}</a>

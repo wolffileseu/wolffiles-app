@@ -100,7 +100,7 @@ return [
         'files_random' => ['t' => 'Náhodný soubor', 'd' => 'Pokaždé jiný. Může jít o starší verzi.'],
         'files_show' => ['t' => 'Jeden soubor se všemi verzemi', 'd' => 'Podle čísla nebo slugu.'],
         'files_by_map' => ['t' => 'Soubory k názvu mapy', 'd' => 'Pro název BSP, na velikosti písmen nezáleží, s .bsp i bez. Nejvýše 10 souborů včetně starších verzí, nejstahovanější první.'],
-        'bots' => ['t' => 'Waypointy botů pro mapu', 'd' => 'Soubory s waypointy Omni-Botu pro tuto mapu, nejlepší výsledek první.'],
+        'bots' => ['t' => 'Waypointy botů pro mapu', 'd' => 'Waypointy z naší sbírky (/tools/omni-bot) pro tuto mapu a nahrané soubory s waypointy Omni-Botu, nejlepší shoda první.'],
         'bots_download' => ['t' => 'Stáhnout waypointy', 'd' => 'Zip jen se soubory waypointů této mapy.'],
         'stats' => ['t' => 'Statistiky webu', 'd' => 'Soubory, stažení, uživatelé a soubory podle kategorií.'],
         'categories' => ['t' => 'Kategorie', 'd' => 'Hlavní kategorie s podkategoriemi. `slug` slouží jako filtr, `id` potřebujete k nahrávání.'],
@@ -239,6 +239,8 @@ return [
         'recruitment_requirements' => 'Seznam požadavků',
     ],
     'f' => [
+        'bot_state' => 'complete, no_script, no_goals nebo incomplete',
+        'bot_date' => 'den posledního uložení waypointů',
         'has_more' => 'následují další',
         'error' => 'krátký kód',
         'message' => 'text',

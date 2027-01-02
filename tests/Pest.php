@@ -50,3 +50,36 @@ function siteLocales(): array
 {
     return array_map('basename', glob(lang_path('*'), GLOB_ONLYDIR));
 }
+
+/** Gültige Wegpunkt-Datei (Fassung 9): Punkte hintereinander, jeder mit dem nächsten verbunden. */
+function wayFile(int $nodes = 3, string $saved = 'Sun May 31 01:42:41 2015'): string
+{
+    $out = pack('CVa32a232', 9, $nodes, $saved."\n", '').pack('g6', ...array_fill(0, 6, 0.0));
+    for ($i = 0; $i < $nodes; $i++) {
+        $out .= "\0".pack('g3', $i * 64, 0, 0).($i + 1 < $nodes ? "\x81\x82" : "\x80");
+    }
+
+    return $out;
+}
+
+function goalsFile(int $goals = 2): string
+{
+    return "global _MG =\n{\n".implode('', array_map(fn ($i) => "\tGoal_{$i} =\n\t{\n\t\tGoalType = \"ATTACK\",\n\t},\n", range(1, $goals)))."};\n";
+}
+
+/** Leerer Speicherordner nur für diesen Test, damit nichts in storage/app/omnibot landet. */
+function omnibotStorage(array $files = []): string
+{
+    $root = sys_get_temp_dir().'/omnibot-test-'.bin2hex(random_bytes(6));
+    foreach (['framework/views', 'framework/cache', 'logs', 'app/omnibot'] as $dir) {
+        mkdir("{$root}/{$dir}", 0777, true);
+    }
+    app()->useStoragePath($root);
+    foreach ($files as $path => $data) {
+        is_dir(dirname("{$root}/app/omnibot/{$path}")) || mkdir(dirname("{$root}/app/omnibot/{$path}"), 0777, true);
+        file_put_contents("{$root}/app/omnibot/{$path}", $data);
+    }
+    test()->beforeApplicationDestroyed(fn () => Illuminate\Support\Facades\File::deleteDirectory($root));
+
+    return $root.'/app/omnibot';
+}
