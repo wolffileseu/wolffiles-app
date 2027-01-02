@@ -100,7 +100,7 @@ return [
         'files_random' => ['t' => 'Zufällige Datei', 'd' => 'Jedes Mal eine andere. Kann eine ältere Version sein.'],
         'files_show' => ['t' => 'Eine Datei mit allen Versionen', 'd' => 'Nach Nummer oder Slug.'],
         'files_by_map' => ['t' => 'Dateien zu einem Mapnamen', 'd' => 'Für den Namen einer BSP, groß oder klein, mit oder ohne .bsp. Bis zu 10 Dateien samt älteren Versionen, meistgeladene zuerst.'],
-        'bots' => ['t' => 'Bot-Wegpunkte zu einer Map', 'd' => 'Uploads mit Omni-Bot-Wegpunkten für diese Map, bester Treffer zuerst.'],
+        'bots' => ['t' => 'Bot-Wegpunkte zu einer Map', 'd' => 'Die Wegpunkte unserer Sammlung (/tools/omni-bot) zu dieser Map und die Uploads mit Omni-Bot-Wegpunkten dafür, bester Treffer zuerst.'],
         'bots_download' => ['t' => 'Wegpunkte herunterladen', 'd' => 'Ein Zip nur mit den Wegpunktdateien dieser Map.'],
         'stats' => ['t' => 'Zahlen zur Website', 'd' => 'Dateien, Downloads, Benutzer und Dateien je Kategorie.'],
         'categories' => ['t' => 'Kategorien', 'd' => 'Hauptkategorien mit ihren Unterkategorien. `slug` ist der Filter, `id` brauchst du für Uploads.'],
@@ -239,6 +239,8 @@ return [
         'recruitment_requirements' => 'Liste der Anforderungen',
     ],
     'f' => [
+        'bot_state' => 'complete, no_script, no_goals oder incomplete',
+        'bot_date' => 'Tag, an dem die Wegpunkte zuletzt gespeichert wurden',
         'has_more' => 'danach gibt es noch mehr',
         'error' => 'kurzer Code',
         'message' => 'Text',
