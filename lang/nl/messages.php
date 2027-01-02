@@ -937,4 +937,11 @@ return [
     'credits_hall_and' => 'en',
     'credits_in_memoriam' => 'In memoriam',
     'credits_hall_visit' => 'Bekijken',
+    'unknown_author' => 'Onbekend',
+    'released' => 'Uitgebracht',
+    'released_approx' => 'ca. :date',
+    'released_approx_hint' => 'Geschat op basis van de bestandsdatums in het pakket',
+    'objectives' => 'Doelen',
+    'objectives_axis' => 'As',
+    'objectives_allies' => 'Geallieerden',
 ];

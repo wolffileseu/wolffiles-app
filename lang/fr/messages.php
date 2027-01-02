@@ -935,4 +935,11 @@ return [
     'credits_hall_and' => 'et',
     'credits_in_memoriam' => 'En mémoire',
     'credits_hall_visit' => 'Voir',
+    'unknown_author' => 'Inconnu',
+    'released' => 'Sortie',
+    'released_approx' => 'env. :date',
+    'released_approx_hint' => 'Estimé d’après la date des fichiers du paquet',
+    'objectives' => 'Objectifs',
+    'objectives_axis' => 'Axe',
+    'objectives_allies' => 'Alliés',
 ];

@@ -936,4 +936,11 @@ return [
     'credits_hall_and' => 'ja',
     'credits_in_memoriam' => 'Muistoissamme',
     'credits_hall_visit' => 'Katso',
+    'unknown_author' => 'Tuntematon',
+    'released' => 'Julkaistu',
+    'released_approx' => 'n. :date',
+    'released_approx_hint' => 'Arvioitu paketin tiedostojen päiväyksistä',
+    'objectives' => 'Tavoitteet',
+    'objectives_axis' => 'Akseli',
+    'objectives_allies' => 'Liittoutuneet',
 ];

@@ -935,4 +935,11 @@ return [
     'credits_hall_and' => 'i',
     'credits_in_memoriam' => 'Pamięci',
     'credits_hall_visit' => 'Zobacz',
+    'unknown_author' => 'Nieznany',
+    'released' => 'Wydano',
+    'released_approx' => 'ok. :date',
+    'released_approx_hint' => 'Oszacowano na podstawie dat plików w paczce',
+    'objectives' => 'Cele',
+    'objectives_axis' => 'Oś',
+    'objectives_allies' => 'Alianci',
 ];

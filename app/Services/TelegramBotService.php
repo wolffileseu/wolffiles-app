@@ -264,7 +264,7 @@ class TelegramBotService
         $text = "🎲 <b>Random File</b>\n\n"
             . "📄 <b>{$this->h($file->title)}</b>\n"
             . "📁 " . $this->h($file->category->name ?? 'N/A') . "\n"
-            . "👤 " . $this->h($file->original_author ?? $file->user->name ?? 'Unknown') . "\n"
+            . "👤 " . $this->h($file->original_author ?? 'Unknown') . "\n"
             . "📥 " . number_format($file->download_count ?? 0) . " downloads\n"
             . "💾 " . ($file->file_size_formatted ?? 'N/A') . "\n\n"
             . ($file->description ? $this->h(Str::limit(strip_tags($file->description), 200)) . "\n\n" : "");

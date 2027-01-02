@@ -44,6 +44,7 @@ class File extends Model
         'description_translations', 'notice_translations', 'file_path', 'file_name',
         'file_extension', 'file_size', 'file_hash', 'mime_type',
         'map_name', 'game', 'mod_compatibility', 'version',
+        'released', 'released_approx', 'objectives',
         'original_author', 'readme_content', 'readme_path', 'readme_locked', 'extracted_metadata',
         'status', 'rejection_reason', 'reviewed_at', 'published_at',
         'download_count', 'view_count', 'average_rating', 'rating_count',
@@ -63,6 +64,8 @@ class File extends Model
             'notice_translations' => 'array',
             'extracted_metadata' => 'array',
             'readme_locked' => 'boolean',
+            'released_approx' => 'boolean',
+            'objectives' => 'array',
             'mod_compatibility' => 'array',
             'fastdownload_available' => 'boolean',
             'file_size' => 'integer',
@@ -93,6 +96,50 @@ class File extends Model
         foreach ([$locale, 'en', 'de'] as $locale) {
             if (filled($n[$locale] ?? null)) {
                 return $n[$locale];
+            }
+        }
+
+        return null;
+    }
+
+    /** Steht im Autorenfeld kein echter Name? */
+    public static function authorIsUnknown(?string $author): bool
+    {
+        return in_array(mb_strtolower(trim((string) $author)), ['', '?', '-', 'unknown', 'unbekannt', 'n/a'], true);
+    }
+
+    /** "2004-05-17" → "17.05.2004", "2004-05" → "05.2004", "2004" → "2004"; null, wenn es kein Datum ist. */
+    public static function formatReleased(?string $date): ?string
+    {
+        if (! preg_match('/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/D', (string) $date, $m)
+            || ! checkdate((int) ($m[2] ?? 1), (int) ($m[3] ?? 1), (int) $m[1])) {
+            return null;
+        }
+
+        return implode('.', array_reverse(array_slice($m, 1)));
+    }
+
+    /** Nur Achsen-, Alliierten- und gemeinsame Ziele mit Text; null, wenn nichts übrig bleibt. */
+    public static function cleanObjectives(mixed $goals): ?array
+    {
+        $out = [];
+        foreach (['axis', 'allies', 'goals'] as $side) {
+            $list = is_array($goals) && is_array($goals[$side] ?? null) ? $goals[$side] : [];
+            $list = array_values(array_filter(array_map(fn ($g) => is_string($g) ? trim($g) : '', $list), fn ($g) => $g !== ''));
+            if ($list) {
+                $out[$side] = $list;
+            }
+        }
+
+        return $out ?: null;
+    }
+
+    /** Spielziele in der aktuellen Sprache (Rückfall: Englisch, dann Deutsch), oder null. */
+    public function objectivesFor(string $locale): ?array
+    {
+        foreach ([$locale, 'en', 'de'] as $l) {
+            if ($goals = self::cleanObjectives($this->objectives[$l] ?? null)) {
+                return $goals;
             }
         }
 
