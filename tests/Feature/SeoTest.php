@@ -256,6 +256,17 @@ it('builds a sitemap in parts with true dates, pictures and videos', function ()
     $this->get('/sitemaps/../index.xml')->assertNotFound();
 });
 
+it('lists the servers people really play on', function () {
+    DB::table('tracker_games')->insertOrIgnore(['id' => 2, 'name' => 'ET Legacy', 'slug' => 'etl', 'short_name' => 'ETL', 'protocol_version' => 84, 'default_port' => 27960]);
+    foreach ([21 => [30, 0, 0], 22 => [2, 0, 0], 23 => [30, 1, 0], 24 => [30, 0, 30]] as $id => [$players, $private, $days]) {
+        DB::table('tracker_servers')->insert(['id' => $id, 'game_id' => 2, 'ip' => "10.0.0.{$id}", 'port' => 27960, 'hostname' => 'S', 'hostname_clean' => 'S', 'slug' => "s{$id}", 'is_private' => $private, 'status' => 'active', 'last_seen_at' => now()->subDays($days)]);
+        DB::table('tracker_server_rankings')->insert(['server_id' => $id, 'game_id' => 2, 'rank' => $id, 'total_in_game' => 4, 'avg_players_30d' => 1, 'polls_counted' => 9, 'unique_players_30d' => $players, 'computed_at' => now()]);
+    }
+    Artisan::call('sitemap:build');
+    $xml = file_get_contents(SitemapBuilder::dir().'/servers.xml');
+    expect(substr_count($xml, '<loc>'))->toBe(1)->and($xml)->toContain('21');
+});
+
 it('never builds the sitemap inside a visit and clears what a killed run left', function () {
     seoFile();
     $this->get('/sitemap.xml')->assertStatus(503)->assertHeader('Retry-After', '3600');
@@ -316,6 +327,12 @@ it('lets the big search engines read without waiting and keeps the other rules',
         foreach (['/servers', '/players'] as $list) {
             expect($allowed($group, $list))->toBeTrue()->and($allowed($group, "{$list}?lang=de"))->toBeTrue()
                 ->and($allowed($group, "{$list}?lang=de&sort=score"))->toBeFalse()->and($allowed($group, "{$list}?page=3"))->toBeFalse()->and($allowed($group, "{$list}?sort=score&lang=de"))->toBeFalse();
+        }
+        foreach (['/', '/files', '/files?page=2', '/files?lang=de', '/files/oasis', '/files/oasis?lang=de', '/categories/10', '/categories/10?type=hns', '/wiki/trickjump?lang=de', '/players/12', '/servers/12', '/testserver', '/sitemap.xml'] as $open) {
+            expect($allowed($group, $open))->toBeTrue($open);
+        }
+        foreach (['/files?sort=rating&tag=final&lang=fi', '/files?tag=frag', '/files?lang=de&sort=newest&page=3', '/search?tag=a', '/players/12/servers?sort=x', '/testserver/launch?map=oasis', '/tracker/player/12/embed?variant=2', '/tracker/server/5/embed', '/tracker/servers/5/live'] as $closed) {
+            expect($allowed($group, $closed))->toBeFalse($closed);
         }
     }
 });

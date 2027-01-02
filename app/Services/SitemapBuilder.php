@@ -18,6 +18,7 @@ use App\Support\FileSeo;
 use App\Support\Locales;
 use App\Support\StructuredData;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File as Disk;
 use Illuminate\Support\Facades\Route;
 use XMLWriter;
@@ -259,7 +260,9 @@ class SitemapBuilder
     private function servers(): iterable
     {
         $servers = TrackerServer::active()->where('is_private', false)->where('needs_password', false)->where('last_seen_at', '>=', now()->subDays(7))
-            ->where('total_unique_players', '>=', 5)->whereNotNull('hostname_clean')->where('hostname_clean', '!=', '')->orderBy('id')->pluck('id');
+            // Nicht tracker_servers.total_unique_players: Die Spalte füllt niemand
+            ->whereIn('id', DB::table('tracker_server_rankings')->where('unique_players_30d', '>=', 5)->select('server_id'))
+            ->whereNotNull('hostname_clean')->where('hostname_clean', '!=', '')->orderBy('id')->pluck('id');
         foreach ($servers as $id) {
             yield ['url' => route('tracker.server.show', $id)];
         }

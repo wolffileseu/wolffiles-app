@@ -38,6 +38,15 @@ Allow: /players?lang=
 Disallow: /servers?lang=*&
 Disallow: /players?lang=*&
 Disallow: /servers?
+# Sortierungen, Tag-Filter, Suche und Einbettungen: tausende Adressen ohne eigenen Inhalt
+Disallow: /*?*sort=
+Disallow: /*?*tag=
+Disallow: /search
+Disallow: /testserver/launch
+Disallow: /tracker/player/*/embed
+Disallow: /tracker/server/*/embed
+Disallow: /tracker/servers/*/live
+Disallow: /bsp-proxy/
 Disallow: /servers/export
 Disallow: /players?
 Disallow: /admin/
@@ -53,6 +62,15 @@ Allow: /players?lang=
 Disallow: /servers?lang=*&
 Disallow: /players?lang=*&
 Disallow: /servers?
+# Sortierungen, Tag-Filter, Suche und Einbettungen: tausende Adressen ohne eigenen Inhalt
+Disallow: /*?*sort=
+Disallow: /*?*tag=
+Disallow: /search
+Disallow: /testserver/launch
+Disallow: /tracker/player/*/embed
+Disallow: /tracker/server/*/embed
+Disallow: /tracker/servers/*/live
+Disallow: /bsp-proxy/
 Disallow: /servers/export
 Disallow: /players?
 Disallow: /admin/
