@@ -975,4 +975,10 @@ return [
     'version_uploaded' => 'Nahráno: :date',
     'version_downloads' => ':count stažení',
     'version_download' => 'Stáhnout :title',
+    'storage_database' => 'Velikost databáze',
+    'storage_files' => 'Úložiště souborů (S3)',
+    'storage_part_files' => 'Mapy a další soubory',
+    'storage_part_other' => 'Náhledy a 3D zobrazení',
+    'storage_part_archive' => 'Kompletní archivy',
+    'storage_measured' => 'Stav k :date, počítá se jednou denně',
 ];

@@ -975,4 +975,10 @@ return [
     'version_uploaded' => 'Uploaded: :date',
     'version_downloads' => ':count download|:count downloads',
     'version_download' => 'Download :title',
+    'storage_database' => 'Database size',
+    'storage_files' => 'File storage (S3)',
+    'storage_part_files' => 'Maps and other files',
+    'storage_part_other' => 'Previews and 3D views',
+    'storage_part_archive' => 'Full archives',
+    'storage_measured' => 'As of :date, counted once a day',
 ];

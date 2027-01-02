@@ -974,4 +974,10 @@ return [
     'version_uploaded' => 'Lisätty: :date',
     'version_downloads' => ':count lataus|:count latausta',
     'version_download' => 'Lataa :title',
+    'storage_database' => 'Tietokannan koko',
+    'storage_files' => 'Tiedostotallennus (S3)',
+    'storage_part_files' => 'Kartat ja muut tiedostot',
+    'storage_part_other' => 'Esikatselut ja 3D-näkymät',
+    'storage_part_archive' => 'Täydelliset arkistot',
+    'storage_measured' => 'Tilanne :date, lasketaan kerran päivässä',
 ];

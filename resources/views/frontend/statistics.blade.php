@@ -56,6 +56,37 @@
             @endforeach
         </div>
 
+        {{-- Datenbank und Dateispeicher --}}
+        @if($storage)
+            @php
+                $fmt = fn ($bytes) => \App\Services\StorageStats::format((int) $bytes);
+                $parts = [['files', 'bg-amber-500'], ['other', 'bg-blue-500'], ['archive', 'bg-gray-500']];
+            @endphp
+            <div class="section-fade bg-gray-800/80 backdrop-blur rounded-2xl border border-gray-700/50 p-6 mb-12">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <div class="text-gray-400 text-sm">{{ __('messages.storage_database') }}</div>
+                        <div class="text-3xl font-bold text-green-400 tabular-nums mt-1">{{ $fmt($storage['database']) }}</div>
+                    </div>
+                    <div class="md:col-span-2">
+                        <div class="text-gray-400 text-sm">{{ __('messages.storage_files') }}</div>
+                        <div class="text-3xl font-bold text-amber-400 tabular-nums mt-1">{{ $fmt($storage['total']) }}</div>
+                        <div class="flex h-2 rounded-full overflow-hidden bg-gray-700 mt-4" aria-hidden="true">
+                            @foreach($parts as [$key, $color])
+                                <div class="{{ $color }}" style="width: {{ round(100 * $storage[$key] / max(1, $storage['total']), 2) }}%"></div>
+                            @endforeach
+                        </div>
+                        <ul class="flex flex-wrap gap-x-6 gap-y-1 mt-3 text-sm text-gray-300">
+                            @foreach($parts as [$key, $color])
+                                <li class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full {{ $color }}"></span>{{ __('messages.storage_part_'.$key) }}: <span class="tabular-nums">{{ $fmt($storage[$key]) }}</span></li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+                <div class="text-gray-500 text-xs mt-4">{{ __('messages.storage_measured', ['date' => \Carbon\Carbon::parse($storage['measured_at'])->timezone(config('app.timezone'))->format('d.m.Y H:i')]) }}</div>
+            </div>
+        @endif
+
         {{-- Charts --}}
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12">
             <div class="lg:col-span-2 section-fade bg-gray-800/80 backdrop-blur rounded-2xl border border-gray-700/50 p-6">

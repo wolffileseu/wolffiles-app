@@ -975,4 +975,10 @@ return [
     'version_uploaded' => 'Hochgeladen: :date',
     'version_downloads' => ':count Download|:count Downloads',
     'version_download' => ':title herunterladen',
+    'storage_database' => 'Größe der Datenbank',
+    'storage_files' => 'Dateispeicher (S3)',
+    'storage_part_files' => 'Maps und andere Dateien',
+    'storage_part_other' => 'Vorschaubilder und 3D-Ansichten',
+    'storage_part_archive' => 'Komplett-Archive',
+    'storage_measured' => 'Stand: :date, wird täglich neu gezählt',
 ];

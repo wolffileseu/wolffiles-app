@@ -7,6 +7,14 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.77 – 2027-01-02
+
+### Neu
+- Statistik-Seite: Größe der Datenbank und des Dateispeichers, aufgeteilt in Maps und Dateien, Vorschaubilder und Komplett-Archive. Gezählt wird einmal täglich im Hintergrund (`stats:storage`).
+
+### Behoben
+- Der Bericht über Server, die offline sind, lief doppelt im Zeitplan.
+
 ## 2.1.76 – 2027-01-02
 
 ### Neu

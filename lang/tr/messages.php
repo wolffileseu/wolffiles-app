@@ -975,4 +975,10 @@ return [
     'version_uploaded' => 'Yüklenme tarihi: :date',
     'version_downloads' => ':count indirme',
     'version_download' => ':title indir',
+    'storage_database' => 'Veritabanı boyutu',
+    'storage_files' => 'Dosya depolama (S3)',
+    'storage_part_files' => 'Haritalar ve diğer dosyalar',
+    'storage_part_other' => 'Önizlemeler ve 3D görünümler',
+    'storage_part_archive' => 'Tam arşivler',
+    'storage_measured' => 'Tarih: :date, günde bir kez hesaplanır',
 ];
