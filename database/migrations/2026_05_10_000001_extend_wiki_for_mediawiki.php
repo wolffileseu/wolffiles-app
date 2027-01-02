@@ -94,9 +94,8 @@ return new class extends Migration
             });
 
             // Backfill: bestehende 1:N-Zuordnung (wiki_articles.wiki_category_id) in Pivot kopieren
-            DB::statement('INSERT IGNORE INTO wiki_article_category (wiki_article_id, wiki_category_id)
-                           SELECT id, wiki_category_id FROM wiki_articles
-                           WHERE wiki_category_id IS NOT NULL');
+            DB::table('wiki_article_category')->insertOrIgnoreUsing(['wiki_article_id', 'wiki_category_id'],
+                DB::table('wiki_articles')->whereNotNull('wiki_category_id')->select('id', 'wiki_category_id'));
         }
 
         // 4. Talk Pages — Threads

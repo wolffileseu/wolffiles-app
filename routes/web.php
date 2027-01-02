@@ -95,6 +95,7 @@ Route::get('/wiki', [WikiController::class, 'index'])->name('wiki.index');
 Route::get('/wiki/special/recent',          [WikiController::class, 'recentChanges'])->name('wiki.special.recent');
 Route::get('/wiki/special/random',          [WikiController::class, 'randomPage'])->name('wiki.special.random');
 Route::get('/wiki/special/all',             [WikiController::class, 'allPages'])->name('wiki.special.all');
+Route::get('/wiki/special/categories',      [WikiController::class, 'categories'])->name('wiki.special.categories');
 Route::get('/wiki/special/links-to/{slug}', [WikiController::class, 'whatLinksHere'])->name('wiki.special.whatlinkshere');
 
 // Wiki Talk-Pages

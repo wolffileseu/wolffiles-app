@@ -9,7 +9,7 @@ class WikiMedia extends Model
 {
     protected $fillable = [
         'wiki_article_id', 'tutorial_id', 'user_id', 'path', 'filename',
-        'mime_type', 'file_size', 'type', 'caption',
+        'mime_type', 'file_size', 'hash', 'type', 'caption',
     ];
 
     public function article()

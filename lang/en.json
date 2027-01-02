@@ -629,5 +629,12 @@
     "results": "results",
     "Verify your email address": "Verify your email address",
     "Scan for viruses again": "Scan for viruses again",
-    "The scan is running. Reload the page in about a minute.": "The scan is running. Reload the page in about a minute."
+    "The scan is running. Reload the page in about a minute.": "The scan is running. Reload the page in about a minute.",
+    "Sprache des Haupttexts": "Language of the main text",
+    "Der Haupttext steht im Tab „Wikitext“. Hier nur die weiteren Sprachen.": "The main text is in the “Wikitext” tab. Only the other languages go here.",
+    "Änderungen prüfen": "Review changes",
+    "Änderung": "Change",
+    "Entscheidung": "Decision",
+    "Änderung übernommen": "Change applied",
+    "Änderung abgelehnt": "Change rejected"
 }

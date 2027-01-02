@@ -1995,5 +1995,12 @@
     "results": "Ergebnissen",
     "Verify your email address": "E-Mail-Adresse bestätigen",
     "Scan for viruses again": "Neu auf Viren prüfen",
-    "The scan is running. Reload the page in about a minute.": "Die Prüfung läuft. Lade die Seite in etwa einer Minute neu."
+    "The scan is running. Reload the page in about a minute.": "Die Prüfung läuft. Lade die Seite in etwa einer Minute neu.",
+    "Sprache des Haupttexts": "Sprache des Haupttexts",
+    "Der Haupttext steht im Tab „Wikitext“. Hier nur die weiteren Sprachen.": "Der Haupttext steht im Tab „Wikitext“. Hier nur die weiteren Sprachen.",
+    "Änderungen prüfen": "Änderungen prüfen",
+    "Änderung": "Änderung",
+    "Entscheidung": "Entscheidung",
+    "Änderung übernommen": "Änderung übernommen",
+    "Änderung abgelehnt": "Änderung abgelehnt"
 }

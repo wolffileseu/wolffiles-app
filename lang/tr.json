@@ -20,5 +20,12 @@
     "results": "sonuç",
     "Verify your email address": "E-posta adresini doğrula",
     "Scan for viruses again": "Virüs taramasını yenile",
-    "The scan is running. Reload the page in about a minute.": "Tarama sürüyor. Sayfayı yaklaşık bir dakika sonra yenileyin."
+    "The scan is running. Reload the page in about a minute.": "Tarama sürüyor. Sayfayı yaklaşık bir dakika sonra yenileyin.",
+    "Sprache des Haupttexts": "Ana metnin dili",
+    "Der Haupttext steht im Tab „Wikitext“. Hier nur die weiteren Sprachen.": "Ana metin “Wikitext” sekmesinde. Burada yalnızca diğer diller.",
+    "Änderungen prüfen": "Değişiklikleri incele",
+    "Änderung": "Değişiklik",
+    "Entscheidung": "Karar",
+    "Änderung übernommen": "Değişiklik uygulandı",
+    "Änderung abgelehnt": "Değişiklik reddedildi"
 }

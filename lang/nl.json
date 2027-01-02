@@ -20,5 +20,12 @@
     "results": " ",
     "Verify your email address": "E-mailadres bevestigen",
     "Scan for viruses again": "Opnieuw op virussen scannen",
-    "The scan is running. Reload the page in about a minute.": "De scan loopt. Laad de pagina over ongeveer een minuut opnieuw."
+    "The scan is running. Reload the page in about a minute.": "De scan loopt. Laad de pagina over ongeveer een minuut opnieuw.",
+    "Sprache des Haupttexts": "Taal van de hoofdtekst",
+    "Der Haupttext steht im Tab „Wikitext“. Hier nur die weiteren Sprachen.": "De hoofdtekst staat op het tabblad “Wikitext”. Hier alleen de andere talen.",
+    "Änderungen prüfen": "Wijzigingen bekijken",
+    "Änderung": "Wijziging",
+    "Entscheidung": "Beslissing",
+    "Änderung übernommen": "Wijziging overgenomen",
+    "Änderung abgelehnt": "Wijziging afgewezen"
 }

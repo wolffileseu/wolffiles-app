@@ -44,7 +44,7 @@ class AttentionWidget extends Widget
             [DemoResource::class, 'Demos', 'Demos waiting for approval', 'heroicon-o-film', 'amber',
                 fn () => DB::table('demos')->where('status', 'pending')->count(), []],
             [WikiArticleResource::class, 'Wiki articles', 'Articles waiting for approval', 'heroicon-o-book-open', 'amber',
-                fn () => DB::table('wiki_articles')->where('status', 'pending')->count(), []],
+                fn () => \App\Models\WikiArticle::waiting()->count(), []],
             [ReportResource::class, 'File reports', 'Reported files', 'heroicon-o-flag', 'red',
                 fn () => DB::table('reports')->where('status', 'pending')->count(), []],
             [PlayerReportResource::class, 'Player reports', 'Reported players (tracker)', 'heroicon-o-exclamation-triangle', 'red',

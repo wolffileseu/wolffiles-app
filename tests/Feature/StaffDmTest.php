@@ -586,18 +586,22 @@ it('says nothing about edited posts and comments', function () {
 
 it('knows an article that was online before as changed', function () {
     discordFake();
-    dmTable('wiki_articles', ['title', 'slug', 'namespace', 'content', 'wikitext', 'excerpt', 'wiki_category_id', 'user_id', 'status', 'revision_count', 'published_at', 'tags', 'approved_by', 'is_locked']);
+    dmTable('wiki_articles', ['title', 'slug', 'namespace', 'content', 'wikitext', 'excerpt', 'wiki_category_id', 'user_id', 'status', 'revision_count', 'published_at', 'tags', 'approved_by', 'is_locked', 'locale']);
+    dmTable('wiki_article_translations', ['wiki_article_id', 'locale', 'title', 'wikitext']);
+    dmTable('wiki_edits', ['wiki_article_id', 'user_id', 'locale', 'title', 'wikitext', 'wiki_category_id', 'change_summary', 'status', 'reviewed_by']);
     dmTable('wiki_revisions', ['wiki_article_id', 'user_id', 'title', 'content', 'change_summary', 'revision_number']);
     dmTable('wiki_categories', ['name']);
     DB::table('wiki_categories')->insert(['name' => 'Maps']);
     // Im Admin-Bereich angelegt: ohne Revision
-    DB::table('wiki_articles')->insert(['title' => 'Oasis', 'slug' => 'oasis', 'namespace' => 'main', 'content' => 'alt', 'status' => 'published', 'published_at' => now(), 'user_id' => $this->anna->id, 'revision_count' => 0]);
+    DB::table('wiki_articles')->insert(['title' => 'Oasis', 'slug' => 'oasis', 'namespace' => 'main', 'content' => 'alt', 'locale' => 'de', 'status' => 'published', 'published_at' => now(), 'user_id' => $this->anna->id, 'revision_count' => 0]);
 
     $this->actingAs($this->bob)->put(route('wiki.update', WikiArticle::first(), false), ['title' => 'Oasis', 'content' => 'neu', 'wiki_category_id' => 1])->assertSessionHasNoErrors();
     expect(array_column(array_column(sendDms(), 'embeds'), 0)[0]['title'])->toBe('Geänderter Wiki-Artikel wartet auf Prüfung');
 
-    // Neuer Titel: der WikiArticleObserver speichert dabei selbst noch einmal
-    DB::table('wiki_articles')->update(['status' => 'published']);
+    expect(WikiArticle::first()->status)->toBe('published');
+
+    // Die erste Änderung ist geprüft, die nächste meldet sich wieder
+    DB::table('wiki_edits')->update(['status' => 'approved']);
     $this->travel(10)->minutes();
     $this->put(route('wiki.update', WikiArticle::first(), false), ['title' => 'Oasis 2', 'content' => 'neu', 'wiki_category_id' => 1])->assertSessionHasNoErrors();
     Queue::assertPushed(SendStaffDm::class, fn ($job) => ! $job->userId && $job->kind === 'guides');

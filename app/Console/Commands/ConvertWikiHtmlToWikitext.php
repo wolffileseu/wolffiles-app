@@ -3,10 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\WikiArticle;
-use App\Models\WikiArticleTranslation;
-use App\Observers\WikiArticleObserver;
 use App\Services\Wiki\HtmlToWikitext;
-use App\Services\Wiki\WikitextParser;
 use Illuminate\Console\Command;
 
 class ConvertWikiHtmlToWikitext extends Command
@@ -66,30 +63,8 @@ class ConvertWikiHtmlToWikitext extends Command
                     $this->line(mb_substr($newWikitext, 0, 300) . (mb_strlen($newWikitext) > 300 ? '…' : ''));
                     $this->newLine();
                 } else {
-                    // Suspend auto-render: wir rendern unten selbst, damit das Save nicht zweimal läuft
-                    WikiArticleObserver::$suspendAutoRender = true;
+                    // HTML, Übersetzung und Revision schreiben die Observer
                     $article->update(['wikitext' => $newWikitext]);
-                    WikiArticleObserver::$suspendAutoRender = false;
-
-                    // Manuell rendern + translation aktualisieren
-                    $parser = WikitextParser::make([
-                        'locale'     => 'de',
-                        'article_id' => $article->id,
-                        'namespace'  => $article->namespace,
-                    ]);
-                    $parsed = $parser->parse($newWikitext);
-
-                    $article->update(['content' => $parsed->html]);
-
-                    WikiArticleTranslation::updateOrCreate(
-                        ['wiki_article_id' => $article->id, 'locale' => 'de'],
-                        [
-                            'title'        => $article->title,
-                            'wikitext'     => $newWikitext,
-                            'content_html' => $parsed->html,
-                            'updated_by'   => $article->user_id,
-                        ]
-                    );
 
                     $this->info("  OK   {$article->slug} ({$article->title}) — " .
                                 strlen($wt) . " → " . strlen($newWikitext) . " bytes");

@@ -1,5 +1,5 @@
-<x-layouts.wiki :title="__('site.diff_title', ['title' => $article->title])" :article="$article" active-tab="history" page-type="article">
-    <h1 class="wiki-firstheading">{{ __('site.diff_title', ['title' => $article->title]) }}</h1>
+<x-layouts.wiki :title="__('site.diff_title', ['title' => $article->localizedTitle()])" :article="$article" active-tab="history" page-type="article">
+    <h1 class="wiki-firstheading">{{ __('site.diff_title', ['title' => $article->localizedTitle()]) }}</h1>
     <div class="wiki-subtitle">
         {{ __('site.comparison_of_revision_a_b', ['a' => $left->revision_number, 'b' => $right->revision_number]) }}
     </div>
@@ -23,9 +23,9 @@
         </div>
 
         <div style="margin-bottom: 1rem; padding: 0.5rem 0.75rem; background: var(--wiki-bg-alt); border-radius: 3px; font-size: 13px;">
-            <span style="color: #86efac;">+{{ __('site.diff_added', ['n' => $stats['added']]) }}</span>
+            <span style="color: #16a34a;">+{{ __('site.diff_added', ['n' => $stats['added']]) }}</span>
             &nbsp;·&nbsp;
-            <span style="color: #fca5a5;">−{{ __('site.diff_removed', ['n' => $stats['removed']]) }}</span>
+            <span style="color: #dc2626;">−{{ __('site.diff_removed', ['n' => $stats['removed']]) }}</span>
             &nbsp;·&nbsp;
             <span style="color: var(--wiki-text-muted);">{{ __('site.diff_unchanged', ['n' => $stats['unchanged']]) }}</span>
             &nbsp;·&nbsp;
