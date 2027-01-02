@@ -175,6 +175,17 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
         return $this->hasMany(Favorite::class);
     }
 
+    public function forumPosts(): HasMany
+    {
+        return $this->hasMany(ForumPost::class);
+    }
+
+    /** In den letzten 10 Minuten auf der Website. */
+    public function isOnline(): bool
+    {
+        return (bool) $this->last_activity_at?->gt(now()->subMinutes(10));
+    }
+
     public function badges()
     {
         return $this->belongsToMany(Badge::class, 'user_badges')->withPivot('earned_at')->withTimestamps();
