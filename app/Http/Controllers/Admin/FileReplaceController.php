@@ -54,12 +54,12 @@ class FileReplaceController extends Controller
         } catch (Throwable $e) {
             report($e);
 
-            return back()->withInput()->withErrors(['file_s3_key' => 'Austausch fehlgeschlagen: ' . $e->getMessage()]);
+            return back()->withInput()->withErrors(['file_s3_key' => __('review.replace_failed', ['error' => $e->getMessage()])]);
         }
 
         Notification::make()
-            ->title('Datei ausgetauscht')
-            ->body('Analyse, 3D-Vorschau und Virenscan laufen im Hintergrund neu; FastDL folgt innerhalb einer Stunde.')
+            ->title(__('review.replace_done'))
+            ->body(__('review.replace_done_info'))
             ->success()
             ->send();
 

@@ -565,7 +565,7 @@ return [
     'monthly_goal' => 'Monatsziel',
     'more_filters' => 'Weitere Filter',
     'most_downloaded' => 'Meiste Downloads',
-    'my_favorites' => 'Erweitert',
+    'my_favorites' => 'Meine Favoriten',
     'my_uploads' => 'Meine Uploads',
     'name' => 'Name',
     'new_password' => 'Neues Passwort',

@@ -82,6 +82,10 @@ class FileReplaceService
                 'version' => $version !== null && $version !== '' ? $version : $file->version,
                 'bsp_path' => null,
                 'extracted_metadata' => null,
+                // Das alte Ergebnis gilt nicht für die neue Datei
+                'virus_scanned' => false,
+                'virus_clean' => null,
+                'virus_scan_result' => null,
             ]);
         });
 

@@ -13,6 +13,6 @@ class ListFiles extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()];
+        return [\App\Filament\Pages\Handbook::helpAction('quick-start'), CreateAction::make()];
     }
 }

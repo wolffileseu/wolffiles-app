@@ -7,6 +7,21 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.97 – 2027-01-02
+
+### Neu
+- Handbuch für Moderatoren im Admin-Bereich: 11 Kapitel auf Deutsch, Englisch und Französisch, mit echten Bildern, Pfeilen, Suche und Druckansicht. Moderatoren können es selbst bearbeiten, jede Änderung lässt sich zurückholen.
+- „Upload prüfen“: Virenprüfung, gleiche Namen, Inhalt, Readme und Bilder einer wartenden Datei auf einen Blick, mit Download zum Ansehen.
+- Fertige Ablehnungsgründe in der Sprache der Person, die hochgeladen hat.
+
+### Verbessert
+- Datei-Liste: Freigeben und Ablehnen stehen jetzt am Anfang der Zeile.
+- „Meine Uploads“ zeigt den Ablehnungsgrund als Text.
+
+### Behoben
+- Dateien mit Virenfund lassen sich nirgends mehr freigeben.
+- Die Kästen auf der Startseite des Admin-Bereichs öffnen die richtige Auswahl.
+
 ## 2.1.96 – 2027-01-02
 
 ### Behoben

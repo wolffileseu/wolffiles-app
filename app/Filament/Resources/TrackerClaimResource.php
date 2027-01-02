@@ -134,6 +134,7 @@ class TrackerClaimResource extends Resource
 
                 TextColumn::make('status')
                     ->badge()
+                    ->formatStateUsing(fn (string $state) => __(ucfirst($state)))
                     ->color(fn (string $state): string => match ($state) {
                         'pending' => 'warning',
                         'approved' => 'success',
