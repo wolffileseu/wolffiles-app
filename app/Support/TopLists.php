@@ -31,6 +31,24 @@ class TopLists
             ->sortByDesc('approved_uploads_count')->values();
     }
 
+    /** Die meisten Downloads. */
+    public static function downloaded(): Collection
+    {
+        return self::files('downloads', fn () => File::where('status', 'approved')->where('download_count', '>', 0)
+            ->orderByDesc('download_count')->limit(10), ['screenshots']);
+    }
+
+    /**
+     * Am besten bewertet. Noch gibt es je Datei nur wenige Bewertungen, darum zählt schon die erste;
+     * zwei gedachte 3-Sterne-Stimmen je Datei sorgen dafür, dass viele gute Bewertungen vor einer einzelnen stehen.
+     */
+    public static function rated(): Collection
+    {
+        return self::files('rating-2', fn () => File::where('status', 'approved')->where('rating_count', '>=', 1)
+            ->orderByRaw('(average_rating * rating_count + 6) / (rating_count + 2) DESC')
+            ->orderByDesc('download_count')->limit(10), ['screenshots']);
+    }
+
     /** Freigegebene Dateien in der Reihenfolge von $query. */
     public static function files(string $name, Closure $query, array $with = []): Collection
     {

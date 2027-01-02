@@ -155,14 +155,21 @@ class StaffDm
 
     private function queue(string $kind, Model $model, ?int $actor): void
     {
-        // Private Nachrichten zählen je Unterhaltung, sonst stünden fremde mit in der Zahl
-        [$window, $end] = $this->window($model instanceof PmMessage ? $kind.$model->conversation_id : $kind);
-        $this->count($window, $actor);
+        // Private Nachrichten zählen je Unterhaltung und Absender, sonst stünden fremde mit in der Zahl
+        [$window, $end] = $this->window($model instanceof PmMessage ? "{$kind}{$model->conversation_id}.{$actor}" : $kind);
+        $number = $this->count($window, $actor);
 
-        // Erst am Ende des Zeitfensters: dann steht fest, ob einzeln oder zusammengefasst
+        // Die ersten gehen sofort und einzeln raus. Kommt mehr, wird der Rest bis zum Ende des Zeitfensters gesammelt.
+        if ($number <= self::LIMIT) {
+            [$window, $end] = ["{$window}-sofort{$number}", 0];
+        } else {
+            $window .= '-rest';
+            $this->count($window, $actor);
+        }
+
         SendStaffDm::dispatch($kind, $model::class, (int) $model->getKey(), $actor, $window)
             ->onQueue(config('support.queue'))
-            ->delay(max(0, $end - now()->timestamp) + 5);
+            ->delay(max(0, $end - now()->timestamp) + 3);
     }
 
     /** Eine Meldung darf nie den Vorgang stören, der sie ausgelöst hat. Ins Log kommt nur die Art des Fehlers. */
@@ -188,15 +195,19 @@ class StaffDm
         return [$id, (int) $end];
     }
 
-    private function count(string $window, ?int $actor): void
+    /** @return int die wievielte Meldung es im Zeitfenster ist */
+    private function count(string $window, ?int $actor): int
     {
         foreach (array_filter(["staff-dm:count:{$window}", $actor ? "staff-dm:count:{$window}:{$actor}" : null]) as $key) {
             Cache::add($key, 0, self::KEEP);
-            $count = Cache::increment($key);
+            Cache::increment($key);
         }
-        if (Cache::get("staff-dm:count:{$window}") > self::LIMIT) {
+        $number = (int) Cache::get("staff-dm:count:{$window}");
+        if ($number > self::LIMIT) {
             Cache::put('staff-dm:busy:'.Str::before($window, '-'), 1, self::LONG_WINDOW + self::WINDOW);
         }
+
+        return $number;
     }
 
     /** Ereignisse eines Zeitfensters ohne die eigenen des Empfängers. Ist der Cache leer: 0, dann geht alles einzeln raus. */

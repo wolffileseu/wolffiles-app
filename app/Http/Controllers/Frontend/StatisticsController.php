@@ -18,17 +18,10 @@ class StatisticsController extends Controller
         $numbers = Cache::flexible('statistics:numbers:v1', TopLists::SECONDS, fn () => $this->numbers());
 
         // Top 10 most downloaded files
-        $topDownloaded = TopLists::files('downloads', fn () => File::where('status', 'approved')
-            ->where('download_count', '>', 0)
-            ->orderByDesc('download_count')
-            ->limit(10), ['screenshots']);
+        $topDownloaded = TopLists::downloaded();
 
         // Top 10 highest rated files
-        $topRated = TopLists::files('rating', fn () => File::where('status', 'approved')
-            ->where('rating_count', '>=', 1)
-            ->orderByDesc('average_rating')
-            ->orderByDesc('rating_count')
-            ->limit(10), ['screenshots']);
+        $topRated = TopLists::rated();
 
         // Top 10 most viewed
         $topViewed = TopLists::files('views', fn () => File::where('status', 'approved')

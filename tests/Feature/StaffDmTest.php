@@ -160,7 +160,7 @@ it('announces an upload that waits for approval', function () {
 
     // In der Anfrage selbst geht nichts an Discord, der Job wartet das Zeitfenster ab
     Http::assertNothingSent();
-    Queue::assertPushed(SendStaffDm::class, fn ($job) => $job->delay >= 180 && $job->queue === config('support.queue') && $job->kind === 'uploads');
+    Queue::assertPushed(SendStaffDm::class, fn ($job) => $job->delay === 3 && $job->queue === config('support.queue') && $job->kind === 'uploads');
 
     [$message] = sendDms();
     $embed = $message['embeds'][0];
@@ -401,13 +401,13 @@ it('sends one summary when many arrive together', function () {
     duringRequest($this, $this->bob, fn () => array_map(fn () => dmFile(), range(1, 4)));
     duringRequest($this, $clara, fn () => array_map(fn () => dmFile(['user_id' => $clara->id]), range(1, 3)));
 
-    // Anna: 7 neue, also eine Zusammenfassung. Clara: 4 fremde, also einzeln.
+    // Anna: 5 sofort, der Rest zusammen. Clara: 4 fremde, ihre eigenen zählen nicht.
     $titles = array_count_values(array_map(fn ($m) => $m['embeds'][0]['title'], sendDms()));
-    expect($titles)->toEqual(['7 neue: Uploads, die auf Freigabe warten' => 1, 'New upload is waiting for approval' => 4]);
+    expect($titles)->toEqual(['Neuer Upload wartet auf Freigabe' => 5, '2 weitere: Uploads, die auf Freigabe warten' => 1, 'New upload is waiting for approval' => 4]);
 
     // Danach wird länger gesammelt
     $this->travel(4)->minutes();
-    duringRequest($this, $this->bob, fn () => dmFile());
+    duringRequest($this, $this->bob, fn () => array_map(fn () => dmFile(), range(1, 6)));
     expect(Queue::pushed(SendStaffDm::class, fn ($job) => $job->delay > 800))->toHaveCount(1);
 });
 
@@ -609,7 +609,7 @@ it('still sums up when the worker was down for hours', function () {
     duringRequest($this, $this->bob, fn () => array_map(fn () => dmFile(), range(1, 8)));
     $this->travel(5)->hours();
 
-    expect(array_map(fn ($m) => $m['embeds'][0]['title'], sendDms()))->toBe(['8 neue: Uploads, die auf Freigabe warten']);
+    expect(array_map(fn ($m) => $m['embeds'][0]['title'], sendDms()))->toBe([...array_fill(0, 5, 'Neuer Upload wartet auf Freigabe'), '3 weitere: Uploads, die auf Freigabe warten']);
 });
 
 it('counts events that arrive while a summary is pending, and starts anew afterwards', function () {
@@ -618,12 +618,12 @@ it('counts events that arrive while a summary is pending, and starts anew afterw
     $this->travel(2)->minutes();
     duringRequest($this, $this->bob, fn () => array_map(fn () => dmFile(), range(1, 2)));
     $this->travel(2)->minutes();
-    expect(array_map(fn ($m) => $m['embeds'][0]['title'], sendDms()))->toBe(['8 neue: Uploads, die auf Freigabe warten']);
+    expect(array_map(fn ($m) => $m['embeds'][0]['title'], sendDms()))->toBe([...array_fill(0, 5, 'Neuer Upload wartet auf Freigabe'), '3 weitere: Uploads, die auf Freigabe warten']);
 
     duringRequest($this, $this->bob, fn () => dmFile(['title' => 'Später']));
     $this->travel(16)->minutes();
     $messages = sendDms();
-    expect($messages)->toHaveCount(2)->and($messages[1]['embeds'][0]['description'])->toContain('Später');
+    expect($messages)->toHaveCount(7)->and($messages[6]['embeds'][0]['description'])->toContain('Später');
 });
 
 it('keeps settings that were changed while Discord was asked', function () {
@@ -670,6 +670,7 @@ it('tells only the receiver about a private message, once per conversation, with
     $write = fn ($c, $as = null) => duringRequest($this, $as ?? $this->bob, fn () => PmMessage::create(['conversation_id' => $c, 'sender_id' => ($as ?? $this->bob)->id, 'body' => 'Geheim '.$c]));
 
     array_map($write, [1, 1, 1, 2, 3, 4]);
+    expect(Queue::pushed(SendStaffDm::class)->map(fn ($job) => $job->delay)->unique()->all())->toBe([3]); // sofort
     $messages = sendDms();
     expect($messages)->toHaveCount(2)
         ->and($messages[0]['embeds'][0]['title'])->toBe('Neue private Nachricht')
@@ -684,6 +685,13 @@ it('tells only the receiver about a private message, once per conversation, with
     expect(sendDms())->toHaveCount(2);
     $write(1);
     expect(sendDms())->toHaveCount(3);
+    // Was kurz danach kommt, wird nachgemeldet; gelesen wird nichts mehr gemeldet
+    $write(1);
+    $write(1);
+    expect(sendDms())->toHaveCount(4);
+    $write(1);
+    DB::table('pm_conversation_participants')->where(['conversation_id' => 1, 'user_id' => $this->anna->id])->update(['last_read_at' => now()->addSecond()]);
+    expect(sendDms())->toHaveCount(4);
 });
 
 it('shows who wrote a forum post, with picture, role and numbers', function () {

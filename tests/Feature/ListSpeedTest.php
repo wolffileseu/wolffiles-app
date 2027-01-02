@@ -97,3 +97,14 @@ it('calculates the statistics page once for all visitors', function () {
     $data();
     expect(collect(DB::getQueryLog())->pluck('query')->implode(' '))->not->toContain('downloads"')->not->toContain('group by');
 });
+
+it('fills the hall of fame with ten files and puts many good ratings first', function () {
+    DB::table('files')->update(['rating_count' => 1, 'average_rating' => 5]);
+    DB::table('files')->where('id', 2)->update(['rating_count' => 10, 'average_rating' => 4.8]);
+    DB::table('files')->where('id', 3)->update(['rating_count' => 0, 'average_rating' => 0]);
+    DB::table('files')->where('id', 4)->update(['average_rating' => 1]);
+    Cache::flush();
+    expect(TopLists::rated()->pluck('id')->all())->toBe([2, 6, 5, 1, 4]);
+    $html = view('components.hall-of-fame')->render();
+    expect($html)->toContain('★ 4.8')->toContain('(10)')->and(substr_count($html, '★'))->toBe(5)->and(substr_count($html, '↓'))->toBe(TopLists::downloaded()->count());
+});
