@@ -9,7 +9,7 @@ use App\Services\DiscordWebhookService;
 use App\Services\TelegramNotificationService;
 use App\Models\FileScreenshot;
 use App\Jobs\AnalyzeUploadedFile;
-use App\Jobs\ScanFileForViruses;
+use App\Support\ClamAv;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -69,7 +69,7 @@ class FileUploadService
 
         // Dispatch background jobs
         AnalyzeUploadedFile::dispatch($file);
-        ScanFileForViruses::dispatch($file);
+        ClamAv::request($file);
 
         return $file;
     }
@@ -117,7 +117,7 @@ class FileUploadService
 
         // Background jobs
         AnalyzeUploadedFile::dispatch($file);
-        ScanFileForViruses::dispatch($file);
+        ClamAv::request($file);
 
         return $file;
     }
