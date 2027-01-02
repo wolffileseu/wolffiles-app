@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.101 – 2027-01-02
+
+### Behoben
+- YouTube-Videos: Sind in der Beschreibung die Map und ihre Bot-Dateien verlinkt, kommt das Video jetzt zur Map.
+
 ## 2.1.100 – 2027-01-02
 
 ### Behoben

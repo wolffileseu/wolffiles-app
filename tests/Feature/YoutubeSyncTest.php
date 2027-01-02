@@ -103,3 +103,12 @@ it('runs every hour, but only with a key', function () {
     config(['services.youtube.key' => null]);
     expect($event->filtersPass(app()))->toBeFalse();
 });
+
+it('takes the map when its bot files are linked too', function () use ($video, $ids) {
+    Http::fake(['*' => Http::response(['items' => [
+        $video('a', 'Oasis', 'Map: https://wolffiles.eu/files/datei-4 Bots: https://wolffiles.eu/files/datei-6'),
+    ]])]);
+    Artisan::call('youtube:sync');
+
+    expect($ids())->toBe([4 => 'a']);
+});
