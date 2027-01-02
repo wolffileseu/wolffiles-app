@@ -38,6 +38,9 @@ class File extends Model
 
     protected $table = 'files';
 
+    /** Gleich für alle Versionen derselben Map, sonst die eigene Nummer (SQL). */
+    public const FAMILY_KEY = 'COALESCE(files.family_id, files.id)';
+
     /** Spielarten von Maps und ihr Zeichen; Namen stehen in messages.map_type_* */
     public const MAP_TYPES = [
         'objective' => '🎯', 'ctf' => '🚩', 'tdm' => '⚔️', 'dm' => '💀', 'lms' => '🛡️', 'trickjump' => '🤸',

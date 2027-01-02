@@ -61,12 +61,12 @@ class FileSearch
         $text = trim((string) $text);
         [$rank, $values] = $text === '' ? ['0', []] : self::rank($text);
         $hits = $hits->toBase()->reorder()
-            ->selectRaw('COALESCE(files.family_id, files.id) AS family_key')
+            ->selectRaw(File::FAMILY_KEY.' AS family_key')
             ->selectRaw("MIN({$rank}) AS family_rank", $values)
             ->groupBy('family_key');
 
         $query = File::query()->select('files.*')->familyHeads()
-            ->joinSub($hits, 'hits', fn ($join) => $join->whereRaw('hits.family_key = COALESCE(files.family_id, files.id)'));
+            ->joinSub($hits, 'hits', fn ($join) => $join->whereRaw('hits.family_key = '.File::FAMILY_KEY));
 
         $query = match ($sort) {
             'newest' => $query->orderByDesc('created_at'),
@@ -108,7 +108,7 @@ class FileSearch
         if ($category) {
             $query->whereIn('category_id', $category->children()->pluck('id')->push($category->id));
         }
-        $counts = $query->selectRaw('map_type, COUNT(DISTINCT COALESCE(family_id, id)) AS n')->groupBy('map_type')->orderByDesc('n')->pluck('n', 'map_type')->all();
+        $counts = $query->selectRaw('map_type, COUNT(DISTINCT '.File::FAMILY_KEY.') AS n')->groupBy('map_type')->orderByDesc('n')->pluck('n', 'map_type')->all();
 
         return array_intersect_key($counts, File::MAP_TYPES);
     }

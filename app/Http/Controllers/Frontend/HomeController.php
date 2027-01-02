@@ -41,10 +41,7 @@ class HomeController extends Controller
                 ->orderBy('sort_order')
                 ->get()
                 ->map(function ($category) {
-                    $childIds = $category->children->pluck('id')->toArray();
-                    $category->approved_files_count = File::familyHeads()
-                        ->whereIn('category_id', array_merge([$category->id], $childIds))
-                        ->count();
+                    $category->approved_files_count = Category::familyCount($category->children->pluck('id')->push($category->id));
                     return $category;
                 })
                 ->filter(fn ($cat) => $cat->approved_files_count > 0 || $cat->children->isNotEmpty());

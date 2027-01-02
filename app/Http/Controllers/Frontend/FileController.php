@@ -48,8 +48,8 @@ class FileController extends Controller
             ->with(['category', 'screenshots', 'user', 'tags', 'familyMembers:id,family_id'])->paginate(24)->withQueryString();
         $categories = Category::whereNull('parent_id')
             ->where('is_active', true)
-            ->with(['children' => fn ($q) => $q->withCount(['files as approved_files_count' => fn ($q2) => $q2->familyHeads()])])
-            ->withCount(['files as approved_files_count' => fn ($q) => $q->familyHeads()])
+            ->with(['children' => fn ($q) => $q->withFamilyCount()])
+            ->withFamilyCount()
             ->orderBy('sort_order')
             ->get();
         $games = File::where('status', 'approved')->distinct()->pluck('game')->filter();

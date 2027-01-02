@@ -168,3 +168,29 @@ it('lists the versions in the API', function () {
         ->and(array_column($ask('1')['versions'], 'is_newest', 'id'))->toBe([3 => true, 2 => false, 1 => false])
         ->and($ask('4'))->toMatchArray(['family_id' => null, 'versions' => []]);
 });
+
+it('counts a category like its list, even when versions sit in different categories', function () {
+    DB::table('categories')->insert([['id' => 3, 'slug' => 'fun-maps', 'name' => 'Fun Maps', 'parent_id' => 1], ['id' => 4, 'slug' => 'leer', 'name' => 'Leer', 'parent_id' => 1]]);
+    Schema::table('categories', fn ($t) => $t->boolean('is_visible')->default(true));
+    DB::table('files')->where('id', 1)->update(['category_id' => 3]); // alte Version in einer anderen Kategorie als die Spitze
+
+    $page = app(CategoryController::class);
+    $listed = fn (int $id) => $page->show(new Request, Category::find($id))->getData()['files']->total();
+    $root = $page->index()->getData()['categories']->first();
+
+    expect($root->children->pluck('approved_files_count', 'id')->all())->toBe([2 => $listed(2), 3 => $listed(3), 4 => 0])
+        ->and($listed(3))->toBe(1)
+        ->and($root->approved_files_count)->toBe($listed(1))->toBe(3)
+        ->and($page->show(new Request, Category::find(1))->getData()['category']->children->pluck('approved_files_count', 'id')->all())->toBe([2 => 3, 3 => 1, 4 => 0]);
+});
+
+it('loads the versions of all favourites at once', function () {
+    Schema::create('users', fn ($t) => [$t->id(), $t->string('name')->nullable(), $t->timestamps(), $t->softDeletes()]);
+    Schema::create('favorites', fn ($t) => [$t->id(), $t->integer('user_id'), $t->integer('file_id'), $t->timestamps()]);
+    DB::table('users')->insert(['id' => 1]);
+    DB::table('favorites')->insert([['user_id' => 1, 'file_id' => 1], ['user_id' => 1, 'file_id' => 4]]);
+    auth()->setUser(App\Models\User::find(1));
+
+    $favorites = app(App\Http\Controllers\Frontend\ProfileController::class)->favorites()->getData()['favorites'];
+    expect($favorites)->toHaveCount(2)->and($favorites->every(fn ($f) => $f->file->relationLoaded('familyMembers')))->toBeTrue();
+});
