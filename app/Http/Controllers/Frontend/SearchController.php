@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Tag;
 use Illuminate\Http\Request;
 use App\Services\ActivityLogger;
+use App\Support\FileSearch;
 
 class SearchController extends Controller
 {
@@ -16,15 +17,9 @@ class SearchController extends Controller
         $query = File::where('status', 'approved')->with(['category', 'screenshots', 'user', 'tags']);
 
         // Text search
-        if ($search = $request->input('q')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%")
-                  ->orWhere('map_name', 'like', "%{$search}%")
-                  ->orWhere('file_name', 'like', "%{$search}%")
-                  ->orWhere('original_author', 'like', "%{$search}%");
-            });
-        }
+        $search = is_string($request->input('q')) ? $request->input('q') : null;
+        FileSearch::text($query, $search);
+        FileSearch::filters($query, $request);
 
         // Category filter
         if ($catId = $request->input('category_id')) {
@@ -80,16 +75,7 @@ class SearchController extends Controller
         }
 
         // Sorting
-        $sort = $request->input('sort', 'relevance');
-        $query = match ($sort) {
-            'newest' => $query->orderByDesc('created_at'),
-            'oldest' => $query->orderBy('created_at'),
-            'downloads' => $query->orderByDesc('download_count'),
-            'rating' => $query->orderByDesc('average_rating'),
-            'name_asc' => $query->orderBy('title'),
-            'size_desc' => $query->orderByDesc('file_size'),
-            default => $search ? $query->orderByRaw("CASE WHEN title LIKE ? THEN 0 ELSE 1 END", ["%{$search}%"])->orderByDesc('download_count') : $query->orderByDesc('created_at'),
-        };
+        FileSearch::sort($query, $request->input('sort'), $search);
 
         $files = $query->paginate(24)->withQueryString();
 
@@ -99,7 +85,7 @@ class SearchController extends Controller
         $games = File::where('status', 'approved')->distinct()->pluck('game')->filter();
         $popularTags = Tag::withCount('files')->orderByDesc('files_count')->limit(20)->get();
 
-        if ($search = $request->input('q')) {
+        if ($search) {
             ActivityLogger::search($search, $files->total());
         }
 

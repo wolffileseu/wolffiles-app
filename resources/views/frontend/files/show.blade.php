@@ -28,21 +28,8 @@
             @include('frontend.files.partials.video-player', ['file' => $file])
 
             {{-- Screenshots / Contact Sheets --}}
-            @if($file->screenshots->isNotEmpty() && !$file->isPlayableVideo())
-                <div class="mb-6">
-                    <img src="{{ $file->primary_image_url }}" alt="{{ $file->display_title }}"
-                         class="w-full rounded-lg border border-gray-700" id="mainImage" loading="lazy" style="aspect-ratio: 16/9;">
-                    @if($file->screenshots->count() > 1)
-                        <div class="flex space-x-2 mt-4 overflow-x-auto">
-                            @foreach($file->screenshots as $screenshot)
-                                <img src="{{ $screenshot->thumbnail_url }}" alt="{{ $file->title }} screenshot"
-                                     class="w-24 h-16 object-cover rounded cursor-pointer border-2 border-transparent hover:border-amber-400" width="96" height="64"
-                                     loading="lazy"
-                                     onclick="document.getElementById('mainImage').src='{{ $screenshot->url }}'">
-                            @endforeach
-                        </div>
-                    @endif
-                </div>
+            @if(!$file->isPlayableVideo() && ($file->screenshots->isNotEmpty() || $file->youtube_id))
+                @include('frontend.files.partials._gallery', ['file' => $file])
             @elseif($file->isPlayableVideo() && $file->screenshots->count() > 1)
                 {{-- For playable videos: show contact sheets below player as a gallery strip --}}
                 <div class="mb-6">
@@ -733,7 +720,12 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
                         @foreach(['allies', 'axis', 'goals'] as $side)
                             @isset($goals[$side])
                                 <div>
-                                    @if($side !== 'goals')<h3 class="text-amber-400 font-semibold mb-2">{{ __('messages.objectives_'.$side) }}</h3>@endif
+                                    @if($side !== 'goals')
+                                        <h3 class="flex items-center gap-2 text-amber-400 font-semibold mb-2">
+                                            @if(is_file(public_path("et-assets/ui/flag_{$side}.png")))<img src="/et-assets/ui/flag_{{ $side }}.png" alt="" width="40" height="40">@endif
+                                            {{ __('messages.objectives_'.$side) }}
+                                        </h3>
+                                    @endif
                                     <ul class="list-disc pl-5 space-y-1 text-sm text-gray-200" style="overflow-wrap: anywhere;">
                                         @foreach($goals[$side] as $goal)<li>{{ $goal }}</li>@endforeach
                                     </ul>
@@ -937,6 +929,12 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
                         <dt class="text-gray-400">{{ __('messages.game') }}</dt>
                         <dd class="text-amber-400">{{ $file->game ?? '-' }}</dd>
                     </div>
+                    @isset(\App\Models\File::MAP_TYPES[$file->map_type])
+                    <div class="flex justify-between">
+                        <dt class="text-gray-400">{{ __('messages.map_type') }}</dt>
+                        <dd><a href="{{ route('files.index', ['type' => $file->map_type]) }}" class="text-amber-400 hover:underline"><span aria-hidden="true">{{ \App\Models\File::MAP_TYPES[$file->map_type] }}</span> {{ __('messages.map_type_'.$file->map_type) }}</a></dd>
+                    </div>
+                    @endisset
                     @if($file->version)
                     <div class="flex justify-between">
                         <dt class="text-gray-400">{{ __('messages.version') }}</dt>

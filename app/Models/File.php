@@ -38,13 +38,19 @@ class File extends Model
 
     protected $table = 'files';
 
+    /** Spielarten von Maps und ihr Zeichen; Namen stehen in messages.map_type_* */
+    public const MAP_TYPES = [
+        'objective' => '🎯', 'ctf' => '🚩', 'tdm' => '⚔️', 'dm' => '💀', 'lms' => '🛡️', 'trickjump' => '🤸',
+        'sniper' => '🔭', 'panzer' => '🚀', 'frag' => '💥', 'fun' => '🎉', 'race' => '🏁', 'sp' => '👤', 'coop' => '🤝',
+    ];
+
     protected $fillable = [
         'user_id', 'category_id', 'reviewed_by', 'title', 'slug',
         'description', 'description_html', 'title_translations',
         'description_translations', 'notice_translations', 'file_path', 'file_name',
         'file_extension', 'file_size', 'file_hash', 'mime_type',
         'map_name', 'game', 'mod_compatibility', 'version',
-        'released', 'released_approx', 'objectives',
+        'released', 'released_approx', 'objectives', 'map_type', 'youtube_id',
         'original_author', 'readme_content', 'readme_path', 'readme_locked', 'extracted_metadata',
         'status', 'rejection_reason', 'reviewed_at', 'published_at',
         'download_count', 'view_count', 'average_rating', 'rating_count',
@@ -100,6 +106,17 @@ class File extends Model
         }
 
         return null;
+    }
+
+    /** Kennung aus einer YouTube-Adresse oder der Kennung selbst; null, wenn es keine ist. */
+    public static function youtubeIdFrom(?string $value): ?string
+    {
+        $value = trim((string) $value);
+        if (preg_match('/^[\w-]{11}$/D', $value)) {
+            return $value;
+        }
+
+        return preg_match('~^https?://(?:(?:www|m)\.)?(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#]*&)?v=|embed/|shorts/|live/)|youtu\.be/)([\w-]{11})(?![\w-])~i', $value, $m) ? $m[1] : null;
     }
 
     /** Steht im Autorenfeld kein echter Name? */

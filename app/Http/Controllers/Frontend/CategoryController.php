@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\File;
 use App\Services\SeoService;
+use App\Support\FileSearch;
 use Illuminate\Http\Request;
 
 class CategoryController extends Controller
@@ -50,27 +51,18 @@ class CategoryController extends Controller
         }, 'parent']);
 
         $query = File::where('status', 'approved')
-            ->where('category_id', $category->id)
-            ->with(['screenshots', 'user', 'category']);
+            ->whereIn('category_id', $category->children->pluck('id')->push($category->id))
+            ->with(['screenshots', 'user', 'category', 'tags']);
 
-        // #13 Sort by user choice
-        $sort = $request->input('sort', 'newest');
-        $query = match ($sort) {
-            'oldest' => $query->orderBy('created_at', 'asc'),
-            'downloads' => $query->orderByDesc('download_count'),
-            'rating' => $query->orderByDesc('average_rating'),
-            'name_asc' => $query->orderBy('title', 'asc'),
-            'name_desc' => $query->orderBy('title', 'desc'),
-            'size_desc' => $query->orderByDesc('file_size'),
-            'size_asc' => $query->orderBy('file_size', 'asc'),
-            default => $query->orderByDesc('created_at'),
-        };
+        FileSearch::filters($query, $request);
+        FileSearch::sort($query, $request->input('sort'));
 
         $files = $query->paginate(24)->withQueryString();
+        $typeCounts = FileSearch::typeCounts($category);
 
         // #30 SEO
         $seo = SeoService::forCategory($category);
 
-        return view('frontend.categories.show', compact('category', 'files', 'seo'));
+        return view('frontend.categories.show', compact('category', 'files', 'seo', 'typeCounts'));
     }
 }
