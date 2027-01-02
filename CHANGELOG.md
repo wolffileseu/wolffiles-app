@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.75 – 2027-01-02
+
+### Behoben
+- Dateiliste, Suche und Kategorien waren mit zusammengefassten Versionen auf MariaDB 10.5 minutenlang blockiert. Die neueste Version wird jetzt direkt verglichen statt je Zeile neu sortiert.
+
 ## 2.1.74 – 2027-01-02
 
 ### Neu
