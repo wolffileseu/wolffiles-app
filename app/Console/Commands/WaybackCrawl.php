@@ -110,22 +110,20 @@ class WaybackCrawl extends Command
             return self::SUCCESS;
         }
 
+        $counts = WaybackSite::pageCounts();
+        $pending = fn ($id) => $counts[$id]['pending'] ?? 0;
         $sites = WaybackSite::query()
             ->when($this->argument('domain'), fn ($q, $d) => $q->where('domain', $d))
             // Auch "fertige" Websites mit offenen Adressen: z. B. Live-Websites, deren alte Seiten archive.org holt,
             // oder nachträglich neu einzureihende Startseiten
-            ->where(fn ($q) => $q->whereIn('status', ['queued', 'crawling'])
-                ->orWhere(fn ($q) => $q->where('status', 'done')->whereHas('pages', fn ($p) => $p->where('status', 'pending'))))
-            ->withCount(['pages as pending_count' => fn ($q) => $q->where('status', 'pending')])
             ->get()
-            ->values();
+            ->filter(fn ($s) => in_array($s->status, ['queued', 'crawling'], true) || ($s->status === 'done'
+                && ($this->argument('domain') ? $s->pages()->where('status', 'pending')->exists() : $pending($s->id) > 0)));
         // Websites ohne fertige Startseite (neu oder nach geänderter Grenze neu eingelesen) zuerst –
         // sonst zeigt die Übersicht dort eine 404, bis alle anderen aufgeholt haben
-        $rootless = WaybackPage::where('status', 'pending')->whereIn('site_id', $sites->pluck('id'))
-            ->whereIn('path', ['/', '/index.html', '/index.htm', '/index.php'])
-            ->distinct()->pluck('site_id')->flip();
+        $rootless = array_flip(WaybackSite::withPendingRoot());
         // Danach die kleinen zuerst: wer am wenigsten offene Seiten hat, wird zuerst fertig, die großen kommen danach
-        $sites = $sites->sortBy(fn ($s) => $s->status === 'queued' ? -2 : (isset($rootless[$s->id]) ? -1 : $s->pending_count))
+        $sites = $sites->sortBy(fn ($s) => $s->status === 'queued' ? -2 : (isset($rootless[$s->id]) ? -1 : $pending($s->id)))
             ->values();
 
         // Mehrere Crawler: jeder nimmt nur "seine" Adressen (id modulo workers), Index macht nur Crawler 0.
