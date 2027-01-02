@@ -985,4 +985,10 @@ return [
     'objective_final' => 'Viimeinen',
     'video' => 'Video',
     'video_from_version' => 'Video toisesta versiosta: :title',
+    'storage_database' => 'Tietokannan koko',
+    'storage_files' => 'Tiedostotallennus (S3)',
+    'storage_part_files' => 'Kartat ja muut tiedostot',
+    'storage_part_other' => 'Esikatselut ja 3D-näkymät',
+    'storage_part_archive' => 'Täydelliset arkistot',
+    'storage_measured' => 'Tilanne :date, lasketaan kerran päivässä',
 ];

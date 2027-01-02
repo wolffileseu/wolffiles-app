@@ -985,4 +985,10 @@ return [
     'objective_final' => 'Ostatni',
     'video' => 'Film',
     'video_from_version' => 'Film z innej wersji: :title',
+    'storage_database' => 'Rozmiar bazy danych',
+    'storage_files' => 'Magazyn plików (S3)',
+    'storage_part_files' => 'Mapy i inne pliki',
+    'storage_part_other' => 'Podglądy i widoki 3D',
+    'storage_part_archive' => 'Pełne archiwa',
+    'storage_measured' => 'Stan na :date, liczone raz dziennie',
 ];

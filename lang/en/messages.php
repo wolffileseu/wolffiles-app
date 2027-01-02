@@ -985,4 +985,10 @@ return [
     'objective_final' => 'Final',
     'video' => 'Video',
     'video_from_version' => 'Video from another version: :title',
+    'storage_database' => 'Database size',
+    'storage_files' => 'File storage (S3)',
+    'storage_part_files' => 'Maps and other files',
+    'storage_part_other' => 'Previews and 3D views',
+    'storage_part_archive' => 'Full archives',
+    'storage_measured' => 'As of :date, counted once a day',
 ];

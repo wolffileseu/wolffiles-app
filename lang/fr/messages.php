@@ -985,4 +985,10 @@ return [
     'objective_final' => 'Final',
     'video' => 'Vidéo',
     'video_from_version' => 'Vidéo d’une autre version : :title',
+    'storage_database' => 'Taille de la base de données',
+    'storage_files' => 'Stockage des fichiers (S3)',
+    'storage_part_files' => 'Maps et autres fichiers',
+    'storage_part_other' => 'Aperçus et vues 3D',
+    'storage_part_archive' => 'Archives complètes',
+    'storage_measured' => 'État au :date, recalculé chaque jour',
 ];

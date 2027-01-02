@@ -985,4 +985,10 @@ return [
     'objective_final' => 'Laatste doel',
     'video' => 'Video',
     'video_from_version' => 'Video van een andere versie: :title',
+    'storage_database' => 'Grootte van de database',
+    'storage_files' => 'Bestandsopslag (S3)',
+    'storage_part_files' => 'Maps en andere bestanden',
+    'storage_part_other' => 'Voorbeelden en 3D-weergaven',
+    'storage_part_archive' => 'Volledige archieven',
+    'storage_measured' => 'Stand: :date, wordt dagelijks opnieuw geteld',
 ];

@@ -7,7 +7,7 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
-## 2.1.77 – 2027-01-02
+## 2.1.78 – 2027-01-02
 
 ### Neu
 - Die öffentlichen Seiten sind jetzt durchgehend übersetzt (Englisch, Deutsch, Französisch, Niederländisch, Polnisch, Tschechisch, Finnisch, Türkisch): rund 1.300 Texte, die fest auf Deutsch oder Englisch im Code standen, dazu Meldungen nach dem Absenden, Formularfehler, Anmeldung und Passwort, Seitenwechsel, Datumsangaben und Ländernamen.
@@ -24,6 +24,14 @@ Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `D
 
 ### Intern
 - Ein Test schlägt fehl, wenn ein Text in einer Sprache fehlt, ein Platzhalter abweicht oder ein Schlüssel verwendet wird, den es nicht gibt.
+
+## 2.1.77 – 2027-01-02
+
+### Neu
+- Statistik-Seite: Größe der Datenbank und des Dateispeichers, aufgeteilt in Maps und Dateien, Vorschaubilder und Komplett-Archive. Gezählt wird einmal täglich im Hintergrund (`stats:storage`).
+
+### Behoben
+- Der Bericht über Server, die offline sind, lief doppelt im Zeitplan.
 
 ## 2.1.76 – 2027-01-02
 

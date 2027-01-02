@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\File;
 use App\Models\User;
 use App\Models\Category;
+use App\Services\StorageStats;
 use Illuminate\Support\Facades\DB;
 
 class StatisticsController extends Controller
@@ -117,13 +118,15 @@ class StatisticsController extends Controller
             ->orderByDesc('total')
             ->get();
 
+        $storage = StorageStats::latest();
+
         return view('frontend.statistics', compact(
             'totalFiles', 'totalDownloads', 'totalUsers', 'totalMaps',
             'totalComments', 'totalRatings',
             'topDownloaded', 'topRated', 'topViewed',
             'categoryGroups', 'topUploaders',
             'chartLabels', 'chartData', 'uploadChartData',
-            'recentUploads', 'gamesDistribution'
+            'recentUploads', 'gamesDistribution', 'storage'
         ));
     }
 }

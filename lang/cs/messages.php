@@ -985,4 +985,10 @@ return [
     'objective_final' => 'Poslední',
     'video' => 'Video',
     'video_from_version' => 'Video z jiné verze: :title',
+    'storage_database' => 'Velikost databáze',
+    'storage_files' => 'Úložiště souborů (S3)',
+    'storage_part_files' => 'Mapy a další soubory',
+    'storage_part_other' => 'Náhledy a 3D zobrazení',
+    'storage_part_archive' => 'Kompletní archivy',
+    'storage_measured' => 'Stav k :date, počítá se jednou denně',
 ];

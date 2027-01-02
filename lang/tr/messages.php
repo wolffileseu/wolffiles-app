@@ -985,4 +985,10 @@ return [
     'objective_final' => 'Son hedef',
     'video' => 'Video',
     'video_from_version' => 'Başka bir sürümün videosu: :title',
+    'storage_database' => 'Veritabanı boyutu',
+    'storage_files' => 'Dosya depolama (S3)',
+    'storage_part_files' => 'Haritalar ve diğer dosyalar',
+    'storage_part_other' => 'Önizlemeler ve 3D görünümler',
+    'storage_part_archive' => 'Tam arşivler',
+    'storage_measured' => 'Tarih: :date, günde bir kez hesaplanır',
 ];
