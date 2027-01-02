@@ -14,6 +14,8 @@ use App\Services\BspExtractorService;
 use App\Services\FileAnalyzerService;
 use App\Services\FileUploadService;
 use App\Services\ReadmeCandidateService;
+use App\Support\MapFacts;
+use App\Support\VersionSuggestions;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -21,6 +23,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 class AnalyzeUploadedFile implements ShouldQueue
 {
@@ -63,14 +66,6 @@ class AnalyzeUploadedFile implements ShouldQueue
                 'extracted_metadata' => $result['extracted_metadata'] ?? null,
             ];
 
-            if (!empty($result['map_name']) && (!$this->file->map_name || $this->replaced)) {
-                $updateData['map_name'] = $result['map_name'];
-            }
-
-            if (!empty($result['game']) && !$this->file->game) {
-                $updateData['game'] = $result['game'];
-            }
-
             // Readme: alle Textdateien sammeln (auch für die Auswahlseite) und die
             // passendste nehmen (readme.txt im Hauptordner vor changelog usw.).
             // Hat der Uploader/Admin selbst gewählt (readme_locked), bleibt die Wahl.
@@ -86,6 +81,16 @@ class AnalyzeUploadedFile implements ShouldQueue
                 }
             }
 
+            // Das Lesen großer Archive dauert: was inzwischen jemand eingetragen hat, bleibt
+            $this->file->refresh();
+            if (!empty($result['map_name']) && (!$this->file->map_name || $this->replaced)) {
+                $updateData['map_name'] = $result['map_name'];
+            }
+
+            if (!empty($result['game']) && !$this->file->game) {
+                $updateData['game'] = $result['game'];
+            }
+
             if (!empty($readme) && !$this->file->readme_locked) {
                 $updateData['readme_content'] = $readme;
                 $updateData['readme_path'] = $readmePath;
@@ -94,7 +99,19 @@ class AnalyzeUploadedFile implements ShouldQueue
                 }
             }
 
+            if (in_array($this->file->category?->slug, File::MAP_CATEGORIES, true)) {
+                $updateData += MapFacts::missing($this->file, $result['map_facts'] ?? [], $updateData['game'] ?? null);
+            }
+
             $this->file->update($updateData);
+
+            if (! $this->replaced) {
+                try {
+                    VersionSuggestions::suggest($this->file);
+                } catch (Throwable $e) {
+                    Log::warning("Versionsvorschlag [{$this->file->id}]: {$e->getMessage()}");
+                }
+            }
 
             // Store extracted images as screenshots BEFORE cleanup
             if ($this->withImages && !empty($result['extracted_images'])) {

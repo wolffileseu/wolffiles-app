@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Models\File;
 use App\Models\LuaScript;
 use App\Models\Category;
+use App\Support\FileSearch;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
@@ -18,6 +19,9 @@ use Illuminate\Support\Facades\Storage;
 
 class FileApiController extends Controller
 {
+    /** Was formatFile() je Datei braucht */
+    private const LIST_WITH = ['category', 'user', 'screenshots', 'primaryScreenshot'];
+
     public function search(Request $request): JsonResponse
     {
         $request->validate([
@@ -27,8 +31,7 @@ class FileApiController extends Controller
             'limit' => 'nullable|integer|min:1|max:500',
         ]);
 
-        $query = File::approved()->with(['category']);
-        $query->search($request->input('q'))->bestMatchFirst($request->input('q'));
+        $query = File::approved()->search($request->input('q'));
 
         if ($game = $request->input('game')) {
             $query->where('game', $game);
@@ -37,7 +40,9 @@ class FileApiController extends Controller
             $query->whereHas('category', fn ($q) => $q->where('slug', $category));
         }
 
-        $files = $query->limit($request->input('limit', 10))->get();
+        // Eine ältere Version führt zur neuesten, wie in den Listen der Website
+        $files = FileSearch::families($query, null, $request->input('q'))->with(self::LIST_WITH)
+            ->limit($request->input('limit', 10))->get();
 
         return response()->json([
             'count' => $files->count(),
@@ -47,7 +52,7 @@ class FileApiController extends Controller
 
     public function latest(Request $request): JsonResponse
     {
-        $query = File::approved()->recent()->with(['category']);
+        $query = File::familyHeads()->recent()->with(self::LIST_WITH);
 
         if ($game = $request->input('game')) {
             $query->where('game', $game);
@@ -83,7 +88,7 @@ class FileApiController extends Controller
         $period = $request->input('period', 'month');
         $limit = min((int) $request->input('limit', 10), 25);
 
-        $query = File::approved()->with(['category']);
+        $query = File::familyHeads()->with(self::LIST_WITH);
 
         if ($period === 'week') {
             $query->where('published_at', '>=', now()->subWeek());
@@ -103,8 +108,8 @@ class FileApiController extends Controller
     {
         $limit = min((int) $request->input('limit', 10), 25);
 
-        $files = File::approved()
-            ->with(['category'])
+        $files = File::familyHeads()
+            ->with(self::LIST_WITH)
             ->orderByDesc('trending_score')
             ->limit($limit)
             ->get();

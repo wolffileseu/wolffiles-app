@@ -58,4 +58,8 @@ return [
     'readme_too_large' => 'This file is too large to be scanned for the selection.',
     'readme_change' => 'Change readme',
     'readme_choose_link' => 'Choose a readme from the archive',
+
+    // Neue Version einer vorhandenen Map
+    'version_question' => 'Is this a new version of:',
+    'version_hint' => 'Tick the box if it is. Our team will then put the versions together on one page.',
 ];

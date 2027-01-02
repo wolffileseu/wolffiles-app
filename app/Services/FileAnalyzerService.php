@@ -7,10 +7,12 @@ use ZipArchive;
 use Illuminate\Support\Str;
 use Intervention\Image\ImageManager; // nicht die Facade: Laravel 13 belegt den Container-Key "image" selbst
 use App\Services\ArchiveHelper;
+use App\Support\MapFacts;
 
 class FileAnalyzerService
 {
     protected string $tempDir;
+    private int $mapTextBudget = MapFacts::MAX_TOTAL_BYTES;
     protected array $imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tga', 'webp'];
 
     public function __construct()
@@ -32,9 +34,11 @@ class FileAnalyzerService
             'readme_content' => null,
             'extracted_images' => [],
             'extracted_metadata' => [],
+            'map_facts' => [], // je pk3 ein Eintrag, siehe MapFacts
         ];
 
         @mkdir($this->tempDir, 0755, true);
+        $this->mapTextBudget = MapFacts::MAX_TOTAL_BYTES;
 
         try {
             if ($extension === 'pk3') {
@@ -152,6 +156,7 @@ class FileAnalyzerService
         }
 
         // Store comprehensive metadata
+        $result['map_facts'] = [MapFacts::read($zip, $this->mapTextBudget)];
         $result['extracted_metadata']['total_files'] = $zip->numFiles;
         $result['extracted_metadata']['total_uncompressed_size'] = $totalUncompressed;
         $result['extracted_metadata']['has_bots'] = $this->hasBotFiles($allFiles);
@@ -221,6 +226,7 @@ class FileAnalyzerService
                         $result['map_name'] = $pk3Result['map_name'];
                     }
                     $result['extracted_images'] = array_merge($result['extracted_images'], $pk3Result['extracted_images'] ?? []);
+                    $result['map_facts'] = array_merge($result['map_facts'] ?? [], $pk3Result['map_facts'] ?? []);
 
                     // Merge PK3 metadata (bsp, arena, bots)
                     foreach (['bsp_files', 'arena', 'has_bots'] as $key) {
@@ -351,6 +357,7 @@ class FileAnalyzerService
                         $result['map_name'] = $pk3Result['map_name'];
                     }
                     $result['extracted_images'] = array_merge($result['extracted_images'], $pk3Result['extracted_images'] ?? []);
+                    $result['map_facts'] = array_merge($result['map_facts'] ?? [], $pk3Result['map_facts'] ?? []);
 
                     foreach (['bsp_files', 'arena', 'has_bots'] as $key) {
                         if (!empty($pk3Result['extracted_metadata'][$key])) {

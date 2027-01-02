@@ -6,9 +6,11 @@
         ->where('is_featured', true)
         ->orderByDesc('featured_at')
         ->first();
+    $spotlightLabel = $spotlight?->featured_label;
+    $spotlight = $spotlight?->familyHead();
 
     if (!$spotlight) {
-        $spotlight = \App\Models\File::where('status', 'approved')
+        $spotlight = \App\Models\File::familyHeads()
             ->where('created_at', '>=', now()->subWeek())
             ->orderByDesc('download_count')
             ->first();
@@ -36,8 +38,8 @@
             <a href="{{ route('files.show', $spotlight) }}" class="text-xl font-semibold text-white hover:text-amber-400 transition-colors">
                 {{ $spotlight->title }}
             </a>
-            @if($spotlight->featured_label)
-                <span class="ml-2 text-xs bg-amber-600 text-white px-2 py-0.5 rounded">{{ $spotlight->featured_label }}</span>
+            @if($spotlightLabel)
+                <span class="ml-2 text-xs bg-amber-600 text-white px-2 py-0.5 rounded">{{ $spotlightLabel }}</span>
             @endif
             <p class="text-gray-400 text-sm mt-2 break-words" style="overflow-wrap: anywhere;">{{ \Illuminate\Support\Str::limit(strip_tags($spotlight->description ?? ''), 150) }}</p>
             <div class="flex items-center space-x-4 mt-3 text-sm text-gray-500">

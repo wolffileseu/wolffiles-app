@@ -58,4 +58,8 @@ return [
     'readme_too_large' => 'Die Datei ist zu groß, um sie für die Auswahl zu durchsuchen.',
     'readme_change' => 'Readme ändern',
     'readme_choose_link' => 'Readme aus dem Archiv auswählen',
+
+    // Neue Version einer vorhandenen Map
+    'version_question' => 'Ist das eine neue Version von:',
+    'version_hint' => 'Haken setzen, wenn ja. Unser Team fasst die Versionen dann auf einer Seite zusammen.',
 ];

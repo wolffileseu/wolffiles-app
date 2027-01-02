@@ -21,6 +21,8 @@ class FileFamily
                 return 0;
             }
             DB::table('files')->whereIn('id', $members)->update(['family_id' => $newest]);
+            // Offene Vorschläge zwischen ihnen sind damit erledigt
+            DB::table('file_version_suggestions')->whereNull('dismissed_at')->whereIn('file_id', $members)->whereIn('other_id', $members)->delete();
 
             return $members->count();
         });

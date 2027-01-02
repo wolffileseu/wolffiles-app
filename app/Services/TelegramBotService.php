@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Storage;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use App\Models\File;
+use App\Support\FileSearch;
 use App\Models\Tracker\TrackerServer;
 use App\Models\Tracker\TrackerPlayer;
 use App\Models\Tracker\TrackerPlayerSession;
@@ -163,14 +164,13 @@ class TelegramBotService
             return;
         }
 
-        $files = File::where('status', 'approved')
+        $files = FileSearch::families(File::approved()
             ->where(function ($q) use ($query) {
                 $q->where('title', 'like', "%{$query}%")
                   ->orWhere('description', 'like', "%{$query}%")
                   ->orWhere('original_author', 'like', "%{$query}%");
-            })
+            }), 'downloads')
             ->with('category')
-            ->orderByDesc('download_count')
             ->limit(10)
             ->get();
 
@@ -200,7 +200,7 @@ class TelegramBotService
 
     protected function cmdLatest(int $chatId): void
     {
-        $files = File::where('status', 'approved')
+        $files = File::familyHeads()
             ->with('category', 'user')
             ->latest('published_at')
             ->limit(5)
@@ -225,7 +225,7 @@ class TelegramBotService
 
     protected function cmdTop(int $chatId): void
     {
-        $files = File::where('status', 'approved')
+        $files = File::familyHeads()
             ->with('category')
             ->orderByDesc('download_count')
             ->limit(10)
@@ -251,7 +251,7 @@ class TelegramBotService
 
     protected function cmdRandom(int $chatId): void
     {
-        $file = File::where('status', 'approved')
+        $file = File::familyHeads()
             ->with('category', 'user')
             ->inRandomOrder()
             ->first();
@@ -291,7 +291,7 @@ class TelegramBotService
         $file = File::where('is_featured', true)
             ->where('status', 'approved')
             ->with('category', 'user')
-            ->first();
+            ->first()?->familyHead();
 
         if (!$file) {
             $this->sendMessage($chatId, "🗺️ No Map of the Week set currently.");
@@ -530,13 +530,12 @@ class TelegramBotService
             return;
         }
 
-        $files = File::where('status', 'approved')
+        $files = FileSearch::families(File::approved()
             ->where(function ($q) use ($searchText) {
                 $q->where('title', 'like', "%{$searchText}%")
                   ->orWhere('original_author', 'like', "%{$searchText}%");
-            })
+            }), 'downloads')
             ->with('category')
-            ->orderByDesc('download_count')
             ->limit(20)
             ->get();
 

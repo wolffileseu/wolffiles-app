@@ -19,6 +19,7 @@ use App\Services\FileValidationService;
 use App\Services\SeoService;
 use App\Services\StatisticsService;
 use App\Support\FileSearch;
+use App\Support\VersionSuggestions;
 use Illuminate\Http\Request;
 use App\Notifications\NewFileUploaded;
 use App\Models\User;
@@ -290,6 +291,14 @@ class FileController extends Controller
         $categories = Category::where('is_active', true)->with('parent')->orderBy('sort_order')->get();
         return view('frontend.files.upload', compact('categories'));
     }
+    /** Upload-Formular: Gibt es die Map schon? */
+    public function similar(Request $request)
+    {
+        $data = $request->validate(['title' => 'required|string|max:255', 'category_id' => 'required|integer', 'game' => 'nullable|string|max:50']);
+        $file = VersionSuggestions::find($data['title'], null, (int) $data['category_id'], $data['game'] ?? null);
+
+        return response()->json($file ? ['id' => $file->id, 'title' => $file->display_title, 'url' => route('files.show', $file)] : null);
+    }
     public function store(Request $request)
     {
         // Multipart-Upload: S3-Key kommt aus Hidden-Fields
@@ -305,6 +314,7 @@ class FileController extends Controller
             'screenshots.*' => 'nullable|image|max:10240',
             'tags' => 'nullable|array|max:20',
             'tags.*' => 'string|max:50',
+            'version_of' => 'nullable|integer',
         ];
 
         if ($isMultipart) {
@@ -354,6 +364,10 @@ class FileController extends Controller
                 auth()->id(),
                 $request->file('screenshots', [])
             );
+        }
+        // Hinweis des Hochladers, nur als Vorschlag für den Admin
+        if ($request->filled('version_of')) {
+            VersionSuggestions::fromUploader($file, (int) $request->input('version_of'));
         }
         // Sync tags
         if ($request->has('tags') && is_array($request->tags)) {

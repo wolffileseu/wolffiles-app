@@ -20,6 +20,7 @@ class EditFile extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            ...FileResource::versionSuggestionActions(),
             Actions\Action::make('replaceFile')
                 ->label(__('Datei austauschen'))
                 ->icon('heroicon-o-arrow-path')
