@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.100 – 2027-01-02
+
+### Behoben
+- Wiki: „bearbeiten“ steht wieder hinter der Überschrift.
+- Wiki: Breite Tabellen zeigen auf dem Handy, dass es rechts weitergeht.
+
 ## 2.1.99 – 2027-01-02
 
 ### Verbessert

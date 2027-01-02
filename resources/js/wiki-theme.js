@@ -37,7 +37,22 @@
         document.querySelector('.wiki-mobile-toggle')?.setAttribute('aria-expanded', open);
     }
 
+    // Breite Tabellen zeigen, dass es rechts weitergeht
+    function tables() {
+        const boxes = document.querySelectorAll('.wiki-tablewrap');
+        const mark = (b) => {
+            b.classList.toggle('is-wide', b.scrollWidth > b.clientWidth + 1);
+            b.classList.toggle('is-end', b.scrollLeft + b.clientWidth >= b.scrollWidth - 4);
+        };
+        const seen = new ResizeObserver((list) => list.forEach((e) => mark(e.target)));
+        boxes.forEach((b) => {
+            seen.observe(b);
+            b.addEventListener('scroll', () => mark(b), { passive: true });
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+        tables();
         apply(current());
         const btn = document.querySelector('.wiki-theme-toggle');
         if (btn) btn.addEventListener('click', toggle);

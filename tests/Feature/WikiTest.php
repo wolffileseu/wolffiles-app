@@ -375,3 +375,9 @@ it('turns old articles with an English translation into English main texts', fun
     expect(WikiArticle::find(9)->only(['locale', 'title', 'wikitext']))->toBe(['locale' => 'en', 'title' => 'T en', 'wikitext' => 'This is the page.'])
         ->and(WikiArticle::find(9)->textFor('de')->wikitext)->toContain('deutsche Text');
 });
+
+it('puts the edit link behind the heading', function () {
+    $article = wikiArticle(['wikitext' => "== Eins ==\nText\n\n=== [[oasis|Zwei]] ===\nText"]);
+    $html = WikiHtml::present($article->textFor('de')->html(), 'de', $article);
+    expect($html)->toMatch('~Eins(?:</span>)?\s*<span class="wiki-editsection">.*?</span></h2>~s')->toMatch('~Zwei</a>(?:</span>)?\s*<span class="wiki-editsection">.*?data-section="2".*?</span></h3>~s');
+});

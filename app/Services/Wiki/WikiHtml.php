@@ -40,10 +40,10 @@ class WikiHtml
         $label = e(__('wiki.edit', [], $locale));
         $n = 0;
 
-        return preg_replace_callback('~<h[1-6] id="[^"]*" class="wiki-heading">~', function ($m) use ($url, $label, &$n) {
+        return preg_replace_callback('~(<h([1-6]) id="[^"]*" class="wiki-heading">.*?)</h\2>~s', function ($m) use ($url, $label, &$n) {
             $n++;
 
-            return $m[0].'<span class="wiki-editsection">[<a href="'.$url.'#section-'.$n.'" data-section="'.$n.'" class="wiki-editsection-link">'.$label.'</a>]</span>';
+            return $m[1].'<span class="wiki-editsection">[<a href="'.$url.'#section-'.$n.'" data-section="'.$n.'" class="wiki-editsection-link">'.$label.'</a>]</span></h'.$m[2].'>';
         }, $html);
     }
 }
