@@ -41,8 +41,7 @@
                             {{ $thread->title }}
                         </strong>
                         <small style="color: var(--wiki-text-muted);">
-                            {{ __('site.thread_summary', ['count' => $thread->messages->count(), 'when' => $thread->last_reply_at?->diffForHumans() ?? '?']) }}
-                            · zuletzt {{ $thread->last_reply_at?->diffForHumans() ?? '?' }}
+                            {{ trans_choice('site.thread_summary', $thread->messages->count(), ['when' => $thread->last_reply_at?->diffForHumans() ?? '?']) }}
                         </small>
 
                         @auth

@@ -68,7 +68,7 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ __('site.affected_version_optional') }}</label>
                     <input type="text" name="affected_version" maxlength="50" value="{{ old('affected_version') }}"
-                           placeholder="e.g. v1.2.3"
+                           placeholder="v1.2.3"
                            class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 text-sm">
                 </div>
 

@@ -29,7 +29,7 @@
         </form>
     @else
         <p class="text-gray-400 mb-6">
-            <a href="{{ route('login') }}" class="text-amber-400 hover:underline">{{ __('messages.login') }}</a> {{ __('site.to_leave_a_comment') }}
+            <a href="{{ route('login') }}" class="text-amber-400 hover:underline">{{ __('messages.forum_login_to_reply') }}</a> {{ __('site.to_leave_a_comment') }}
         </p>
     @endauth
 

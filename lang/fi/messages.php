@@ -223,7 +223,7 @@ return [
     'forum_last_reply' => 'Viimeisin vastaus',
     'forum_lock' => 'Lukitse',
     'forum_login_to_reply' => 'Kirjaudu',
-    'forum_login_to_reply_suffix' => 'Kirjoittaaksesi vastauksen.',
+    'forum_login_to_reply_suffix' => 'kirjoittaaksesi vastauksen.',
     'forum_members' => 'Jäsenent',
     'forum_mod' => 'Valvoja',
     'forum_moderator' => 'Moderaattori',

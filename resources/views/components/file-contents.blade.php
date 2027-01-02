@@ -77,7 +77,7 @@
             <div class="flex flex-wrap gap-3 mb-4">
                 @if($totalFiles > 0)
                     <span class="bg-gray-700/50 text-gray-300 px-3 py-1 rounded-full text-xs">
-                        {{ $totalFiles }} {{ $totalFiles === 1 ? 'file' : 'files' }}
+                        {{ trans_choice('site.contains_files', $totalFiles) }}
                     </span>
                 @endif
                 @if($totalSize > 0)
@@ -87,7 +87,7 @@
                 @endif
                 @if(!empty($bspFiles))
                     <span class="bg-blue-900/30 text-blue-400 px-3 py-1 rounded-full text-xs">
-                        {{ __('site.contains_maps', ['count' => count($bspFiles), 'names' => implode(', ', $bspFiles)]) }}
+                        {{ trans_choice('site.contains_maps', count($bspFiles), ['names' => implode(', ', $bspFiles)]) }}
                     </span>
                 @endif
                 @if($hasBots)
@@ -98,7 +98,7 @@
                 @endif
                 @if(!empty($containedPk3s))
                     <span class="bg-purple-900/30 text-purple-400 px-3 py-1 rounded-full text-xs">
-                        {{ __('site.contains_pk3', ['count' => count($containedPk3s)]) }}
+                        {{ trans_choice('site.contains_pk3', count($containedPk3s)) }}
                     </span>
                 @endif
             </div>

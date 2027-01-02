@@ -30,6 +30,14 @@ return Application::configure(basePath: dirname(__DIR__))
             if (! $request->attributes->has('locale')) {
                 $locales = array_keys(config('languages', ['en' => []]));
                 $cookie = $request->cookie('locale');
+                if (is_string($cookie) && ! in_array($cookie, $locales, true)) {
+                    // Ohne passende Route lief EncryptCookies nicht, der Wert ist noch verschlüsselt.
+                    try {
+                        $cookie = \Illuminate\Cookie\CookieValuePrefix::validate('locale', app('encrypter')->decrypt($cookie, false), app('encrypter')->getAllKeys());
+                    } catch (\Illuminate\Contracts\Encryption\DecryptException) {
+                        $cookie = null;
+                    }
+                }
                 app()->setLocale(in_array($cookie, $locales, true) ? $cookie : $request->getPreferredLanguage($locales));
             }
         });

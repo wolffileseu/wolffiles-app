@@ -41,13 +41,13 @@ Route::domain('bug.wolffiles.eu')->name('bug.')->group(function () {
     Route::get('/',                                    [$c, 'index'])->name('index');
     Route::get('/project/{slug}',                      [$c, 'project'])->name('project');
     Route::get('/{projectSlug}/{number}',              [$c, 'show'])
-        ->where('number', '[0-9]+')->name('show');
+        ->where('number', '[0-9]{1,18}')->name('show');
 
     Route::middleware('auth')->group(function () use ($c) {
         Route::get('/new/{projectSlug?}',              [$c, 'create'])->name('create');
         Route::post('/new',                            [$c, 'store'])->name('store');
         Route::post('/{projectSlug}/{number}/comment', [$c, 'comment'])
-            ->where('number', '[0-9]+')->name('comment');
+            ->where('number', '[0-9]{1,18}')->name('comment');
     });
 });
 
@@ -102,17 +102,17 @@ Route::get('/wiki/{slug}/talk',                            [WikiController::clas
 Route::middleware('auth')->group(function () {
     Route::get('/wiki/{slug}/talk/new',                    [WikiController::class, 'newThreadForm'])->name('wiki.talk.new');
     Route::post('/wiki/{slug}/talk',                       [WikiController::class, 'storeThread'])->name('wiki.talk.store');
-    Route::post('/wiki/{slug}/talk/{thread}/reply',        [WikiController::class, 'reply'])->name('wiki.talk.reply');
-    Route::post('/wiki/{slug}/talk/{thread}/resolve',      [WikiController::class, 'toggleResolve'])->name('wiki.talk.resolve');
-    Route::post('/wiki/{slug}/talk/{thread}/pin',          [WikiController::class, 'togglePin'])->name('wiki.talk.pin');
-    Route::delete('/wiki/{slug}/talk/{thread}',            [WikiController::class, 'deleteThread'])->name('wiki.talk.delete');
-    Route::delete('/wiki/{slug}/talk/msg/{message}',       [WikiController::class, 'deleteMessage'])->name('wiki.talk.delete_msg');
+    Route::post('/wiki/{slug}/talk/{thread}/reply',        [WikiController::class, 'reply'])->where('thread', '[0-9]{1,18}')->name('wiki.talk.reply');
+    Route::post('/wiki/{slug}/talk/{thread}/resolve',      [WikiController::class, 'toggleResolve'])->where('thread', '[0-9]{1,18}')->name('wiki.talk.resolve');
+    Route::post('/wiki/{slug}/talk/{thread}/pin',          [WikiController::class, 'togglePin'])->where('thread', '[0-9]{1,18}')->name('wiki.talk.pin');
+    Route::delete('/wiki/{slug}/talk/{thread}',            [WikiController::class, 'deleteThread'])->where('thread', '[0-9]{1,18}')->name('wiki.talk.delete');
+    Route::delete('/wiki/{slug}/talk/msg/{message}',       [WikiController::class, 'deleteMessage'])->where('message', '[0-9]{1,18}')->name('wiki.talk.delete_msg');
 });
 
 Route::get('/wiki/{slug}', [WikiController::class, 'show'])->name('wiki.show');
 Route::get('/wiki/{slug}/history', [WikiController::class, 'history'])->name('wiki.history');
-Route::get('/wiki/{slug}/diff/{rev1}/{rev2}', [WikiController::class, 'diff'])->name('wiki.diff');
-Route::post('/wiki/{slug}/restore/{rev}', [WikiController::class, 'restore'])->middleware('auth')->name('wiki.restore');
+Route::get('/wiki/{slug}/diff/{rev1}/{rev2}', [WikiController::class, 'diff'])->where(['rev1' => '[0-9]{1,18}', 'rev2' => '[0-9]{1,18}'])->name('wiki.diff');
+Route::post('/wiki/{slug}/restore/{rev}', [WikiController::class, 'restore'])->middleware('auth')->where('rev', '[0-9]{1,18}')->name('wiki.restore');
 
 // ---- Wiki-Media (Admin + Moderator: Upload / Pool / Delete) ----
 // Admin-Check passiert im Controller-Constructor (siehe WikiMediaController)
@@ -279,9 +279,9 @@ Route::post('/files/{file}/rate-criterion', function (\Illuminate\Http\Request $
     Route::post('/comments', [CommentController::class, 'store'])->name('comments.store');
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
     Route::get('/admin-tools/symbol-preview/{id}', fn (int $id) => \App\Filament\Pages\SymbolReview::previewResponse($id))
-        ->whereNumber('id')->name('symbol-review.preview');
+        ->where('id', '[0-9]{1,18}')->name('symbol-review.preview');
     Route::post('/react/{type}/{id}', [\App\Http\Controllers\ReactionController::class, 'toggle'])
-        ->whereIn('type', array_keys(\App\Models\Reaction::REACTABLES))->whereNumber('id')
+        ->whereIn('type', array_keys(\App\Models\Reaction::REACTABLES))->where('id', '[0-9]{1,18}')
         ->middleware('throttle:60,1')->name('reactions.toggle');
 
     // Reports
@@ -391,11 +391,11 @@ Route::get('/bsp-proxy/{file_id}', function (int $file_id) {
         'Content-Disposition' => 'inline',
         'Cache-Control' => 'public, max-age=86400',
     ]);
-})->name('bsp.proxy')->withoutMiddleware(VIEWER_STATELESS);
+})->where('file_id', '[0-9]{1,18}')->name('bsp.proxy')->withoutMiddleware(VIEWER_STATELESS);
 
 // Texture proxy for 3D map viewer (S3 -> game-pool -> placeholder)
 Route::get('/tex-proxy/{file_id}/{path}', App\Http\Controllers\TexProxyController::class)
-    ->where('path', '.*')->name('tex.proxy')
+    ->where(['file_id' => '[0-9]{1,18}', 'path' => '.*'])->name('tex.proxy')
     ->withoutMiddleware(VIEWER_STATELESS);
 
 // Shader-Liste einer Map (Autoloader fuer den 3D-Viewer)
@@ -412,7 +412,7 @@ Route::get('/bsp-shaders/{file_id}', function (int $file_id) {
         return $out;
     });
     return response()->json($urls);
-})->name('bsp.shaders')->withoutMiddleware(VIEWER_STATELESS);
+})->where('file_id', '[0-9]{1,18}')->name('bsp.shaders')->withoutMiddleware(VIEWER_STATELESS);
 // Public API Documentation
 Route::get('/api-docs', function () {
     return view('frontend.api-docs');
@@ -519,7 +519,7 @@ Route::middleware('auth')->group(function () {
             'message'     => 'required|string|min:5|max:2000',
         ]);
         \App\Models\ClanApplication::create(array_merge($data, [
-            'clan_id'           => $clan->id,
+            'clan_id'           => $managedClan->id,
             'applicant_user_id' => auth()->id(),
             'status'            => \App\Models\ClanApplication::STATUS_PENDING,
         ]));
@@ -680,7 +680,7 @@ Route::get('/__omnibot_trigger/{id}', function (int $id) {
         'duration_ms' => round((microtime(true) - $start) * 1000, 2),
         'pid' => getmypid(),
     ]);
-});
+})->where('id', '[0-9]{1,18}');
 
 // Testserver System (public testing) 
 require __DIR__ . '/testserver-routes.php';

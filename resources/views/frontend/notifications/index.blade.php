@@ -17,9 +17,9 @@
             <h1 class="text-2xl font-bold text-white tracking-tight">{{ __('messages.notifications') }}</h1>
             @php $uc = auth()->user()->unreadNotifications->count(); @endphp
             @if($uc > 0)
-                <p class="text-sm text-gray-400 mt-0.5"><span class="text-amber-400 font-semibold">{{ $uc }}</span> {{ __('site.count_unread') }}</p>
+                <p class="text-sm text-amber-400 font-semibold mt-0.5">{{ __('site.count_unread', ['count' => $uc]) }}</p>
             @else
-                <p class="text-sm text-gray-500 mt-0.5">{{ __('site.mark_all_as_read') }} ✓</p>
+                <p class="text-sm text-gray-500 mt-0.5">{{ __('messages.all_read') }} ✓</p>
             @endif
         </div>
         @if($uc > 0)

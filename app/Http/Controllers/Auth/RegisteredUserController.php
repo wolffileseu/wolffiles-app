@@ -60,6 +60,7 @@ class RegisteredUserController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'locale' => app()->getLocale(), // Sprache für Mails
             'spam_score' => $spam['score'] ?? null,
             'spam_checked_at' => $spam ? now() : null,
             'spam_details' => $spam,

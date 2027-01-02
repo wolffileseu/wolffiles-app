@@ -189,7 +189,7 @@
                         </button>
                     </form>
                 @else
-                    <p class="text-gray-500 text-sm"><a href="{{ route('login') }}" class="text-amber-400 hover:underline">{{ __('messages.login') }}</a> {{ __('messages.to_vote') }}</p>
+                    <p class="text-gray-500 text-sm"><a href="{{ route('login') }}" class="text-amber-400 hover:underline">{{ __('messages.forum_login_to_reply') }}</a> {{ __('messages.to_vote') }}</p>
                 @endauth
             </div>
         </div>

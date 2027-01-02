@@ -27,8 +27,8 @@ Route::get('/v1/bots/{mapName}/download', [\App\Http\Controllers\Api\BotApiContr
 // Wayback-Archiv lesen (Wissensserver), nur mit Token
 Route::prefix('v1/wayback')->middleware(['throttle:600,1', \App\Http\Middleware\WaybackApiToken::class])->group(function () {
     Route::get('/sites', [\App\Http\Controllers\Api\WaybackApiController::class, 'sites']);
-    Route::get('/sites/{site}/pages', [\App\Http\Controllers\Api\WaybackApiController::class, 'pages'])->whereNumber('site');
-    Route::get('/pages/{page}', [\App\Http\Controllers\Api\WaybackApiController::class, 'content'])->whereNumber('page');
+    Route::get('/sites/{site}/pages', [\App\Http\Controllers\Api\WaybackApiController::class, 'pages'])->where('site', '[0-9]{1,18}');
+    Route::get('/pages/{page}', [\App\Http\Controllers\Api\WaybackApiController::class, 'content'])->where('page', '[0-9]{1,18}');
 });
 
 Route::post('/heatmap', [\App\Http\Controllers\Api\HeatmapController::class, 'store'])->middleware('throttle:60,1');
@@ -123,7 +123,7 @@ Route::middleware(\App\Http\Middleware\ValidateClanApiKey::class)
     });
 
 // Tracker API (public)
-Route::prefix('v1/tracker')->middleware('throttle:1200,1')->group(function () {
+Route::prefix('v1/tracker')->middleware('throttle:1200,1')->where(['id' => '[0-9]{1,18}'])->group(function () {
     Route::get('/servers',         [\App\Http\Controllers\Frontend\TrackerController::class, 'apiServers'])->name('tracker.api.servers');
     Route::get('/servers/top',     [\App\Http\Controllers\Frontend\TrackerController::class, 'apiTopServers'])->name('tracker.api.top-servers');
     Route::get('/stats',           [\App\Http\Controllers\Frontend\TrackerController::class, 'apiStats'])->name('tracker.api.stats');
@@ -170,11 +170,11 @@ Route::prefix('v1/tracker')->middleware('throttle:1200,1')->group(function () {
     Route::get('/rankings',        [\App\Http\Controllers\Frontend\TrackerExtendedController::class, 'apiRankings'])->name('tracker.api.rankings');
 
     // Per-server detail endpoints (backed by materialized snapshot tables)
-    Route::get('/servers/{id}',              [\App\Http\Controllers\Frontend\TrackerController::class, 'apiServerDetail'])->whereNumber('id')->name('tracker.api.server-detail');
-    Route::get('/servers/{id}/rank',         [\App\Http\Controllers\Frontend\TrackerController::class, 'apiServerRank'])->whereNumber('id')->name('tracker.api.server-rank');
-    Route::get('/servers/{id}/top-players',  [\App\Http\Controllers\Frontend\TrackerController::class, 'apiServerTopPlayers'])->whereNumber('id')->name('tracker.api.server-top-players');
-    Route::get('/servers/{id}/online',       [\App\Http\Controllers\Frontend\TrackerController::class, 'apiServerOnline'])->whereNumber('id')->name('tracker.api.server-online');
-    Route::get('/servers/{id}/history',      [\App\Http\Controllers\Frontend\TrackerController::class, 'apiServerHistory'])->whereNumber('id')->name('tracker.api.server-history');
+    Route::get('/servers/{id}',              [\App\Http\Controllers\Frontend\TrackerController::class, 'apiServerDetail'])->name('tracker.api.server-detail');
+    Route::get('/servers/{id}/rank',         [\App\Http\Controllers\Frontend\TrackerController::class, 'apiServerRank'])->name('tracker.api.server-rank');
+    Route::get('/servers/{id}/top-players',  [\App\Http\Controllers\Frontend\TrackerController::class, 'apiServerTopPlayers'])->name('tracker.api.server-top-players');
+    Route::get('/servers/{id}/online',       [\App\Http\Controllers\Frontend\TrackerController::class, 'apiServerOnline'])->name('tracker.api.server-online');
+    Route::get('/servers/{id}/history',      [\App\Http\Controllers\Frontend\TrackerController::class, 'apiServerHistory'])->name('tracker.api.server-history');
     Route::get('/clans',           [\App\Http\Controllers\Frontend\TrackerExtendedController::class, 'apiClans'])->name('tracker.api.clans');
 });
 

@@ -110,6 +110,7 @@ class DiscordController extends Controller
                 'discord_id' => $discordId,
                 'discord_username' => $discordUsername,
                 'email_verified_at' => now(),
+                'locale' => app()->getLocale(), // Sprache für Mails
             ]);
 
             $user->assignRole('user');

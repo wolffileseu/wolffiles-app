@@ -60,7 +60,7 @@ return [
     'suspended_short' => '":server" sunucusu duraklatıldı.',
     'terminated_subject' => '❌ Sunucu silindi: :server',
     'terminated_line' => '**:server** oyun sunucunuz 30 gün etkin olmayınca kalıcı olarak silindi.',
-    'terminated_hint' => 'Tüm veriler kaldırıldı. İstediğiniz zaman yeni bir sunucu oluşturabilirsiniz.',
+    'terminated_hint' => 'Tüm veriler kaldırıldı. İstediğiniz zaman yeni bir sunucu sipariş edebilirsiniz.',
     'terminated_action' => 'Yeni sunucu kirala',
     'terminated_short' => '":server" sunucusu kalıcı olarak silindi.',
     'warning_subject' => '🚨 Son uyarı: sunucu :days gün içinde silinecek!',

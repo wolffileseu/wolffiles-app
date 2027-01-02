@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\DB;
  * Ergänzt fehlende Sprachen der Spielziele aus Wörterlisten.
  * Eine Sprache kommt nur dazu, wenn jede Zeile der Datei übersetzt ist; vorhandene Sprachen bleiben immer stehen.
  *
- * Ordner: je Sprache eine {locale}.json mit {"englische Zeile ohne Vorsilbe":"Übersetzung"}
+ * Ordner: je Sprache eine {locale}.json mit {"englische Zeile ohne Vorsilbe":"Übersetzung"}.
+ * Steht eine Zeile nur mit Vorsilbe in der Liste („Primary: …“), wird deren Vorsilbe durch die der Website ersetzt.
  */
 class FilesTranslateObjectives extends Command
 {
@@ -68,11 +69,22 @@ class FilesTranslateObjectives extends Command
                 return self::FAILURE;
             }
             // Ohne Model-Ereignisse und ohne updated_at
-            DB::transaction(function () use ($changes) {
-                foreach ($changes as $id => $objectives) {
-                    DB::table('files')->where('id', $id)->update(['objectives' => $objectives]);
+            $skipped = DB::transaction(function () use ($changes, $old) {
+                $skipped = [];
+                foreach ($old as $file) {
+                    // Nur, wenn sie inzwischen niemand bearbeitet hat
+                    if (! DB::table('files')->where('id', $file['id'])->where('objectives', $file['objectives'])->update(['objectives' => $changes[$file['id']]])) {
+                        $skipped[] = $file['id'];
+                    }
                 }
+
+                return $skipped;
             });
+            if ($skipped) {
+                $changes = array_diff_key($changes, array_flip($skipped));
+                file_put_contents($backup, json_encode(array_values(array_filter($old, fn ($file) => ! in_array($file['id'], $skipped, true))), JSON_UNESCAPED_UNICODE));
+                $this->warn('Inzwischen bearbeitet, nicht geändert: '.implode(', ', $skipped));
+            }
         }
 
         $this->info(($dry ? 'Probelauf: ' : 'Geändert: ').count($changes).' Dateien');
@@ -116,8 +128,12 @@ class FilesTranslateObjectives extends Command
         $complete = true;
         foreach ($en as $side => $lines) {
             foreach ($lines as $line) {
-                [$kind, $text] = File::splitObjective($line);
+                [$kind, $text] = File::splitObjective($line, 'en');
                 $translated = $list[$text] ?? null;
+                if ($translated === null && $kind !== null && isset($list[$line])) {
+                    // Die Liste kennt die Zeile nur mit „Primary: “; ihr eigenes Wort dafür weicht dem der Website.
+                    $translated = trim(preg_replace('/^[^:]*:/u', '', $list[$line]));
+                }
                 if ($translated === null) {
                     $missing[$locale][$text] = true;
                     $complete = false;

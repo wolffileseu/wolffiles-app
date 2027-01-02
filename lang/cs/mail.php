@@ -2,7 +2,7 @@
 
 // E-Mails und Benachrichtigungen
 return [
-    'hi' => 'Ahoj, :name!',
+    'hi' => 'Dobrý den, :name!',
     'view_file' => 'Zobrazit soubor',
     'view' => 'Zobrazit',
     'thanks_contributing' => 'Děkujeme, že přispíváte na Wolffiles.eu!',

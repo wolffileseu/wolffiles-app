@@ -47,6 +47,31 @@ it('changes nothing in a trial run or without a backup', function () {
     expect(($this->goals)(1))->toHaveCount(1)->and(file_exists($this->backup))->toBeFalse();
 });
 
+it('puts the word of the website in front when the list has its own prefix', function () {
+    $en = ['axis' => ['Secondary: Build the Command Post', 'Optional: Hold the bridge.', 'Primary: Hold: now']];
+    $list = ['Secondary: Build the Command Post' => 'Secondaire : Construisez le poste', 'Hold the bridge.' => 'Tenez le pont.', 'Primary: Hold: now' => 'Principal : Tenez : vite'];
+    $out = App\Console\Commands\FilesTranslateObjectives::translate($en, $list, 'fr');
+
+    expect($out)->toBe(['axis' => ['Secondaire: Construisez le poste', 'Facultatif: Tenez le pont.', 'Principal: Tenez : vite']])
+        ->and(array_map(fn ($line) => File::splitObjective($line, 'fr')[0], $out['axis']))->toBe(['secondary', 'optional', 'primary']);
+});
+
+it('leaves a file alone that was edited during the run', function () {
+    $edited = json_encode(['en' => ['allies' => ['New text']]]);
+    DB::listen(function ($query) use ($edited) {
+        static $done = false;
+        if (! $done && str_starts_with($query->sql, 'select') && str_contains($query->sql, 'objectives')) {
+            $done = true;
+            DB::table('files')->where('id', 1)->update(['objectives' => $edited]);
+        }
+    });
+    $this->artisan('files:translate-objectives', ['folder' => $this->folder, '--backup' => $this->backup])
+        ->expectsOutput('Geändert: 1 Dateien')->expectsOutputToContain('1')->assertSuccessful();
+
+    expect(DB::table('files')->where('id', 1)->value('objectives'))->toBe($edited)
+        ->and(array_column(json_decode(file_get_contents($this->backup), true), 'id'))->toBe([2]);
+});
+
 it('splits the prefix from an objective, in every language', function () {
     expect(File::splitObjective('primary objective: Steal it'))->toBe(['primary', 'Steal it'])
         ->and(File::splitObjective('Objective: Steal it'))->toBe(['', 'Steal it'])

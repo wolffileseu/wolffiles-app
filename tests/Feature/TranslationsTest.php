@@ -123,3 +123,77 @@ it('names the countries in the language of the page', function () {
         ->and(App\Helpers\CountryList::display(null, 'Somewhere'))->toBe('Somewhere')
         ->and(App\Helpers\CountryList::localized())->toHaveCount(count(App\Helpers\CountryList::codes()));
 });
+
+it('fills every placeholder and shows no HTML codes as text', function () {
+    $en = translations('en');
+    $wrong = [];
+    foreach ([resource_path('views'), app_path(), base_path('routes')] as $folder) {
+        foreach (Illuminate\Support\Facades\File::allFiles($folder) as $file) {
+            // Texte für JavaScript (data-i18n, @json, Poll-Knopf) bekommen ihre Werte erst dort
+            $code = preg_replace("/data-i18n-[^\n]*|@json\(__[^\n]*|'cooldown' =>[^\n]*/", '', $file->getContents());
+            preg_match_all("/__\(\s*'([a-z_]+\.[a-z0-9_.]+)'\s*\)/", $code, $m);
+            foreach ($m[1] as $key) {
+                if (placeholders((string) ($en[$key] ?? ''))) {
+                    $wrong[] = $file->getRelativePathname().': '.$key;
+                }
+            }
+        }
+    }
+    foreach (siteLocales() as $locale) {
+        foreach (translations($locale) as $key => $text) {
+            // Die Vorlagen von Laravel geben pagination.* ohne Maskierung aus
+            if (! str_starts_with($key, 'pagination.') && preg_match('/&(#\d+|[a-z]+);/i', (string) $text)) {
+                $wrong[] = "{$locale}: {$key}";
+            }
+        }
+    }
+    expect($wrong)->toBe([]);
+});
+
+it('keeps the language of an encrypted cookie on unknown addresses', function () {
+    $this->withCookie('locale', 'de')->get('/gibt-es-nicht/wirklich/nicht', ['Accept-Language' => 'en'])->assertNotFound();
+    expect(app()->getLocale())->toBe('de');
+
+    $this->withUnencryptedCookie('locale', 'kaputt')->get('/gibt-es-nicht/wirklich/nicht', ['Accept-Language' => 'fr'])->assertNotFound();
+    expect(app()->getLocale())->toBe('fr');
+});
+
+it('remembers the language of the page for a new account', function () {
+    Illuminate\Support\Facades\Schema::create('users', fn ($t) => [$t->id(), $t->string('email'), $t->softDeletes()]);
+    config(['services.stopforumspam.enabled' => false]);
+    $locale = null;
+    $word = fake()->password(16, 20).'aA1!';
+    User::creating(function (User $user) use (&$locale) {
+        $locale = $user->locale;
+        abort(418);
+    });
+    Illuminate\Support\Facades\Http::fake();
+    $this->withoutMiddleware(App\Http\Middleware\TrackUserActivity::class)->withCookie('locale', 'de')
+        ->post('/register', ['name' => 'Anna', 'email' => 'anna@example.com', 'password' => $word, 'password_confirmation' => $word])
+        ->assertStatus(418);
+
+    expect($locale)->toBe('de');
+});
+
+it('caches the embedded pages per language', function (string $method, string $model) {
+    $keys = [];
+    Illuminate\Support\Facades\Cache::shouldReceive('remember')->andReturnUsing(function ($key) use (&$keys) {
+        $keys[] = $key;
+
+        return 'html';
+    });
+    foreach (['de', 'en'] as $locale) {
+        app()->setLocale($locale);
+        $response = (new App\Http\Controllers\Tracker\BannerController)->$method((new $model)->forceFill(['id' => 1]), request());
+        expect($response->headers->get('Cache-Control'))->toContain('private')->not->toContain('s-maxage');
+    }
+    expect(array_unique($keys))->toHaveCount(2);
+})->with([['serverEmbed', App\Models\Tracker\TrackerServer::class], ['playerEmbed', App\Models\Tracker\TrackerPlayer::class]]);
+
+it('uses the singular for one', function () {
+    app()->setLocale('en');
+    expect(trans_choice('site.contains_maps', 1, ['names' => 'oasis']))->toBe('1 BSP map: oasis')
+        ->and(trans_choice('site.contains_maps', 2, ['names' => 'a, b']))->toBe('2 BSP maps: a, b')
+        ->and(trans_choice('site.contains_pk3', 1))->toBe('1 PK3 file')
+        ->and(trans_choice('site.thread_summary', 1, ['when' => 'now']))->toBe('1 message · last now');
+});

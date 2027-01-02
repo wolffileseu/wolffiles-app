@@ -138,10 +138,10 @@
                                 <span>{{ __('site.history_changed') }}</span>
                                 <code class="text-indigo-600 dark:text-indigo-400">{{ $h->field }}</code>
                                 @if($h->old_value)
-                                    <span>{{ __('messages.hosting_from_price') }} <code class="text-rose-600 dark:text-rose-400">{{ $h->old_value }}</code></span>
+                                    <span><code class="text-rose-600 dark:text-rose-400">{{ $h->old_value }}</code></span>
                                 @endif
                                 @if($h->new_value)
-                                    <span>{{ __('tracker.to') }} <code class="text-green-600 dark:text-green-400">{{ $h->new_value }}</code></span>
+                                    <span>→ <code class="text-green-600 dark:text-green-400">{{ $h->new_value }}</code></span>
                                 @endif
                             </div>
                         @endforeach

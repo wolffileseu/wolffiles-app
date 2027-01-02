@@ -283,7 +283,7 @@
                         </form>
                     @endif
                 @else
-                    <p class="text-gray-400 text-sm">{{ __('site.please_login') }} <a href="{{ route('login') }}" class="text-amber-400 hover:text-amber-300">{{ __('site.log_in_verb') }}</a> {{ __('site.to_apply') }}</p>
+                    <p class="text-gray-400 text-sm">{!! __('site.login_to_apply', ['link' => '<a href="'.e(route('login')).'" class="text-amber-400 hover:text-amber-300">'.e(__('site.log_in_verb')).'</a>']) !!}</p>
                 @endauth
             </div>
         </div>

@@ -345,14 +345,15 @@ class TrackerController extends Controller
             ->selectRaw('engine_family, COUNT(*) as cnt')
             ->groupBy('engine_family')
             ->orderByDesc('cnt')
-            ->get()
-            ->map(function ($row) {
-                $row->label = $row->engine_family === 'unknown' ? __('site.unknown') : (EngineVersionParser::FAMILY_LABELS[$row->engine_family] ?? $row->engine_family);
-                return $row;
-            });
+            ->get();
 
             return compact('servers', 'games', 'countries', 'mods', 'gametypes', 'engineFamilies');
         });
+
+        // Erst nach dem Cache: der Name hängt von der Sprache des Besuchers ab
+        foreach ($payload['engineFamilies'] as $row) {
+            $row->label = $row->engine_family === 'unknown' ? __('site.unknown') : (EngineVersionParser::FAMILY_LABELS[$row->engine_family] ?? $row->engine_family);
+        }
 
         $payload['seo'] = ['og:url' => route('tracker.servers')];
 

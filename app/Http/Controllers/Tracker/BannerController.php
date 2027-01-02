@@ -76,8 +76,9 @@ class BannerController extends Controller
 
         // Cache the fully rendered HTML (60s) — saves both the data queries
         // AND the Blade rendering on every iframe load. Cache key includes
-        // width so different embed sizes don't collide.
-        $cacheKey = "banner:server:{$server->id}:embed:html:w{$width}:v3";
+        // width and language so different embeds don't collide; the response is
+        // private because the language depends on the visitor.
+        $cacheKey = "banner:server:{$server->id}:embed:html:w{$width}:".app()->getLocale().":v4";
         $html = Cache::remember(
             $cacheKey,
             now()->addSeconds(30),
@@ -92,7 +93,7 @@ class BannerController extends Controller
 
         return response($html, 200, [
             'Content-Type'    => 'text/html; charset=utf-8',
-            'Cache-Control'   => 'public, max-age=15, stale-while-revalidate=60, s-maxage=30',
+            'Cache-Control'   => 'private, max-age=15, stale-while-revalidate=60',
         ]);
     }
 
@@ -105,7 +106,7 @@ class BannerController extends Controller
         $width   = max(200, min(600, (int) $request->query('w', 240)));
         $variant = max(1, min(4, (int) $request->query('variant', 1)));
 
-        $cacheKey = "banner:player:{$player->id}:embed:html:w{$width}:variant{$variant}:v1";
+        $cacheKey = "banner:player:{$player->id}:embed:html:w{$width}:variant{$variant}:".app()->getLocale().":v2";
         $html = Cache::remember(
             $cacheKey,
             now()->addSeconds(120),
@@ -121,7 +122,7 @@ class BannerController extends Controller
 
         return response($html, 200, [
             'Content-Type'  => 'text/html; charset=utf-8',
-            'Cache-Control' => 'public, max-age=30, stale-while-revalidate=300, s-maxage=60',
+            'Cache-Control' => 'private, max-age=30, stale-while-revalidate=300',
         ]);
     }
 

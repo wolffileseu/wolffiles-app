@@ -60,7 +60,7 @@ return [
     'suspended_short' => 'Server „:server“ wurde pausiert.',
     'terminated_subject' => '❌ Server gelöscht: :server',
     'terminated_line' => 'Dein Gameserver **:server** wurde nach 30 inaktiven Tagen endgültig gelöscht.',
-    'terminated_hint' => 'Alle Daten wurden entfernt. Du kannst jederzeit einen neuen Server erstellen.',
+    'terminated_hint' => 'Alle Daten wurden entfernt. Du kannst jederzeit einen neuen Server bestellen.',
     'terminated_action' => 'Neuen Server mieten',
     'terminated_short' => 'Server „:server“ wurde endgültig gelöscht.',
     'warning_subject' => '🚨 Letzte Warnung: Server wird in :days Tag(en) gelöscht!',

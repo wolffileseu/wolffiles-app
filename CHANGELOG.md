@@ -17,13 +17,19 @@ Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `D
 
 ### Verbessert
 - Spielziele: „Primary Objective:“ und Ähnliches steht als kleines Schild vor der Zeile, in der Sprache der Seite.
+- Klassen heißen in allen Sprachen Medic, Field Ops und Covert Ops, wie im Spiel.
+- Neue Konten merken sich die Sprache der Seite, schon die Willkommensmail kommt darin.
 - Hunderte fehlende oder noch englische Übersetzungen ergänzt, vor allem in Tschechisch, Türkisch, Französisch und Polnisch. Auf der englischen Seite standen noch deutsche Texte.
 
 ### Behoben
 - Fehlerseiten für unbekannte Adressen und gelöschte Einträge waren immer auf Englisch.
+- Bewerbungen bei einem Clan endeten mit einem Fehler und wurden nicht gespeichert.
+- Text oder eine viel zu große Zahl statt einer Nummer in der Adresse ergab einen Serverfehler statt „nicht gefunden“ (Wiki-Vergleich, 3D-Ansicht, Tracker-API und weitere).
+- Banner zum Einbetten und der Engine-Filter der Serverliste richten sich nach der Sprache des Besuchers, nicht nach der des vorigen.
+- Spielziele mit kurzer Vorsilbe („Primary: …“) bekommen beim Übersetzen das Wort der Website; `files:translate-objectives` lässt Dateien in Ruhe, die während des Laufs bearbeitet wurden.
 
 ### Intern
-- Ein Test schlägt fehl, wenn ein Text in einer Sprache fehlt, ein Platzhalter abweicht oder ein Schlüssel verwendet wird, den es nicht gibt.
+- Ein Test schlägt fehl, wenn ein Text in einer Sprache fehlt, ein Platzhalter abweicht oder ein Schlüssel verwendet wird, den es nicht gibt. Weitere Tests prüfen ungefüllte Platzhalter und Adressen mit Nummern.
 
 ## 2.1.77 – 2027-01-02
 

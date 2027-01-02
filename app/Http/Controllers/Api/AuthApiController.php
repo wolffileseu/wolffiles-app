@@ -66,6 +66,7 @@ class AuthApiController extends Controller
             'name'     => $request->name,
             'email'    => $request->email,
             'password' => Hash::make($request->password),
+            'locale'   => $request->getPreferredLanguage(array_keys(config('languages'))), // ohne Angabe Englisch
         ]);
 
         // Assign default role

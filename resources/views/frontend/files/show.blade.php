@@ -814,7 +814,7 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
                     </form>
                 @else
                     <p class="text-gray-400 mt-4">
-                        <a href="{{ route('login') }}" class="text-amber-400 hover:underline">{{ __('messages.login') }}</a> {{ __('messages.to_comment') }}
+                        <a href="{{ route('login') }}" class="text-amber-400 hover:underline">{{ __('messages.forum_login_to_reply') }}</a> {{ __('messages.to_comment') }}
                     </p>
                 @endauth
             </div>
