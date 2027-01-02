@@ -17,6 +17,7 @@ use App\Services\AutoApproveService;
 use App\Services\FileUploadService;
 use App\Services\FileValidationService;
 use App\Services\SeoService;
+use App\Services\Tracker\MapPeaks;
 use App\Services\StatisticsService;
 use App\Support\FileSearch;
 use App\Support\VersionSuggestions;
@@ -94,7 +95,7 @@ class FileController extends Controller
      * Aggregate live-server play statistics for a file's map_name.
      * Returns null when the file has no map_name or no tracker data exists.
      *
-     * @return array{total_plays: int, active_servers: int, peak_players: int, last_played_at: ?Carbon, top_servers: Collection}|null
+     * @return array{total_plays: int, active_servers: int, peak_players: int|string, last_played_at: ?Carbon, top_servers: Collection}|null
      */
     private function getMapLiveStats(File $file): ?array
     {
@@ -103,8 +104,8 @@ class FileController extends Controller
             return null;
         }
 
-        return Cache::remember(
-            "map-live-stats:{$mapName}",
+        $stats = Cache::remember(
+            "map-live-stats:v2:{$mapName}",
             now()->addMinutes(10),
             function () use ($mapName) {
                 $agg = DB::table('tracker_server_map_stats')
@@ -129,23 +130,6 @@ class FileController extends Controller
                     ->distinct()
                     ->count('sms.server_id');
 
-                // Peak players: highest concurrent REAL humans, all-time. Bots never get a
-                // player session, so max simultaneous sessions excludes them by construction.
-                $peakRow = DB::selectOne(
-                    'SELECT COALESCE(MAX(c), 0) AS peak FROM (
-                        SELECT SUM(d) OVER (PARTITION BY server_id ORDER BY ts, d DESC, sid ROWS UNBOUNDED PRECEDING) AS c
-                        FROM (
-                            SELECT server_id, started_at AS ts, 1 AS d, id AS sid
-                              FROM tracker_player_sessions WHERE map_name = ?
-                            UNION ALL
-                            SELECT server_id, COALESCE(ended_at, NOW()) AS ts, -1 AS d, id AS sid
-                              FROM tracker_player_sessions WHERE map_name = ?
-                        ) ev
-                    ) sweep',
-                    [$mapName, $mapName]
-                );
-                $peakPlayers = (int) ($peakRow->peak ?? 0);
-
                 // Top 5 servers for this map (most plays first)
                 $topServers = DB::table('tracker_server_map_stats as sms')
                     ->join('tracker_servers as s', 's.id', '=', 'sms.server_id')
@@ -166,12 +150,14 @@ class FileController extends Controller
                 return [
                     'total_plays'    => (int) $agg->total_plays,
                     'active_servers' => $activeServers,
-                    'peak_players'   => $peakPlayers,
                     'last_played_at' => $agg->last_played_at ? Carbon::parse($agg->last_played_at) : null,
                     'top_servers'    => $topServers,
                 ];
             }
         );
+
+        // Meiste gleichzeitige echte Spieler aller Zeiten (Bots haben keine Sitzung), vorberechnet und höchstens 5 Minuten alt
+        return $stats ? $stats + ['peak_players' => MapPeaks::peak($mapName) ?? '–'] : null;
     }
     public function download(File $file)
     {

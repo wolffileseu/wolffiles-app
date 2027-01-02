@@ -69,6 +69,10 @@ Schedule::command('tracker:rebuild-rankings-30d')->everyThirtyMinutes()->without
 // Rebuild top-players snapshot every 30 minutes (very stable cumulative XP ranks)
 Schedule::command('tracker:rebuild-top-players -q')->everyTenMinutes()->withoutOverlapping();
 
+// Meiste gleichzeitige Spieler je Map (Dateiseiten): laufend neue Sitzungen, nachts alles neu (gleicht gelöschte Sitzungen ab)
+Schedule::command('tracker:map-peaks')->everyFiveMinutes()->withoutOverlapping()->runInBackground();
+Schedule::command('tracker:map-peaks --all')->dailyAt('05:20')->withoutOverlapping()->runInBackground();
+
 // Hall of Fame / Map-Bestenliste / Waffen-Meta aktiver Server vorberechnen (/servers/{id})
 Schedule::command('tracker:warm-server-stats')->everyTenMinutes()->withoutOverlapping()->runInBackground();
 
