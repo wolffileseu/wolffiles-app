@@ -7,6 +7,11 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+// Zuerst, weil jemand darauf wartet: Was unten ohne runInBackground läuft, hält alles danach auf.
+// Neue Uploads prüfen (nicht in der Warteschlange: clamscan braucht mehr Speicher, als die Arbeitsprozesse dürfen)
+Schedule::command('wolffiles:virus-scan --new --budget=20')->everyMinute()->when(fn () => config('services.clamav.enabled'))->runInBackground()->withoutOverlapping(60);
+Schedule::command('pm:scan-attachments --new')->everyMinute()->runInBackground()->withoutOverlapping(60);
+
 // Trending alle 2 Stunden aktualisieren
 Schedule::command('wolffiles:trending')->everyTwoHours();
 
@@ -99,8 +104,7 @@ Schedule::command('tracker:cleanup-bots --force')->dailyAt('04:15')->withoutOver
 // (default 180 days). Conversations with active reports or evidence
 // snapshots are skipped.
 Schedule::command('pm:purge-retention')->dailyAt('03:45')->withoutOverlapping();
-// Anhänge: neue prüfen, ausgefallene Virenprüfungen nachholen, verwaiste Dateien löschen
-Schedule::command('pm:scan-attachments --new')->everyMinute()->runInBackground()->withoutOverlapping(60);
+// Anhänge: ausgefallene Virenprüfungen nachholen, verwaiste Dateien löschen
 Schedule::command('pm:scan-attachments')->everyTenMinutes()->runInBackground()->withoutOverlapping(60);
 Schedule::command('pm:clean-attachments')->dailyAt('03:55')->withoutOverlapping();
 
@@ -156,8 +160,6 @@ Schedule::command('wayback:find-sites --check=30 --budget=50')->everyTenMinutes(
 Schedule::command('wayback:find-sites --auto=5 --budget=50')->everyTwoMinutes()->runInBackground()->withoutOverlapping(15);
 Schedule::command('wayback:scan --budget=50')->everyFiveMinutes()->runInBackground()->withoutOverlapping(15);
 Schedule::command('clamav:update')->dailyAt('04:40')->runInBackground()->withoutOverlapping(60);
-// Neue Uploads prüfen (nicht in der Warteschlange: clamscan braucht mehr Speicher, als die Arbeitsprozesse dürfen)
-Schedule::command('wolffiles:virus-scan --new --budget=20')->everyMinute()->when(fn () => config('services.clamav.enabled'))->runInBackground()->withoutOverlapping(60);
 // Was noch nicht geprüft ist, nachholen
 Schedule::command('wolffiles:virus-scan --budget=50')->hourlyAt(20)->runInBackground()->withoutOverlapping(180);
 // Neue Map-Videos des YouTube-Kanals bei den Dateien eintragen (nur mit YOUTUBE_API_KEY)

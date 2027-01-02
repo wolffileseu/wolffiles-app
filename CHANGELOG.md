@@ -7,6 +7,16 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.92 – 2027-01-02
+
+### Neu
+- Kampagnen-Ersteller komplett neu: Maps suchen und ziehen, Texte mit Vorschau, fertiges Paket mit pk3, Server-Config und Liste der nötigen Dateien. Für ET gibt es Kampagne, Objective, Stopwatch und LMS, für RtCW Objective, Stopwatch und Checkpoint.
+- Vorhandene Kampagnen lassen sich einlesen und per Link teilen.
+
+### Behoben
+- Der Server startete oft die eingebaute Kampagne statt der eigenen.
+- Neue Uploads und Anhänge kommen im Zeitplan zuerst an die Virenprüfung.
+
 ## 2.1.91 – 2027-01-02
 
 ### Neu
