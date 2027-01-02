@@ -10,6 +10,8 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/wikitext-editor.js',
                 'resources/js/wiki-theme.js',
+                'resources/css/symbol-review.css',
+                'resources/js/symbol-review.js',
             ],
             refresh: true,
         }),
