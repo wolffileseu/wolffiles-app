@@ -96,10 +96,19 @@ it('reports errors without the key and tries the full pass again', function () u
     Http::assertSentCount(4);
 });
 
-it('runs every hour, but only with a key', function () {
+it('runs every ten minutes, but only with a key', function () {
     $event = collect(app(Illuminate\Console\Scheduling\Schedule::class)->events())->first(fn ($e) => str_contains((string) $e->command, 'youtube:sync'));
 
-    expect($event->expression)->toBe('35 * * * *')->and($event->filtersPass(app()))->toBeTrue();
+    expect($event->expression)->toBe('*/10 * * * *')->and($event->filtersPass(app()))->toBeTrue();
     config(['services.youtube.key' => null]);
     expect($event->filtersPass(app()))->toBeFalse();
+});
+
+it('takes the map when its bot files are linked too', function () use ($video, $ids) {
+    Http::fake(['*' => Http::response(['items' => [
+        $video('a', 'Oasis', 'Map: https://wolffiles.eu/files/datei-4 Bots: https://wolffiles.eu/files/datei-6'),
+    ]])]);
+    Artisan::call('youtube:sync');
+
+    expect($ids())->toBe([4 => 'a']);
 });

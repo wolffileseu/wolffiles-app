@@ -131,7 +131,10 @@ class YoutubeSync extends Command
         if (! preg_match_all('~(?<![\w.-])(?:www\.)?wolffiles\.eu/files/([a-z0-9_-]+)~i', $description, $m)) {
             return null;
         }
-        $files = File::approved()->whereIn('slug', array_unique($m[1]))->get(['id', 'family_id', 'youtube_id']);
+        $files = File::approved()->whereIn('slug', array_unique($m[1]))->with('category:id,slug')->get(['id', 'family_id', 'youtube_id', 'category_id']);
+        // Neben der Map sind oft ihre Bot-Dateien verlinkt: dann zählt nur die Map.
+        $maps = $files->filter(fn (File $f) => in_array($f->category?->slug, File::MAP_CATEGORIES, true))->values();
+        $files = $maps->isNotEmpty() ? $maps : $files;
 
         return match (true) {
             $files->count() === 1 => $files->first(),
