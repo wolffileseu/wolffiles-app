@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -71,6 +72,19 @@ class MapAssetIndex
         }
 
         return null;
+    }
+
+    /** Name des Ordners mit den Lichtkarten (maps/<Name>/lm_0000.…), am liebsten der zur .bsp passende. */
+    public static function lightmapFolder(int $fileId, string $bspName): ?string
+    {
+        $names = [];
+        foreach (array_keys(self::all($fileId)) as $path) {
+            if (preg_match('#^maps/([^/]+)/lm_\d+\.#', $path, $m)) {
+                $names[$m[1]] = Str::slug($m[1]) === Str::slug($bspName);
+            }
+        }
+
+        return $names === [] ? null : (string) (array_search(true, $names, true) ?: array_key_first($names));
     }
 
     public static function stem(string $path): string

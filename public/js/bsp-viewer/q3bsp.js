@@ -1,7 +1,8 @@
 /*
- * q3bsp.js - Parses Quake 3 Maps (.bsp) for use in WebGL
+ * q3bsp.js - Zeigt eine Map (.bsp) von Quake 3, RtCW oder ET mit WebGL
+ * Zeichnen für Wolffiles.eu neu geschrieben, Aufbau und Kollision stammen von Brandon Jones.
  */
- 
+
 /*
  * Copyright (c) 2009 Brandon Jones
  *
@@ -25,222 +26,155 @@
  *    distribution.
  */
 
-// Constants
-q3bsp_vertex_stride = 56;
-q3bsp_sky_vertex_stride = 20;
-
 q3bsp_base_folder = (typeof window !== 'undefined' && window.q3bspBaseFolder) ? window.q3bspBaseFolder : '/et-assets';
 
-/*
- * q3bsp
- */
+var q3GAMMA = 1.3;              // r_gamma, Grundeinstellung des Spiels
+var q3BACKGROUND = [0.05, 0.063, 0.115];
+var q3SKY_SIZE = 200;           // halbe Kante des Himmelswürfels, liegt immer vor der Sichtgrenze
 
 q3bsp = function(gl) {
-    // gl initialization
-    this.gl = gl;
-    // Enable 32-bit index buffers for large maps
-    // (in WebGL2 eingebaut – die Extension gibt es dort nicht, also nur bei WebGL1 prüfen)
-    var isWebGL2 = (typeof WebGL2RenderingContext !== 'undefined') && (gl instanceof WebGL2RenderingContext);
-    var uint32ext = isWebGL2 || gl.getExtension("OES_element_index_uint");
-    if (!uint32ext) { console.warn("OES_element_index_uint not supported - large maps may render incorrectly"); }
-    this.onload = null;
-    this.onbsp = null;
-    this.onentitiesloaded = null;
-    
     var map = this;
-    
+    this.gl = gl;
+    q3glshader.init(gl);
+    // Große Maps brauchen 32-Bit-Nummern (in WebGL2 eingebaut)
+    if (!q3glshader.webgl2 && !gl.getExtension('OES_element_index_uint')) { console.warn('OES_element_index_uint fehlt, große Maps sind unvollständig'); }
+
+    this.onbsp = this.onentitiesloaded = this.onerror = null;
     this.showLoadStatus();
-    
-    // Spawn the web worker
+
     this.worker = new Worker('/js/bsp-viewer/q3bsp_worker.js?v=' + Date.now());
     this.worker.onmessage = function(msg) {
         try {
             map.onMessage(msg);
-        } catch(e) {
+        } catch (e) {
             console.error(e);
             map.fail('load'); // sonst bliebe der Ladebalken für immer stehen
         }
     };
     // Skript nicht geladen oder Speicher voll
     this.worker.onerror = function() { map.fail('load'); };
-    this.onerror = null;
-    
-    // Map elements
-    this.skyboxBuffer = null;
-    this.skyboxIndexBuffer = null;
-    this.skyboxIndexCount = 0;
-    this.skyboxMat = mat4.create();
-    
-    this.vertexBuffer = null;
-    this.indexBuffer = null;
-    this.indexCount = 0;
-    this.lightmap = q3glshader.createSolidTexture(gl, [255,255,255,255]);
+
     this.surfaces = null;
-    this.shaders = {};
-    
-    this.highlighted = null;
-    
-    // Sorted draw elements
-    this.skyShader = null;
-    this.unshadedSurfaces = [];
-    this.defaultSurfaces = [];
-    this.modelSurfaces = [];
-    this.effectSurfaces = [];
-    
-    // BSP Elements
+    this.draws = [];        // Flächen in der Reihenfolge des Spiels
+    this.fogs = null;
+    this.haze = null;       // Nebel nach Entfernung (fogvars)
+    this.sky = null;
+    this.atlas = null;
+    this.coronas = [];
     this.bspTree = null;
-    
-    // Effect elements
-    this.startTime = new Date().getTime();
-    this.bgMusic = null;
+    this.farClip = 4096;    // so weit reicht die Map
+    this.wireframe = false;
+    this.startTime = performance.now();
+    this.matrix = new Float32Array(6);
+    this.rgba = new Float32Array(4);
+    this.planes = new Float32Array(24);
 };
 
 q3bsp.prototype.fail = function(reason) {
-    if(this.onerror) { this.onerror(reason); }
+    if (this.onerror) { this.onerror(reason); }
 };
 
 // Worker beenden und nichts mehr nachladen
 q3bsp.prototype.destroy = function() {
     this.worker.onmessage = this.worker.onerror = null;
     this.worker.terminate();
-    clearInterval(this.bindTimer);
-};
-
-q3bsp.prototype.highlightShader = function(name) {
-    this.highlighted = name;
-};
-
-q3bsp.prototype.playMusic = function(play) {
-    if(!this.bgMusic) { return; }
-    
-    if(play) {
-        this.bgMusic.play();
-    } else {
-        this.bgMusic.pause();
-    }
+    q3glshader.queue = [];
+    if (q3glshader.gl === this.gl) { q3glshader.gl = null; }
 };
 
 q3bsp.prototype.onMessage = function(msg) {
-    switch(msg.data.type) {
+    var d = msg.data;
+    switch (d.type) {
         case 'entities':
-            this.entities = msg.data.entities;
-            this.processEntities(this.entities);
+            this.readCoronas(d.entities.corona || []);
+            if (this.onentitiesloaded) { this.onentitiesloaded(d.entities); }
             break;
+        case 'lightmap': this.buildAtlas(d.size, d.pixels); break;
         case 'geometry':
-            this.buildBuffers(msg.data.vertices, msg.data.indices);
-            this.surfaces = msg.data.surfaces;
+            this.buildBuffers(d.vertices, d.indices);
+            this.surfaces = d.surfaces;
+            break;
+        case 'models': this.addModels(d); break;
+        case 'fogs':
+            this.fogs = d.fogs;
+            this.mapName = d.mapName;
             this.bindShaders();
             break;
-        case 'lightmap':
-            this.buildLightmaps(msg.data.size, msg.data.lightmaps);
-            break;
-        case 'shaders':
-            this.buildShaders(msg.data.shaders);
-            break;
         case 'bsp':
-            this.bspTree = new q3bsptree(msg.data.bsp);
-            if(this.onbsp) {
-                this.onbsp(this.bspTree);
-            }
+            this.bspTree = new q3bsptree(d.bsp);
+            if (this.onbsp) { this.onbsp(this.bspTree); }
             this.clearLoadStatus();
             break;
         case 'visibility':
-            this.setVisibility(msg.data.visibleSurfaces);
+            for (var i = 0; i < this.surfaces.length; ++i) { this.surfaces[i].visible = d.visible[i] === 1; }
             break;
-        case 'status':
-            this.onLoadStatus(msg.data.message, msg.data.step, msg.data.part, msg.data.bytes);
-            break;
-        case 'error':
-            this.fail(msg.data.reason);
-            break;
-        default:
-            throw 'Unexpected message type: ' + msg.data.type;
+        case 'status': this.onLoadStatus('', d.step, d.part, d.bytes); break;
+        case 'error': this.fail(d.reason); break;
     }
 };
 
 q3bsp.prototype.showLoadStatus = function() {
-    var loading = document.getElementById("bsp-loading");
-    if (loading) loading.style.display = "flex";
+    var loading = document.getElementById('bsp-loading');
+    if (loading) { loading.style.display = 'flex'; }
 };
 
-q3bsp.prototype.onLoadStatus = function(message) {
-    var el = document.getElementById("bsp-progress-text");
-    if (el) el.textContent = message;
-};
+q3bsp.prototype.onLoadStatus = function() {};
 
 q3bsp.prototype.clearLoadStatus = function() {
-    var loading = document.getElementById("bsp-loading");
-    if (loading) loading.style.display = "none";
+    var loading = document.getElementById('bsp-loading');
+    if (loading) { loading.style.display = 'none'; }
 };
-q3bsp.prototype.load = function(url, tesselationLevel) {
-    if(!tesselationLevel) {
-        tesselationLevel = 5;
-    }
-    this.worker.postMessage({
-        type: 'load',
-        url: url,
-        tesselationLevel: tesselationLevel
-    });
+
+q3bsp.prototype.load = function(url) {
+    this.worker.postMessage({ type: 'load', url: url, models: window.bspCustomTextureBase || '' });
 };
 
 q3bsp.prototype.loadShaders = function(sources) {
     var map = this;
-    
-    for(var i = 0; i < sources.length; ++i) {
-        // Absolute Pfade (/tex-proxy/..., http://) NICHT mit base_folder präfixen.
-        if (sources[i].charAt(0) === '/' || /^https?:\/\//i.test(sources[i])) { continue; }
-        sources[i] = q3bsp_base_folder + '/' + sources[i];
-    }
-    
-    q3shader.loadList(sources, function(shaders) {
-        map.buildShaders(shaders);
+    sources = sources.map(function(source) { // ganze Adressen bleiben, der Rest liegt im Spielordner
+        return /^(\/|https?:\/\/)/i.test(source) ? source : q3bsp_base_folder + '/' + source;
+    });
+    q3shader.loadList(sources, function() {
+        map.shadersReady = true;
+        map.bindShaders();
     });
 };
 
-q3bsp.prototype.processEntities = function(entities) {
-    if(this.onentitiesloaded) {
-        this.onentitiesloaded(entities);
-    }
-    
-    // Background music
-    /*if(entities.worldspawn[0].music) {
-        this.bgMusic = new Audio(q3bsp_base_folder + '/' + entities.worldspawn[0].music.replace('.wav', '.ogg'));
-        // TODO: When can we change this to simply setting the 'loop' property?
-        this.bgMusic.addEventListener('ended', function(){
-            this.currentTime = 0;
-        }, false);
-        this.bgMusic.play();
-    }*/
-    
-    // It would be relatively easy to do some ambient sound processing here, but I don't really feel like
-    // HTML5 audio is up to the task. For example, lack of reliable gapless looping makes them sound terrible!
-    // Look into this more when browsers get with the program.
-    /*var speakers = entities.target_speaker;
-    for(var i = 0; i < 1; ++i) {
-        var speaker = speakers[i];
-        q3bspCreateSpeaker(speaker);
-    }*/
+q3bsp.prototype.updateVisibility = function(pos) {
+    if (this.lastPos && this.lastPos[0] === pos[0] && this.lastPos[1] === pos[1] && this.lastPos[2] === pos[2]) { return; }
+    this.lastPos = [pos[0], pos[1], pos[2]];
+    this.worker.postMessage({ type: 'visibility', pos: this.lastPos });
 };
 
-function q3bspCreateSpeaker(speaker) {
-    speaker.audio = new Audio(q3bsp_base_folder + '/' + speaker.noise.replace('.wav', '.ogg'));
-    
-    // TODO: When can we change this to simply setting the 'loop' property?
-    speaker.audio.addEventListener('ended', function(){
-        this.currentTime = 0;
-    }, false);
-    speaker.audio.play();
+// ── Daten auf die Grafikkarte ───────────────────────────────────────────────
+
+q3bsp.prototype.buffer = function(target, bytes) {
+    var gl = this.gl, buffer = gl.createBuffer();
+    gl.bindBuffer(target, buffer);
+    gl.bufferData(target, bytes, gl.STATIC_DRAW);
+    return buffer;
 };
 
-// Eine Fläche zeichnen – im Wireframe-Modus als Kanten (jedes Dreieck → 3 Linien, Offsets doppelt so groß)
-q3bsp.prototype.drawSurface = function(gl, surface) {
-    if (this.wireframe && this.lineIndexBuffer) {
-        gl.drawElements(gl.LINES, surface.elementCount * 2, gl.UNSIGNED_INT, surface.indexOffset * 2);
-    } else {
-        gl.drawElements(gl.TRIANGLES, surface.elementCount, gl.UNSIGNED_INT, surface.indexOffset);
-    }
+q3bsp.prototype.buildBuffers = function(vertices, indices) {
+    var gl = this.gl;
+    this.vertices = vertices;       // nur bis bindShaders, für Flächen, die sich zur Kamera drehen
+    this.triIndices = indices;      // für Wireframe (Linien werden erst bei Bedarf gebaut)
+    this.vertexBuffer = this.buffer(gl.ARRAY_BUFFER, vertices);
+    this.indexBuffer = this.buffer(gl.ELEMENT_ARRAY_BUFFER, indices);
 };
 
+q3bsp.prototype.buildAtlas = function(size, pixels) {
+    var gl = this.gl;
+    this.atlas = { tex: gl.createTexture() };
+    gl.bindTexture(gl.TEXTURE_2D, this.atlas.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    // Keine kleineren Stufen: Darin liefen benachbarte Lichtkarten ineinander
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+};
+
+// Kanten statt Flächen: jedes Dreieck wird zu 3 Linien, Anfang und Anzahl verdoppeln sich
 q3bsp.prototype.setWireframe = function(on) {
     if (on && !this.lineIndexBuffer && this.triIndices) {
         var t = this.triIndices, l = new Uint32Array(t.length * 2);
@@ -249,402 +183,591 @@ q3bsp.prototype.setWireframe = function(on) {
             l[j++] = t[i + 1]; l[j++] = t[i + 2];
             l[j++] = t[i + 2]; l[j++] = t[i];
         }
-        var gl = this.gl;
-        this.lineIndexBuffer = gl.createBuffer();
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.lineIndexBuffer);
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, l, gl.STATIC_DRAW);
+        this.lineIndexBuffer = this.buffer(this.gl.ELEMENT_ARRAY_BUFFER, l);
     }
     this.wireframe = !!on && !!this.lineIndexBuffer;
     return this.wireframe;
 };
 
-q3bsp.prototype.buildBuffers = function(vertices, indices) {
-    var gl = this.gl;
-    
-    this.vertexBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
-    
-    this.indexBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indexBuffer);
-    this.triIndices = indices; // für Wireframe (Linien werden erst bei Bedarf gebaut)
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, this.triIndices, gl.STATIC_DRAW);
-    
-    this.indexCount = indices.length;
-    
-    var skyVerts = [
-        -128, 128, 128, 0, 0,
-        128, 128, 128, 1, 0,
-        -128, -128, 128, 0, 1,
-        128, -128, 128, 1, 1,
-        
-        -128, 128, 128, 0, 1,
-        128, 128, 128, 1, 1,
-        -128, 128, -128, 0, 0,
-        128, 128, -128, 1, 0,
-        
-        -128, -128, 128, 0, 0,
-        128, -128, 128, 1, 0,
-        -128, -128, -128, 0, 1,
-        128, -128, -128, 1, 1,
-        
-        128, 128, 128, 0, 0,
-        128, -128, 128, 0, 1,
-        128, 128, -128, 1, 0,
-        128, -128, -128, 1, 1,
-        
-        -128, 128, 128, 1, 0,
-        -128, -128, 128, 1, 1,
-        -128, 128, -128, 0, 0,
-        -128, -128, -128, 0, 1
-    ];
-    
-    var skyIndices = [
-        0, 1, 2,
-        1, 2, 3,
-        
-        4, 5, 6,
-        5, 6, 7,
-        
-        8, 9, 10,
-        9, 10, 11,
-        
-        12, 13, 14,
-        13, 14, 15,
-        
-        16, 17, 18,
-        17, 18, 19
-    ];
-    
-    this.skyboxBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.skyboxBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(skyVerts), gl.STATIC_DRAW);
-    
-    this.skyboxIndexBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.skyboxIndexBuffer);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(skyIndices), gl.STATIC_DRAW);
-    
-    this.skyboxIndexCount = skyIndices.length;
-};
-
-q3bsp.prototype.buildLightmaps = function(size, lightmaps) {
-    if (!lightmaps || lightmaps.length === 0) { console.log("No lightmaps, keeping white default"); q3glshader.init(this.gl, this.lightmap); return; }
-    var gl = this.gl;
-    
-    gl.bindTexture(gl.TEXTURE_2D, this.lightmap);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    
-    for(var i = 0; i < lightmaps.length; ++i) {
-        if (i === 0) { var arr = new Uint8Array(lightmaps[i].bytes); console.log("buildLM debug: size=" + lightmaps[i].width + "x" + lightmaps[i].height + " first bytes:", arr[0], arr[1], arr[2], arr[3], arr[4], arr[5]); }
-        if (i === 0) { var arr = new Uint8Array(lightmaps[i].bytes); console.log("buildLM debug: size=" + lightmaps[i].width + "x" + lightmaps[i].height + " first bytes:", arr[0], arr[1], arr[2], arr[3], arr[4], arr[5]); }
-        gl.texSubImage2D(
-            gl.TEXTURE_2D, 0, lightmaps[i].x, lightmaps[i].y, lightmaps[i].width, lightmaps[i].height,
-            gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(lightmaps[i].bytes)
-            );
-    }
-    
-    gl.generateMipmap(gl.TEXTURE_2D);
-    
-    q3glshader.init(gl, this.lightmap);
-};
-
-q3bsp.prototype.buildShaders = function(shaders) {
-    var gl = this.gl;
-    
-    for(var i = 0; i < shaders.length; ++i) {
-        var shader = shaders[i];
-        var glShader = q3glshader.build(gl, shader);
-        glShader.sky = shader.sky;
-        glShader.skyParms = shader.skyParms || null;
-        this.shaders[shader.name] = glShader;
-    }
-};
+// ── Shader den Flächen zuordnen ─────────────────────────────────────────────
 
 q3bsp.prototype.bindShaders = function() {
-    if(!this.surfaces) { return; }
-    
-    if(this.onsurfaces) {
-        this.onsurfaces(this.surfaces);
-    }
-    
-    for(var i = 0; i < this.surfaces.length; ++i) {
-        var surface = this.surfaces[i];
-        if(surface.elementCount === 0 || surface.shader || surface.shaderName == 'noshader') { continue; }
-        this.unshadedSurfaces.push(surface);
-    }
-    
-    var map = this;
-    
-    var interval = this.bindTimer = setInterval(function() {
-        if(map.unshadedSurfaces.length === 0) { // Have we processed all surfaces?
-            // Sort to ensure correct order of transparent objects
-            map.effectSurfaces.sort(function(a, b) {
-                var order = a.shader.sort - b.shader.sort;
-                // TODO: Sort by state here to cut down on changes?
-                return order; //(order == 0 ? 1 : order);
-            });
-    
-            clearInterval(interval);
+    if (!this.fogs || !this.shadersReady) { return; } // kommt noch einmal, wenn der Rest da ist
+    var map = this, materials = {}, min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
+
+    this.fogs.forEach(function(fog, i) {
+        var shader = q3shader.get(fog.shaderName), parms = shader && shader.fogParms;
+        fog.id = i;
+        fog.color = parms && parms.color;
+        fog.depth = parms && parms.depth;
+        if (fog.global && parms) { map.globalFog = fog; }
+    });
+
+    this.surfaces.forEach(function(s) {
+        var shader = q3shader.get(s.shaderName);
+        for (var i = 0; i < 3; ++i) { min[i] = Math.min(min[i], s.min[i]); max[i] = Math.max(max[i], s.max[i]); }
+        if (shader && shader.fogVars) { map.haze = shader.fogVars; }
+        if (shader && shader.sky) {
+            if (!map.sky) { map.buildSky(shader); }
             return;
         }
-    
-        var surface = map.unshadedSurfaces.shift();
-        
-        var shader = map.shaders[surface.shaderName];
-        if(!shader) {
-            surface.shader = q3glshader.buildDefault(map.gl, surface);
-            if(surface.geomType == 3) {
-                surface.shader.model = true;
-                map.modelSurfaces.push(surface);
-            } else {
-                map.defaultSurfaces.push(surface);
-            }
-        } else {
-            surface.shader = shader;
-            if(shader.sky) {
-                map.skyShader = shader; // Sky does not get pushed into effectSurfaces. It's a separate pass
-                // Echte 6-Seiten-Skybox laden, wenn der Shader skyParms hat.
-                if(shader.skyParms) { map.loadSkybox(shader.skyParms); }
-            } else {
-                map.effectSurfaces.push(surface);
-            }
-            q3glshader.loadShaderMaps(map.gl, surface, shader);
+        if (shader && !shader.stages.length && !shader.implicit && shader.fogParms) { return; }
+        var get = function(lit) {
+            var key = s.shaderName + (lit ? '|1' : '|0');
+            return materials[key] || (materials[key] = q3glshader.material(shader, q3shader.key(s.shaderName), lit));
+        };
+        s.fogInfo = map.fogs[s.fog] && map.fogs[s.fog].color ? map.fogs[s.fog] : null;
+        s.light = s.lightmap === -2 ? map.atlas : null;
+        map.dress(s, get(!!s.light));
+        // Licht aus einer Datei: bis sie da ist (oder wenn sie fehlt), gilt das Licht der Punkte
+        if (s.lightmap >= 0 && map.mapName) {
+            var file = q3glshader.texture('maps/' + map.mapName + '/lm_' + ('000' + s.lightmap).slice(-4), { light: true });
+            file.users = file.users || [];
+            file.users.push(function() { s.light = file; map.dress(s, get(true)); map.order(); });
+            file.done = function() { if (!file.missing) { file.users.forEach(function(use) { use(); }); } };
         }
-    }, 10);
+        map.draws.push(s);
+    });
+    if (this.models) { this.bindModels(); }
+
+    this.farClip = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) || 4096;
+    if (this.globalFog) { this.farClip = Math.min(this.farClip, this.globalFog.depth); }
+    if (this.haze && this.haze.density > 1) { this.farClip = Math.min(this.farClip, this.haze.density); }
+    this.vertices = null;
+    this.order();
 };
 
-// Update which portions of the map are visible based on position
+// Modelle kommen später und aus eigenen Speichern; ihr Licht steckt schon in den Punkten
+q3bsp.prototype.addModels = function(d) {
+    var gl = this.gl;
+    this.models = d.surfaces;
+    this.modelBuffers = { vertices: this.buffer(gl.ARRAY_BUFFER, d.vertices), indices: this.buffer(gl.ELEMENT_ARRAY_BUFFER, d.indices) };
+    if (this.draws.length) { this.bindModels(); this.order(); }
+};
 
-q3bsp.prototype.updateVisibility = function(pos) {
-    this.worker.postMessage({
-        type: 'visibility',
-        pos: pos
+q3bsp.prototype.bindModels = function() {
+    var map = this, materials = {};
+    this.models.forEach(function(s) {
+        var name = s.shaderName, shader = q3shader.get(name);
+        s.own = { vertices: map.modelBuffers.vertices, indices: map.modelBuffers.indices, offset: s.indexOffset };
+        s.fogInfo = map.globalFog || null;
+        map.dress(s, materials[name] = materials[name] || q3glshader.material(shader, q3shader.key(name), false));
+        map.draws.push(s);
+    });
+    this.models = null;
+};
+
+q3bsp.prototype.order = function() {
+    this.draws.sort(function(a, b) { return a.material.sort - b.material.sort || a.order - b.order || a.lightmap - b.lightmap; });
+};
+
+// Nebel im selben Durchgang, wo es geht; Flächen aus mehreren Durchgängen bekommen am Ende einen eigenen
+q3bsp.prototype.dress = function(s, material) {
+    var fogged = s.fogInfo && !material.noFog, solid = material.sort <= 3, map = this;
+    s.material = material;
+    s.fogPass = fogged && solid && material.passes.length > 1;
+    var shared = this.shapeDefines(material);
+    s.programs = material.passes.map(function(pass) {
+        var defines = pass.defines.concat(shared), names = pass.blendNames && pass.blendNames.join();
+        if (map.haze && pass.fog && !material.noFog) { defines.push('HAZE'); }
+        if (fogged && !s.fogPass) {
+            var kind = !names ? 'FOGMIX' : { 'ONE,ONE': 'FOGRGB', 'ZERO,ONE_MINUS_SRC_COLOR': 'FOGRGB', 'ONE,ONE_MINUS_SRC_COLOR': 'FOGRGB', 'SRC_ALPHA,ONE_MINUS_SRC_ALPHA': 'FOGALPHA', 'SRC_ALPHA,ONE': 'FOGALPHA' }[names];
+            if (kind) { defines.push('FOG', kind); }
+            if (names === 'ONE,ONE_MINUS_SRC_ALPHA') { defines.push('FOG', 'FOGRGB', 'FOGALPHA'); }
+        }
+        return q3glshader.program(defines);
+    });
+    if (s.fogPass) { s.fogProgram = q3glshader.program(['FOG', 'FOGPASS'].concat(shared)); }
+    if (material.sprite && !s.own) { this.buildSprites(s, material.sprite); }
+};
+
+q3bsp.prototype.shapeDefines = function(material) {
+    if (material.sprite) { return [material.sprite === 'autosprite' ? 'SPRITE' : 'SPRITE2']; }
+    return material.deforms.length ? ['DEFORM'] : [];
+};
+
+// autosprite: Vierecke, die zur Kamera schauen. Mitte und Abstand je Ecke ausrechnen und eigens ablegen.
+q3bsp.prototype.buildSprites = function(s, type) {
+    if (!this.vertices) { return; }
+    var first = this.triIndices.subarray(s.indexOffset / 4, s.indexOffset / 4 + s.elementCount), low = Infinity, high = 0, i, k;
+    first.forEach(function(n) { low = Math.min(low, n); high = Math.max(high, n); });
+    var bytes = this.vertices.slice(low * 40, (high + 1) * 40), f = new Float32Array(bytes), n16 = new Int16Array(bytes);
+    for (var q = 0; q + 3 < high - low + 1; q += 4) {
+        var p = [], mid = [0, 0, 0];
+        for (i = 0; i < 4; ++i) {
+            p.push([f[(q + i) * 10], f[(q + i) * 10 + 1], f[(q + i) * 10 + 2]]);
+            for (k = 0; k < 3; ++k) { mid[k] += p[i][k] / 4; }
+        }
+        // kürzeste und die dazu senkrechte längere Kante
+        var edges = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]].map(function(e) {
+            var v = [p[e[1]][0] - p[e[0]][0], p[e[1]][1] - p[e[0]][1], p[e[1]][2] - p[e[0]][2]];
+            return { v: v, length: Math.hypot(v[0], v[1], v[2]) };
+        }).sort(function(a, b) { return a.length - b.length; });
+        var radius = edges[5].length / 2 * Math.SQRT1_2, axis = edges[2].v.map(function(x) { return x / (edges[2].length || 1); });
+        var nx = n16[q * 20 + 16] / 32767, ny = n16[q * 20 + 17] / 32767, nz = n16[q * 20 + 18] / 32767;
+        var side = [axis[1] * nz - axis[2] * ny, axis[2] * nx - axis[0] * nz, axis[0] * ny - axis[1] * nx];
+        for (i = 0; i < 4; ++i) {
+            var o = (q + i) * 10, d = [p[i][0] - mid[0], p[i][1] - mid[1], p[i][2] - mid[2]];
+            var across = d[0] * side[0] + d[1] * side[1] + d[2] * side[2], along = d[0] * axis[0] + d[1] * axis[1] + d[2] * axis[2];
+            for (k = 0; k < 3; ++k) { f[o + k] = mid[k]; }
+            if (type === 'autosprite') { // Ecke wie im Spiel nach dem Bild ausrichten
+                f[o + 5] = (f[o + 3] < 0.5 ? -1 : 1) * radius;
+                f[o + 6] = (f[o + 4] < 0.5 ? 1 : -1) * radius;
+            } else {
+                f[o + 5] = across; f[o + 6] = along;
+                for (k = 0; k < 3; ++k) { n16[o * 2 + 16 + k] = axis[k] * 32767; }
+            }
+        }
+    }
+    var gl = this.gl, indices = new Uint32Array(s.elementCount);
+    for (i = 0; i < s.elementCount; ++i) { indices[i] = first[i] - low; }
+    s.own = { vertices: this.buffer(gl.ARRAY_BUFFER, bytes), indices: this.buffer(gl.ELEMENT_ARRAY_BUFFER, indices), offset: 0 };
+};
+
+// ── Himmel ──────────────────────────────────────────────────────────────────
+
+q3bsp.prototype.buildSky = function(shader) {
+    var gl = this.gl, E = q3SKY_SIZE, verts = [], self = this;
+    var sky = this.sky = { box: [], clouds: null, sun: null };
+    function put(x, y, z, s, t) { verts.push([x, y, z, s, t]); }
+    function quad(a, b, c, d) { [a, b, c, a, c, d].forEach(function(p) { put(p[0], p[1], p[2], p[3], p[4]); }); }
+
+    // Seiten so gedreht wie im Spiel: rt = +X, lf = -X, bk = +Y, ft = -Y
+    quad([E, E, E, 0, 0], [E, -E, E, 1, 0], [E, -E, -E, 1, 1], [E, E, -E, 0, 1]);
+    quad([-E, -E, E, 0, 0], [-E, E, E, 1, 0], [-E, E, -E, 1, 1], [-E, -E, -E, 0, 1]);
+    quad([-E, E, E, 0, 0], [E, E, E, 1, 0], [E, E, -E, 1, 1], [-E, E, -E, 0, 1]);
+    quad([E, -E, E, 0, 0], [-E, -E, E, 1, 0], [-E, -E, -E, 1, 1], [E, -E, -E, 0, 1]);
+    quad([-E, E, E, 0, 0], [-E, -E, E, 1, 0], [E, -E, E, 1, 1], [E, E, E, 0, 1]);
+    quad([E, E, -E, 0, 0], [E, -E, -E, 1, 0], [-E, -E, -E, 1, 1], [-E, E, -E, 0, 1]);
+    if (shader.outerBox) {
+        sky.box = ['rt', 'lf', 'bk', 'ft', 'up', 'dn'].map(function(side) {
+            return q3glshader.texture(shader.outerBox + '_' + side, { clamp: true });
+        });
+    }
+
+    // Wolken: Kugel mit dem Radius der Welt (4096) plus Wolkenhöhe, gesehen durch ein Gitter aus 8 x 8 Feldern je Seite
+    sky.cloudStart = verts.length;
+    var R = 4096, H = shader.cloudHeight || 512;
+    function cloud(x, y, z) {
+        var vv = x * x + y * y + z * z, k = (-z * R + Math.sqrt(z * z * R * R + vv * (2 * R * H + H * H))) / vv;
+        var p = [x * k, y * k, z * k + R], length = Math.hypot(p[0], p[1], p[2]);
+        return [x, y, z, Math.acos(p[0] / length), Math.acos(p[1] / length)];
+    }
+    var faces = [[1, 0], [-1, 0], [0, 1], [0, -1], null];
+    faces.forEach(function(n) {
+        function at(u, v) { return n ? cloud(n[0] * E - n[1] * u, n[1] * E + n[0] * u, v) : cloud(u, v, E); }
+        for (var i = 0; i < 8; ++i) {
+            for (var j = 0; j < 8; ++j) {
+                var u = (i / 4 - 1) * E, v = (j / 4 - 1) * E, d = E / 4;
+                quad(at(u, v), at(u + d, v), at(u + d, v + d), at(u, v + d));
+            }
+        }
+    });
+    sky.cloudCount = verts.length - sky.cloudStart;
+    if (shader.stages.length) { sky.clouds = q3glshader.material(shader, shader.name, false); }
+
+    // Sonne oder Mond: Viereck in Richtung der letzten q3map_sun-Zeile
+    var sun = shader.sunShader && shader.sunDir;
+    sky.sunStart = verts.length;
+    if (sun) {
+        var small = [0, 1, 2].sort(function(a, b) { return Math.abs(sun[a]) - Math.abs(sun[b]); })[0], left = [0, 0, 0];
+        left[small] = 1;
+        left = left.map(function(x, i) { return x - sun[i] * sun[small]; });
+        var l = Math.hypot(left[0], left[1], left[2]);
+        left = left.map(function(x) { return x / l; });
+        var up = [sun[1] * left[2] - sun[2] * left[1], sun[2] * left[0] - sun[0] * left[2], sun[0] * left[1] - sun[1] * left[0]];
+        var corner = function(a, b, s, t) { return [0, 1, 2].map(function(i) { return E * (sun[i] + 0.2 * (a * left[i] + b * up[i])); }).concat(s, t); };
+        quad(corner(1, 1, 0, 0), corner(-1, 1, 1, 0), corner(-1, -1, 1, 1), corner(1, -1, 0, 1));
+        sky.sun = q3glshader.material(q3shader.get(shader.sunShader), q3shader.key(shader.sunShader), false);
+    }
+
+    var bytes = new ArrayBuffer(verts.length * 40), f = new Float32Array(bytes), b = new Uint8Array(bytes);
+    verts.forEach(function(v, i) {
+        f.set(v, i * 10);
+        b.fill(255, i * 40 + 28, i * 40 + 32);
+    });
+    sky.buffer = this.buffer(gl.ARRAY_BUFFER, bytes);
+    sky.plain = q3glshader.program([]);
+    [sky.clouds, sky.sun].forEach(function(m) {
+        if (m) { m.programs = m.passes.map(function(pass) { return q3glshader.program(pass.defines); }); }
+    });
+    self.skyMat = mat4.create();
+};
+
+q3bsp.prototype.drawSky = function(view, proj, time) {
+    var gl = this.gl, sky = this.sky, m = this.skyMat, self = this;
+    mat4.copy(m, view);
+    m[12] = m[13] = m[14] = 0; // der Himmel bleibt immer gleich weit weg
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
+    gl.disable(gl.CULL_FACE);
+    this.bindAttributes(sky.buffer);
+
+    if (sky.box.length) {
+        this.usePlain(sky.plain, m, proj);
+        this.blend(null);
+        sky.box.forEach(function(side, i) {
+            if (side.missing || side.tex === q3glshader.grey) { return; }
+            gl.bindTexture(gl.TEXTURE_2D, side.tex);
+            gl.drawArrays(gl.TRIANGLES, i * 6, 6);
+        });
+    }
+    [[sky.clouds, sky.cloudStart, sky.cloudCount], [sky.sun, sky.sunStart, 6]].forEach(function(part) {
+        if (!part[0]) { return; }
+        part[0].passes.forEach(function(pass, i) {
+            self.usePass(part[0].programs[i], pass, null, time, m, proj, [0, 0, 0]);
+            gl.drawArrays(gl.TRIANGLES, part[1], part[2]);
+        });
+    });
+    gl.enable(gl.DEPTH_TEST);
+    this.frame++; // eigene Kameradaten, danach für die Welt neu setzen
+};
+
+// ── Lichtscheine (corona) ───────────────────────────────────────────────────
+
+q3bsp.prototype.readCoronas = function(entities) {
+    this.coronas = entities.filter(function(e) { return e.origin && !(parseInt(e.spawnflags, 10) & 1); }).map(function(e) {
+        var color = (e._color || e.color || '').trim().split(/\s+/).map(Number);
+        if (color.length < 3 || !(color[0] > 0 || color[1] > 0 || color[2] > 0)) { color = [1, 1, 1]; }
+        return { origin: e.origin, color: color, scale: parseFloat(e.scale) || 1, seen: false, glow: 0 };
     });
 };
 
-q3bsp.prototype.setVisibility = function(visibilityList) {
-    if(this.surfaces.length > 0) {
-        for(var i = 0; i < this.surfaces.length; ++i) {
-            this.surfaces[i].visible = (visibilityList[i] === true);
+var q3coronaVertex = 'precision highp float; attribute vec3 aPos; uniform vec4 uBox; varying vec2 vTex;' +
+    'void main() { vTex = aPos.xy * 0.5 + 0.5; gl_Position = vec4(uBox.xy + aPos.xy * uBox.zw, 0.0, 1.0); }';
+var q3coronaFragment = 'precision mediump float; uniform sampler2D uTex; uniform vec4 uColor; varying vec2 vTex;' +
+    'void main() { gl_FragColor = texture2D(uTex, vTex) * uColor; }';
+
+q3bsp.prototype.drawCoronas = function(dt) {
+    if (!this.coronas.length || !this.bspTree || this.wireframe) { return; }
+    var gl = this.gl, eye = this.eye, mvp = this.mvp, w = this.width, h = this.height, tests = 0, n = this.coronas.length, ready = false;
+    if (!this.corona) {
+        this.corona = {
+            program: q3glshader.compile(q3coronaVertex, q3coronaFragment), next: 0, image: q3glshader.texture('gfx/misc/flare5', { clamp: true }),
+            quad: this.buffer(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]))
+        };
+    }
+    var state = this.corona, from = state.next;
+    if (state.image.missing || state.image.tex === q3glshader.grey) { return; }
+    for (var i = 0; i < n; ++i) {
+        var index = (from + i) % n, c = this.coronas[index], o = c.origin;
+        var d = Math.hypot(o[0] - eye[0], o[1] - eye[1], o[2] - eye[2]);
+        var cw = mvp[3] * o[0] + mvp[7] * o[1] + mvp[11] * o[2] + mvp[15];
+        if (d > 1536 || cw < 1) { c.seen = false; c.glow = 0; continue; } // cg_coronafardist 1536
+        if (tests < 8) { // Sicht prüfen kostet Zeit: reihum wenige je Bild
+            tests++;
+            state.next = index + 1;
+            c.seen = this.bspTree.trace([eye[0], eye[1], eye[2]], [o[0], o[1], o[2]], 0).fraction >= 1;
         }
+        c.glow = Math.max(0, Math.min(1, c.glow + (c.seen ? 5 : -5) * dt)); // r_flareFade 5
+        if (!c.glow) { continue; }
+        if (!ready) {
+            ready = true;
+            gl.useProgram(state.program);
+            gl.uniform1i(state.program.u.uTex, 0);
+            gl.bindTexture(gl.TEXTURE_2D, state.image.tex);
+            gl.bindBuffer(gl.ARRAY_BUFFER, state.quad);
+            for (var a = 1; a < 5; ++a) { gl.disableVertexAttribArray(a); }
+            gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0);
+            gl.disable(gl.DEPTH_TEST);
+            gl.disable(gl.CULL_FACE);
+            this.blend([gl.SRC_ALPHA, gl.ONE]);
+        }
+        var size = w * (c.scale / 16 + 8 / cw); // r_flareSize 40 auf 640 Punkte Breite, nah größer
+        gl.uniform4f(state.program.u.uBox, (mvp[0] * o[0] + mvp[4] * o[1] + mvp[8] * o[2] + mvp[12]) / cw,
+            (mvp[1] * o[0] + mvp[5] * o[1] + mvp[9] * o[2] + mvp[13]) / cw, 2 * size / w, 2 * size / h);
+        gl.uniform4f(state.program.u.uColor, c.color[0], c.color[1], c.color[2], c.glow);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    if (ready) { gl.enable(gl.DEPTH_TEST); }
+};
+
+// ── Zeichnen ────────────────────────────────────────────────────────────────
+
+q3bsp.prototype.bindAttributes = function(buffer) {
+    var gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    [[3, gl.FLOAT, false, 0], [2, gl.FLOAT, false, 12], [2, gl.FLOAT, false, 20], [4, gl.UNSIGNED_BYTE, true, 28], [3, gl.SHORT, true, 32]].forEach(function(a, i) {
+        gl.enableVertexAttribArray(i);
+        gl.vertexAttribPointer(i, a[0], a[1], a[2], 40, a[3]);
+    });
+};
+
+q3bsp.prototype.blend = function(pair) {
+    var gl = this.gl;
+    if (!pair) { gl.disable(gl.BLEND); return; }
+    gl.enable(gl.BLEND);
+    gl.blendFunc(pair[0], pair[1]);
+};
+
+// Programm wählen und, einmal je Bild, die Kamera setzen
+q3bsp.prototype.use = function(program, view, proj, eye) {
+    var gl = this.gl, u = program.u;
+    if (this.current !== program) { gl.useProgram(program); this.current = program; }
+    if (program.frame === this.frame) { return; }
+    program.frame = this.frame;
+    program.fog = null;
+    gl.uniformMatrix4fv(u.uView, false, view);
+    gl.uniformMatrix4fv(u.uProj, false, proj);
+    if (u.uTex) { gl.uniform1i(u.uTex, 0); }
+    if (u.uLight) { gl.uniform1i(u.uLight, 1); }
+    if (u.uEye) { gl.uniform3f(u.uEye, eye[0], eye[1], eye[2]); }
+    if (u.uHaze) { var h = this.haze; gl.uniform4f(u.uHaze, h.color[0], h.color[1], h.color[2], h.density > 1 ? -h.density : h.density); }
+};
+
+q3bsp.prototype.usePlain = function(program, view, proj) {
+    var gl = this.gl;
+    this.use(program, view, proj, [0, 0, 0]);
+    gl.uniform3f(program.u.uS, 1, 0, 0);
+    gl.uniform3f(program.u.uT, 0, 1, 0);
+    gl.uniform4f(program.u.uRgb, 1, 1, 1, 0);
+    gl.uniform2f(program.u.uAlpha, 1, 0);
+};
+
+q3bsp.prototype.usePass = function(program, pass, surface, time, view, proj, eye) {
+    var gl = this.gl, u = program.u, m, c = this.rgba, t = pass.textures;
+    this.use(program, view, proj, eye);
+    gl.bindTexture(gl.TEXTURE_2D, pass.light ? surface.light.tex : t[t.length > 1 ? Math.floor(time * pass.freq) % t.length : 0].tex);
+    if (u.uLight) {
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, surface.light.tex);
+        gl.activeTexture(gl.TEXTURE0);
+    }
+    if (u.uCut) { gl.uniform1f(u.uCut, pass.cut); }
+    if (pass.vector) {
+        gl.uniform3fv(u.uVecS, pass.vector.s);
+        gl.uniform3fv(u.uVecT, pass.vector.t);
+    }
+    m = q3glshader.matrix(pass.mods, time, this.matrix);
+    gl.uniform3f(u.uS, m[0], m[1], m[2]);
+    gl.uniform3f(u.uT, m[3], m[4], m[5]);
+    if (pass.turb) {
+        m = q3glshader.matrix(pass.after, time, this.matrix);
+        gl.uniform3f(u.uS2, m[0], m[1], m[2]);
+        gl.uniform3f(u.uT2, m[3], m[4], m[5]);
+        gl.uniform2f(u.uTurb, pass.turb.amp, (pass.turb.phase + time * pass.turb.freq) % 1);
+    }
+    q3glshader.color(pass.rgb, time, c);
+    gl.uniform4f(u.uRgb, c[0], c[1], c[2], c[3]);
+    q3glshader.opacity(pass.alpha, time, c);
+    if (u.uAlpha) { gl.uniform2f(u.uAlpha, c[0], c[1]); }
+    if (u.uFade) { gl.uniform3f(u.uFade, pass.alpha.value, pass.alpha.from, pass.alpha.to); }
+    this.blend(pass.blend);
+};
+
+q3bsp.prototype.useDeforms = function(u, deforms, time) {
+    var gl = this.gl, move = [0, 0, 0], wave = [0, 0, 0, 0], func = 0, base = 0, bulge = [0, 0, 0];
+    deforms.forEach(function(d) {
+        if (d.type === 'move') {
+            var k = q3glshader.wave(d.wave, time);
+            for (var i = 0; i < 3; ++i) { move[i] += d.vector[i] * k; }
+        } else if (d.type === 'wave') {
+            func = q3glshader.WAVES[d.wave.func] || 0;
+            base = d.wave.base;
+            wave = [d.wave.amp, (d.wave.phase + time * Math.abs(d.wave.freq)) % 1, d.wave.freq ? d.spread : 0, 0];
+        } else {
+            bulge = [d.width, d.height, (time * d.speed) % (2 * Math.PI)];
+        }
+    });
+    gl.uniform3fv(u.uMove, move);
+    gl.uniform4fv(u.uWave, wave);
+    gl.uniform1f(u.uWaveFunc, func);
+    gl.uniform1f(u.uBase, base);
+    gl.uniform3fv(u.uBulge, bulge);
+};
+
+q3bsp.prototype.useFog = function(program, fog) {
+    if (program.fog === fog) { return; }
+    program.fog = fog;
+    var gl = this.gl, u = program.u, k = 1 / fog.depth, p = fog.plane, eye = this.eye, c = fog.color;
+    if (u.uFogColor) { gl.uniform3f(u.uFogColor, c[0], c[1], c[2]); }
+    if (!p) {
+        gl.uniform4f(u.uFogPlane, 0, 0, 0, 1);
+        gl.uniform2f(u.uFogScale, k, 0);
+        return;
+    }
+    // Tiefe unter der Oberfläche des Nebels; steht man selbst darin, zählt die eigene Tiefe mit
+    var own = (p[3] - p[0] * eye[0] - p[1] * eye[1] - p[2] * eye[2]) * k;
+    gl.uniform4f(u.uFogPlane, -p[0] * k, -p[1] * k, -p[2] * k, p[3] * k);
+    gl.uniform2f(u.uFogScale, k, Math.max(0, own));
+};
+
+// Sechs Ebenen des Sichtfelds, damit unsichtbare Gruppen keinen Aufruf kosten
+q3bsp.prototype.setFrustum = function() {
+    var m = this.mvp, p = this.planes;
+    for (var i = 0; i < 6; ++i) {
+        var row = i >> 1, sign = i & 1 ? -1 : 1;
+        for (var k = 0; k < 4; ++k) { p[i * 4 + k] = m[k * 4 + 3] + sign * m[k * 4 + row]; }
     }
 };
 
-// Draw the map
-
-q3bsp.prototype.bindShaderMatrix = function(shader, modelViewMat, projectionMat) {
-    var gl = this.gl;
-    
-    // Set uniforms
-    gl.uniformMatrix4fv(shader.uniform.modelViewMat, false, modelViewMat);
-    gl.uniformMatrix4fv(shader.uniform.projectionMat, false, projectionMat);
-}
-
-q3bsp.prototype.bindShaderAttribs = function(shader) {
-    var gl = this.gl;
-    
-    // Setup vertex attributes
-    gl.enableVertexAttribArray(shader.attrib.position);
-    gl.vertexAttribPointer(shader.attrib.position, 3, gl.FLOAT, false, q3bsp_vertex_stride, 0);
-        
-    if(shader.attrib.texCoord !== undefined) {
-        gl.enableVertexAttribArray(shader.attrib.texCoord);
-        gl.vertexAttribPointer(shader.attrib.texCoord, 2, gl.FLOAT, false, q3bsp_vertex_stride, 3*4);
+q3bsp.prototype.inView = function(s) {
+    var p = this.planes, pad = s.material.deforms.length ? 64 : 0;
+    for (var i = 0; i < 24; i += 4) {
+        var d = p[i + 3];
+        for (var k = 0; k < 3; ++k) { d += p[i + k] * (p[i + k] > 0 ? s.max[k] + pad : s.min[k] - pad); }
+        if (d < 0) { return false; }
     }
-    
-    if(shader.attrib.lightCoord !== undefined) {
-        gl.enableVertexAttribArray(shader.attrib.lightCoord);
-        gl.vertexAttribPointer(shader.attrib.lightCoord, 2, gl.FLOAT, false, q3bsp_vertex_stride, 5*4);
-    }
-    
-    if(shader.attrib.normal !== undefined) {
-        gl.enableVertexAttribArray(shader.attrib.normal);
-        gl.vertexAttribPointer(shader.attrib.normal, 3, gl.FLOAT, false, q3bsp_vertex_stride, 7*4);
-    }
-    
-    if(shader.attrib.color !== undefined) {
-        gl.enableVertexAttribArray(shader.attrib.color);
-        gl.vertexAttribPointer(shader.attrib.color, 4, gl.FLOAT, false, q3bsp_vertex_stride, 10*4);
-    }
-}
-
-q3bsp.prototype.bindSkyMatrix = function(shader, modelViewMat, projectionMat) {
-    var gl = this.gl;
-    
-    mat4.copy(this.skyboxMat, modelViewMat);
-    // Clear out the translation components
-    this.skyboxMat[12] = 0;
-    this.skyboxMat[13] = 0;
-    this.skyboxMat[14] = 0;
-    
-    // Set uniforms
-    gl.uniformMatrix4fv(shader.uniform.modelViewMat, false, this.skyboxMat);
-    gl.uniformMatrix4fv(shader.uniform.projectionMat, false, projectionMat);
+    return true;
 };
 
-q3bsp.prototype.bindSkyAttribs = function(shader) {
-    var gl = this.gl;
+q3bsp.prototype.draw = function(view, proj) {
+    if (!this.surfaces || !this.triIndices) { return; }
+    var gl = this.gl, now = performance.now(), time = (now - this.startTime) / 1000, dt = Math.min(0.1, (now - (this.lastDraw || now)) / 1000);
+    this.lastDraw = now;
+    this.width = gl.drawingBufferWidth;
+    this.height = gl.drawingBufferHeight;
+    this.frame = (this.frame || 0) + 1;
+    this.current = null;
+    this.mvp = mat4.multiply(this.mvp || mat4.create(), proj, view);
+    this.eye = this.eye || [0, 0, 0];
+    for (var k = 0; k < 3; ++k) { this.eye[k] = -(view[k * 4] * view[12] + view[k * 4 + 1] * view[13] + view[k * 4 + 2] * view[14]); }
+    this.setFrustum();
+    this.updateVisibility(this.eye); // vom Auge aus, nicht von den Füßen: Die stecken oft in einem anderen Raum
 
-    // Setup vertex attributes
-    gl.enableVertexAttribArray(shader.attrib.position);
-    gl.vertexAttribPointer(shader.attrib.position, 3, gl.FLOAT, false, q3bsp_sky_vertex_stride, 0);
-        
-    if(shader.attrib.texCoord !== undefined) {
-        gl.enableVertexAttribArray(shader.attrib.texCoord);
-        gl.vertexAttribPointer(shader.attrib.texCoord, 2, gl.FLOAT, false, q3bsp_sky_vertex_stride, 3*4);
-    }
+    var screen = this.beginPicture(), back = this.globalFog ? this.globalFog.color : this.haze ? this.haze.color : q3BACKGROUND;
+    gl.viewport(0, 0, this.width, this.height);
+    gl.clearColor(back[0], back[1], back[2], 1);
+    gl.depthMask(true);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.activeTexture(gl.TEXTURE0);
+
+    // Dichter Nebel (fogvars über 1) verdeckt den Himmel ganz
+    if (this.sky && !(this.haze && this.haze.density > 1)) { this.drawSky(view, proj, time); }
+    this.bindAttributes(this.vertexBuffer);
+    this.drawWorld(view, proj, time);
+    this.drawCoronas(dt);
+    if (screen) { this.endPicture(); }
 };
 
-q3bsp.prototype.setViewport = function(viewport) {
-    if (viewport) {
-        this.gl.viewport(viewport.x, viewport.y, viewport.width, viewport.height);
-    }
-}
-
-q3bsp.prototype.draw = function(viewMat, projMat) {
-    this.drawViews([{viewMat: viewMat, projMat: projMat}]);
-}
-
-q3bsp.prototype.drawViews = function(views) {
-    var viewCount = views.length;
-    if (viewCount == 1 && views[0].viewport) {
-        this.setViewport(views[0].viewport);
-    }
-    
-    if(this.vertexBuffer === null || this.indexBuffer === null) { return; } // Not ready to draw yet
-    
-    var gl = this.gl; // Easier to type and potentially a bit faster
-    
-    // Seconds passed since map was initialized
-    var time = (new Date().getTime() - this.startTime)/1000.0;
-    var i = 0;
-    
-    // Loop through all shaders, drawing all surfaces associated with them
-    if(this.surfaces.length > 0) {
-        
-        // If we have a skybox, render it first
-        if(this.skyboxReady) {
-            // Echte 6-Seiten-Skybox (skyParms)
-            for (var sv = 0; sv < viewCount; ++sv) {
-                if (viewCount > 1) this.setViewport(views[sv].viewport);
-                this.drawSkybox(views[sv].viewMat, views[sv].projMat);
-            }
-        } else if(this.skyShader) {
-            // SkyBox Buffers
-            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.skyboxIndexBuffer);
-            gl.bindBuffer(gl.ARRAY_BUFFER, this.skyboxBuffer);
-        
-            // Render Skybox
-            if(q3glshader.setShader(gl, this.skyShader)) {
-                for(var j = 0; j < this.skyShader.stages.length; ++j) {
-                    var stage = this.skyShader.stages[j];
-                    
-                    var shaderProgram = q3glshader.setShaderStage(gl, this.skyShader, stage, time);
-                    if(!shaderProgram) { continue; }
-                    this.bindSkyAttribs(shaderProgram);
-
-                    // Draw Sky geometry
-                    for (var v = 0; v < viewCount; ++v) {
-                        if (viewCount > 1)
-                            this.setViewport(views[v].viewport);
-                        this.bindSkyMatrix(shaderProgram, views[v].viewMat, views[v].projMat);
-                        gl.drawElements(gl.TRIANGLES, this.skyboxIndexCount, gl.UNSIGNED_SHORT, 0);
-                    }
-                }
-            }
+q3bsp.prototype.drawWorld = function(view, proj, time) {
+    var gl = this.gl, lines = this.wireframe, mode = lines ? gl.LINES : gl.TRIANGLES, factor = lines ? 2 : 1;
+    var cull = null, offset = false, bound = this.vertexBuffer, indexBuffer = lines ? this.lineIndexBuffer : this.indexBuffer;
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+    for (var i = 0; i < this.draws.length; ++i) {
+        var s = this.draws[i], m = s.material;
+        if (!s.elementCount || !(s.visible || s.moving) || (lines && s.own) || !this.inView(s)) { continue; }
+        var vertices = s.own ? s.own.vertices : this.vertexBuffer;
+        if (vertices !== bound) {
+            bound = vertices;
+            this.bindAttributes(vertices);
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, s.own ? s.own.indices : indexBuffer);
         }
-
-        // Map Geometry buffers
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.wireframe && this.lineIndexBuffer ? this.lineIndexBuffer : this.indexBuffer);
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
-        
-        // Default shader surfaces (can bind shader once and draw all of them very quickly)
-        if(this.defaultSurfaces.length > 0 || this.unshadedSurfaces.length > 0) {
-            // Setup State
-            var shader = q3glshader.defaultShader;
-            q3glshader.setShader(gl, shader);
-            var shaderProgram = q3glshader.setShaderStage(gl, shader, shader.stages[0], time);
-            this.bindShaderAttribs(shaderProgram);
-
-            for (var v = 0; v < viewCount; ++v) {
-                if (viewCount > 1)
-                    this.setViewport(views[v].viewport);
-                this.bindShaderMatrix(shaderProgram, views[v].viewMat, views[v].projMat);
-
-                gl.activeTexture(gl.TEXTURE0);
-                gl.bindTexture(gl.TEXTURE_2D, q3glshader.loading);
-                for(i = 0; i < this.unshadedSurfaces.length; ++i) {
-                    var surface = this.unshadedSurfaces[i];
-                    this.drawSurface(gl, surface);
-                }
-
-                for(i = 0; i < this.defaultSurfaces.length; ++i) {
-                    var surface = this.defaultSurfaces[i];
-                    var stage = surface.shader.stages[0];
-                    gl.bindTexture(gl.TEXTURE_2D, stage.texture);
-                    this.drawSurface(gl, surface);
-                }
-            }
+        if (m.cull !== cull) {
+            cull = m.cull;
+            if (cull === 'none') { gl.disable(gl.CULL_FACE); }
+            else { gl.enable(gl.CULL_FACE); gl.cullFace(cull === 'back' ? gl.BACK : gl.FRONT); } // Vorderseiten laufen hier im Uhrzeigersinn
         }
-
-        // Model shader surfaces (can bind shader once and draw all of them very quickly)
-        if(this.modelSurfaces.length > 0) {
-            // Setup State
-            var shader = this.modelSurfaces[0].shader;
-            q3glshader.setShader(gl, shader);
-            var shaderProgram = q3glshader.setShaderStage(gl, shader, shader.stages[0], time);
-            this.bindShaderAttribs(shaderProgram);
-            gl.activeTexture(gl.TEXTURE0);
-
-            for (var v = 0; v < viewCount; ++v) {
-                if (viewCount > 1)
-                    this.setViewport(views[v].viewport);
-                this.bindShaderMatrix(shaderProgram, views[v].viewMat, views[v].projMat);
-                for(i = 0; i < this.modelSurfaces.length; ++i) {
-                    var surface = this.modelSurfaces[i];
-                    var stage = surface.shader.stages[0];
-                    gl.bindTexture(gl.TEXTURE_2D, stage.texture);
-                    this.drawSurface(gl, surface);
-                }
-            }
+        if (m.offset !== offset) {
+            offset = m.offset;
+            if (offset) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); }
+            else { gl.disable(gl.POLYGON_OFFSET_FILL); }
         }
-    
-        // Effect surfaces
-        for(var i = 0; i < this.effectSurfaces.length; ++i) {
-            var surface = this.effectSurfaces[i];
-            if(surface.elementCount == 0 || surface.visible !== true) { continue; }
-            
-            // Bind the surface shader
-            var shader = surface.shader;
-            
-            if(this.highlighted && this.highlighted == surface.shaderName) {
-                shader = q3glshader.defaultShader;
+        for (var j = 0; j <= m.passes.length; ++j) {
+            var pass = m.passes[j], program = pass ? s.programs[j] : s.fogPass && s.fogProgram;
+            if (!program) { continue; }
+            if (pass) {
+                this.usePass(program, pass, s, time, view, proj, this.eye);
+                gl.depthMask(pass.depthWrite);
+                gl.depthFunc(pass.depthFunc);
+            } else {
+                this.use(program, view, proj, this.eye);
+                this.blend([gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA]);
+                gl.depthMask(false);
+                gl.depthFunc(gl.EQUAL);
             }
-            
-            if(!q3glshader.setShader(gl, shader)) { continue; }
-            
-            for(var j = 0; j < shader.stages.length; ++j) {
-                var stage = shader.stages[j];
-                
-                var shaderProgram = q3glshader.setShaderStage(gl, shader, stage, time);
-                if(!shaderProgram) { continue; }
-                this.bindShaderAttribs(shaderProgram);
-
-                for (var v = 0; v < viewCount; ++v) {
-                    if (viewCount > 1)
-                        this.setViewport(views[v].viewport);
-                    this.bindShaderMatrix(shaderProgram, views[v].viewMat, views[v].projMat);
-                    // Draw all geometry that uses this textures
-                    this.drawSurface(gl, surface);
-                }
-            }
+            if (program.u.uMove) { this.useDeforms(program.u, m.deforms, time); }
+            if (program.u.uFogPlane) { this.useFog(program, s.fogInfo); }
+            if (s.own) { gl.drawElements(gl.TRIANGLES, s.elementCount, gl.UNSIGNED_INT, s.own.offset); }
+            else { gl.drawElements(mode, s.elementCount * factor, gl.UNSIGNED_INT, s.indexOffset * factor); }
         }
     }
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(true);
 };
 
+// ── Helligkeit wie im Spiel ─────────────────────────────────────────────────
+// Das Spiel hellt das fertige Bild mit r_gamma auf. Darum erst in eine Textur zeichnen, dann umrechnen.
 
+var q3screenVertex = 'attribute vec3 aPos; varying vec2 vTex; void main() { vTex = aPos.xy * 0.5 + 0.5; gl_Position = vec4(aPos, 1.0); }';
+var q3screenFragment = 'precision mediump float; uniform sampler2D uTex; uniform float uGamma; varying vec2 vTex;' +
+    'void main() { gl_FragColor = vec4(pow(texture2D(uTex, vTex).rgb, vec3(uGamma)), 1.0); }';
+
+q3bsp.prototype.beginPicture = function() {
+    var gl = this.gl, p = this.picture, two = q3glshader.webgl2;
+    if (p && p.failed) { return false; }
+    if (!p || p.width !== this.width || p.height !== this.height) {
+        if (p) {
+            gl.deleteTexture(p.tex); gl.deleteFramebuffer(p.target);
+            p.parts.forEach(function(part) { gl.deleteRenderbuffer(part); });
+            if (p.smooth) { gl.deleteFramebuffer(p.smooth); }
+        }
+        p = this.picture = {
+            width: this.width, height: this.height, tex: gl.createTexture(), target: gl.createFramebuffer(), parts: [], smooth: null,
+            program: p ? p.program : q3glshader.compile(q3screenVertex, q3screenFragment),
+            quad: p ? p.quad : this.buffer(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]))
+        };
+        // Kantenglättung nur auf groben Bildschirmen: Auf feinen sieht man sie kaum, sie kostet aber viel Speicher
+        var samples = two && (window.devicePixelRatio || 1) < 1.5 ? Math.min(4, gl.getParameter(gl.MAX_SAMPLES)) : 0;
+        var store = function(format, attachment) {
+            var part = gl.createRenderbuffer();
+            p.parts.push(part);
+            gl.bindRenderbuffer(gl.RENDERBUFFER, part);
+            if (samples) { gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, p.width, p.height); }
+            else { gl.renderbufferStorage(gl.RENDERBUFFER, format, p.width, p.height); }
+            gl.framebufferRenderbuffer(gl.FRAMEBUFFER, attachment, gl.RENDERBUFFER, part);
+        };
+        gl.bindTexture(gl.TEXTURE_2D, p.tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, p.width, p.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, p.target);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, p.tex, 0);
+        if (samples) {
+            p.smooth = gl.createFramebuffer();
+            gl.bindFramebuffer(gl.FRAMEBUFFER, p.smooth);
+            store(gl.RGBA8, gl.COLOR_ATTACHMENT0);
+        }
+        // 24 Bit Tiefe: WebGL 1 kennt sie nur zusammen mit Stencil
+        store(two ? gl.DEPTH_COMPONENT24 : gl.DEPTH_STENCIL, two ? gl.DEPTH_ATTACHMENT : gl.DEPTH_STENCIL_ATTACHMENT);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+            p.failed = true; // dann eben ohne: dunkler, aber man sieht etwas
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            return false;
+        }
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, p.smooth || p.target);
+    return true;
+};
+
+q3bsp.prototype.endPicture = function() {
+    var gl = this.gl, p = this.picture;
+    if (p.smooth) {
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, p.smooth);
+        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, p.target);
+        gl.blitFramebuffer(0, 0, p.width, p.height, 0, 0, p.width, p.height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+        gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
+    } else if (q3glshader.webgl2) {
+        gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.BLEND);
+    gl.useProgram(p.program);
+    gl.uniform1i(p.program.u.uTex, 0);
+    gl.uniform1f(p.program.u.uGamma, 1 / q3GAMMA);
+    gl.bindTexture(gl.TEXTURE_2D, p.tex);
+    gl.bindBuffer(gl.ARRAY_BUFFER, p.quad);
+    for (var a = 1; a < 5; ++a) { gl.disableVertexAttribArray(a); }
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.DEPTH_TEST);
+};
 
 //
 // BSP Tree Collision Detection
@@ -808,94 +931,4 @@ q3bsptree.prototype.traceBrush = function(brush, surface, start, end, radius, ou
     }
     
     return;
-};
-/* ───────────────────────── Echte Skybox (skyParms) ───────────────────────── */
-/* Eigenständiges Mini-Programm + 6 texturierte Quads. Greift nicht in den
-   bestehenden Shader-/Render-Pfad ein. Orientierung der Seiten ist bewusst
-   einzeln anpassbar (siehe verts unten), falls eine Seite gedreht/gespiegelt ist. */
-q3bsp_sky_vs = 'attribute vec3 position; attribute vec2 texCoord;' +
-  'uniform mat4 modelViewMat; uniform mat4 projectionMat; varying vec2 vTexCoord;' +
-  'void main(void){ vTexCoord = texCoord; gl_Position = projectionMat * modelViewMat * vec4(position, 1.0); }';
-q3bsp_sky_fs = 'precision mediump float; varying vec2 vTexCoord; uniform sampler2D texture;' +
-  'void main(void){ gl_FragColor = texture2D(texture, vTexCoord); }';
-
-q3bsp.prototype.initSkyboxProgram = function() {
-    if (this.skyProgram) return;
-    var gl = this.gl;
-    this.skyProgram = q3glshader.compileShaderProgram(gl, q3bsp_sky_vs, q3bsp_sky_fs);
-    if (!this.skyProgram) { console.warn('Skybox-Programm konnte nicht kompiliert werden'); return; }
-    this._skyMV = mat4.create();
-
-    // Reihenfolge MUSS zu loadSkybox passen: ft, bk, lf, rt, up, dn
-    // Q3-Welt: X=vorne, Y=links, Z=oben. Jede Seite = 2 Dreiecke. [x,y,z,u,v], uv(0,0)=oben-links.
-    // E = Abstand der Seite zur Achse, O = leicht größer -> Seiten überlappen an den
-    // Kanten minimal, damit keine 1px-Nähte zwischen den Würfelseiten durchblitzen.
-    var E = 100.0;
-    var O = E * 1.02;
-    function quad(TL,TR,BR,BL){ return [].concat(TL,TR,BR, TL,BR,BL); }
-    var verts = [].concat(
-        quad([ E, O, O,0,0],[ E,-O, O,1,0],[ E,-O,-O,1,1],[ E, O,-O,0,1]), // ft (+X)
-        quad([-E,-O, O,0,0],[-E, O, O,1,0],[-E, O,-O,1,1],[-E,-O,-O,0,1]), // bk (-X)
-        quad([-O, E, O,0,0],[ O, E, O,1,0],[ O, E,-O,1,1],[-O, E,-O,0,1]), // lf (+Y)
-        quad([ O,-E, O,0,0],[-O,-E, O,1,0],[-O,-E,-O,1,1],[ O,-E,-O,0,1]), // rt (-Y)
-        quad([-O, O, E,0,0],[ O, O, E,1,0],[ O,-O, E,1,1],[-O,-O, E,0,1]), // up (+Z)
-        quad([-O,-O,-E,0,0],[ O,-O,-E,1,0],[ O, O,-E,1,1],[-O, O,-E,0,1])  // dn (-Z)
-    );
-    this.skyVbo = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.skyVbo);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
-};
-
-q3bsp.prototype.loadSkybox = function(base) {
-    if (this._skyBase === base) return;
-    this._skyBase = base;
-    this.initSkyboxProgram();
-    if (!this.skyProgram) return;
-    var self = this, gl = this.gl;
-    this.skyFaceTex = this.skyFaceTex || [null,null,null,null,null,null];
-    var faces = ['ft','bk','lf','rt','up','dn'];
-    faces.forEach(function(suf, idx){
-        q3glshader.loadTextureUrl(gl, { clamp: true }, base + '_' + suf, function(tex){
-            self.skyFaceTex[idx] = tex;
-            self.skyboxReady = true;
-        });
-    });
-};
-
-q3bsp.prototype.drawSkybox = function(viewMat, projMat) {
-    if (!this.skyboxReady || !this.skyProgram || !this.skyVbo) return;
-    var gl = this.gl, p = this.skyProgram;
-
-    // Rotation-only ModelView (Kamera-Translation raus -> Himmel "unendlich" weit)
-    var mv = this._skyMV;
-    for (var k = 0; k < 16; k++) mv[k] = viewMat[k];
-    mv[12] = 0; mv[13] = 0; mv[14] = 0;
-
-    gl.useProgram(p);
-    gl.disable(gl.DEPTH_TEST);
-    gl.depthMask(false);          // kein Depth schreiben -> Map zeichnet drüber
-    gl.disable(gl.CULL_FACE);
-    gl.uniformMatrix4fv(p.uniform.modelViewMat, false, mv);
-    gl.uniformMatrix4fv(p.uniform.projectionMat, false, projMat);
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.skyVbo);
-    gl.enableVertexAttribArray(p.attrib.position);
-    gl.enableVertexAttribArray(p.attrib.texCoord);
-    gl.vertexAttribPointer(p.attrib.position, 3, gl.FLOAT, false, 20, 0);
-    gl.vertexAttribPointer(p.attrib.texCoord, 2, gl.FLOAT, false, 20, 12);
-
-    gl.activeTexture(gl.TEXTURE0);
-    gl.uniform1i(p.uniform.texture, 0);
-    for (var f = 0; f < 6; f++) {
-        var t = this.skyFaceTex[f];
-        if (!t) continue;
-        gl.bindTexture(gl.TEXTURE_2D, t);
-        gl.drawArrays(gl.TRIANGLES, f * 6, 6);
-    }
-
-    gl.disableVertexAttribArray(p.attrib.position);
-    gl.disableVertexAttribArray(p.attrib.texCoord);
-    gl.depthMask(true);
-    gl.enable(gl.DEPTH_TEST);
-    gl.enable(gl.CULL_FACE);
 };

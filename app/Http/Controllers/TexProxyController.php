@@ -54,6 +54,11 @@ class TexProxyController extends Controller
         }
         $path = ltrim($path, '/');
 
+        // Modelle (Lampen, Fahrzeuge …) und ihre Texturlisten: nur genau diese Datei, sonst 404
+        if (preg_match('#^models/[^\\\\]+\.(md3|skin)$#i', $path)) {
+            return $this->model($fileId, $path);
+        }
+
         // 0. Editor-Werkzeugtexturen (caulk, clip, nodraw …) werden im Spiel nie
         //    gezeichnet -> transparent ausliefern, nicht als "fehlend" loggen.
         if (self::isToolTexture($path)) {
@@ -117,6 +122,33 @@ class TexProxyController extends Controller
         // 8. Placeholder + log
         $this->logMissing($fileId, $path, $game);
         return $this->placeholder();
+    }
+
+    private function model(int $fileId, string $path): SymfonyResponse
+    {
+        $headers = [
+            'Content-Type' => 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'public, max-age=' . self::HIT_CACHE_TTL,
+        ];
+        try {
+            $key = MapAssetIndex::find($fileId, $path);
+            $data = $key === null ? null : $this->s3Get($key);
+            if ($data !== null) {
+                return response($data, 200, $headers);
+            }
+        } catch (Throwable $e) {
+            Log::warning("TexProxy model [{$fileId}/{$path}]: {$e->getMessage()}");
+        }
+        foreach (GameAssetMapper::foldersFor($this->resolveGameForFile($fileId)) as $folder) {
+            foreach ([$path, strtolower($path)] as $name) {
+                $full = public_path("{$folder}/{$name}");
+                if (is_file($full)) {
+                    return response()->file($full, $headers);
+                }
+            }
+        }
+        abort(404);
     }
 
     private function tryS3(int $fileId, string $path): ?SymfonyResponse

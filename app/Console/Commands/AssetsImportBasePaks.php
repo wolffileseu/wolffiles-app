@@ -66,7 +66,7 @@ class AssetsImportBasePaks extends Command
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 // pk3-Wurzel: alle Ordner (auch ui/, levelshots/), wie bei Map-pk3s
                 $rel = BspExtractorService::assetRelativePath(str_replace('\\', '/', $zip->getNameIndex($i)), true);
-                if ($rel === null || ! preg_match('/\.(jpe?g|png|tga|shader)$/i', $rel)) continue;
+                if ($rel === null || ! preg_match('/\.(jpe?g|png|tga|shader|md3|skin)$/i', $rel)) continue;
 
                 $target = $poolDir . '/' . $rel;
                 if (is_file($target) && ! $this->option('force')) {
