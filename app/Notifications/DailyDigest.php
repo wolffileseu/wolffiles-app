@@ -28,29 +28,29 @@ class DailyDigest extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $mail = (new MailMessage)
-            ->subject("📬 Your Wolffiles summary for {$this->date}")
-            ->greeting("Hi {$notifiable->name}!")
-            ->line("Here is what happened with your uploads on {$this->date}:");
+            ->subject(__('mail.digest_subject', ['date' => $this->date]))
+            ->greeting(__('mail.hi', ['name' => $notifiable->name]))
+            ->line(__('mail.digest_intro', ['date' => $this->date]));
 
         if ($this->comments) {
-            $mail->line('**💬 New comments (' . count($this->comments) . ')**');
+            $mail->line(__('mail.digest_comments', ['count' => count($this->comments)]));
             foreach (array_slice($this->comments, 0, self::MAX_LINES) as $c) {
-                $mail->line("• {$c['user']} on \"{$c['title']}\": {$c['body']}");
+                $mail->line('• ' . __('mail.digest_comment', ['user' => $c['user'], 'title' => $c['title'], 'body' => $c['body']]));
             }
             $this->more($mail, count($this->comments));
         }
 
         if ($this->ratings) {
-            $mail->line('**⭐ New ratings (' . count($this->ratings) . ')**');
+            $mail->line(__('mail.digest_ratings', ['count' => count($this->ratings)]));
             foreach (array_slice($this->ratings, 0, self::MAX_LINES) as $r) {
-                $mail->line("• {$r['user']} rated \"{$r['title']}\" {$r['rating']}/5");
+                $mail->line('• ' . __('mail.digest_rating', ['user' => $r['user'], 'title' => $r['title'], 'rating' => $r['rating']]));
             }
             $this->more($mail, count($this->ratings));
         }
 
         if ($this->downloads) {
             $total = array_sum(array_column($this->downloads, 'downloads'));
-            $mail->line("**📥 Downloads ({$total})**");
+            $mail->line(__('mail.digest_downloads', ['count' => $total]));
             foreach (array_slice($this->downloads, 0, self::MAX_LINES) as $d) {
                 $mail->line("• {$d['title']}: {$d['downloads']}");
             }
@@ -58,14 +58,14 @@ class DailyDigest extends Notification implements ShouldQueue
         }
 
         return $mail
-            ->action('Notification settings', route('profile.settings') . '#section-notifs')
-            ->line('You can change or turn off this summary in your profile settings.');
+            ->action(__('mail.digest_settings'), route('profile.settings') . '#section-notifs')
+            ->line(__('mail.digest_hint'));
     }
 
     private function more(MailMessage $mail, int $count): void
     {
         if ($count > self::MAX_LINES) {
-            $mail->line('… and ' . ($count - self::MAX_LINES) . ' more.');
+            $mail->line(__('mail.digest_more', ['count' => $count - self::MAX_LINES]));
         }
     }
 }

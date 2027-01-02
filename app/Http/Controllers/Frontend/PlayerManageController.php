@@ -18,7 +18,7 @@ class PlayerManageController extends Controller
         abort_unless($user, 403);
         $isOwner = $player->claimed_by_user_id === $user->id;
         $isAdmin = method_exists($user, 'hasRole') && $user->hasRole('admin');
-        abort_unless($isOwner || $isAdmin, 403, 'You do not own this player.');
+        abort_unless($isOwner || $isAdmin, 403, __('site.you_do_not_own_this_player'));
     }
 
     /** Show the manage page for a player. */
@@ -58,6 +58,6 @@ class PlayerManageController extends Controller
 
         return redirect()
             ->route('tracker.player.manage', $player)
-            ->with('success', __('Profile updated.'));
+            ->with('success', __('site.profile_updated'));
     }
 }

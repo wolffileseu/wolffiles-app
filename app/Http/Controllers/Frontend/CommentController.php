@@ -39,7 +39,7 @@ class CommentController extends Controller
         $morphClass = $typeMap[$requestType] ?? null;
 
         if (!$morphClass) {
-            return back()->withErrors(['commentable_type' => 'Invalid type.']);
+            return back()->withErrors(['commentable_type' => __('site.invalid_type')]);
         }
 
         $commentable = $morphClass::findOrFail($request->commentable_id);
@@ -57,7 +57,7 @@ class CommentController extends Controller
         // Notify file/content owner about new comment
         if ($commentable->user && $commentable->user->id !== auth()->id()
             && $commentable->user->notificationMode('comments') !== 'off') {
-            $title = $commentable->title ?? $commentable->name ?? 'your content';
+            $title = $commentable->title ?? $commentable->name ?? __('site.your_content_fallback');
             $url = method_exists($commentable, 'getUrlAttribute') 
                 ? $commentable->url 
                 : (($commentable instanceof File) ? route('files.show', $commentable) : url('/'));

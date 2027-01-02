@@ -20,6 +20,7 @@ use App\Services\SeoService;
 use App\Services\StatisticsService;
 use App\Support\FileSearch;
 use App\Support\VersionSuggestions;
+use App\Services\MultipartUploadService;
 use Illuminate\Http\Request;
 use App\Notifications\NewFileUploaded;
 use App\Models\User;
@@ -46,7 +47,7 @@ class FileController extends Controller
             $query->whereHas('tags', fn ($q) => $q->where('slug', $tag));
         }
         $files = FileSearch::families($query, $request->input('sort'), $search)
-            ->with(['category', 'screenshots', 'user', 'tags', 'familyMembers:id,family_id'])->paginate(24)->withQueryString();
+            ->with(['category', 'screenshots', 'user', 'tags', 'familyMembers:id,family_id,youtube_id'])->paginate(24)->withQueryString();
         $categories = Category::whereNull('parent_id')
             ->where('is_active', true)
             ->with(['children' => fn ($q) => $q->withFamilyCount()])
@@ -318,7 +319,7 @@ class FileController extends Controller
         ];
 
         if ($isMultipart) {
-            $rules['file_s3_key'] = 'required|string|max:500';
+            $rules['file_s3_key'] = ['bail', 'required', 'string', 'max:500', MultipartUploadService::ownUpload('files')];
             $rules['file_filename'] = 'required|string|max:255';
             $rules['file_size'] = 'required|integer|min:1';
             $rules['file_hash'] = 'nullable|string|size:64';

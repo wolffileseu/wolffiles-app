@@ -17,7 +17,7 @@ class TrackerClaimController extends Controller
     public function claimPlayer(TrackerPlayer $player)
     {
         if ($player->claimed_by_user_id) {
-            return back()->with('error', __('This player profile has already been claimed.'));
+            return back()->with('error', __('site.this_player_profile_has_already_been_claimed'));
         }
 
         $existingClaim = TrackerClaim::where('user_id', auth()->id())
@@ -27,7 +27,7 @@ class TrackerClaimController extends Controller
             ->exists();
 
         if ($existingClaim) {
-            return back()->with('info', __('You already have a pending claim for this player.'));
+            return back()->with('info', __('site.you_already_have_a_pending_claim_for_this_player'));
         }
 
         return view('frontend.tracker.claim-player', compact('player'));
@@ -44,7 +44,7 @@ class TrackerClaimController extends Controller
         ]);
 
         if ($player->claimed_by_user_id) {
-            return back()->with('error', __('This player profile has already been claimed.'));
+            return back()->with('error', __('site.this_player_profile_has_already_been_claimed'));
         }
 
         $this->checkPendingLimit();
@@ -58,7 +58,7 @@ class TrackerClaimController extends Controller
         ]);
 
         return redirect()->route('tracker.player.show', $player)
-            ->with('success', __('Your claim has been submitted and is pending moderator review.'));
+            ->with('success', __('site.your_claim_has_been_submitted_and_is_pending'));
     }
 
     /**
@@ -67,7 +67,7 @@ class TrackerClaimController extends Controller
     public function claimClan(TrackerClan $clan)
     {
         if ($clan->claimed_by_user_id) {
-            return back()->with('error', __('This clan has already been claimed.'));
+            return back()->with('error', __('site.this_clan_has_already_been_claimed'));
         }
 
         $existingClaim = TrackerClaim::where('user_id', auth()->id())
@@ -77,7 +77,7 @@ class TrackerClaimController extends Controller
             ->exists();
 
         if ($existingClaim) {
-            return back()->with('info', __('You already have a pending claim for this clan.'));
+            return back()->with('info', __('site.you_already_have_a_pending_claim_for_this_clan'));
         }
 
         return view('frontend.tracker.claim-clan', compact('clan'));
@@ -98,7 +98,7 @@ class TrackerClaimController extends Controller
         ]);
 
         if ($clan->claimed_by_user_id) {
-            return back()->with('error', __('This clan has already been claimed.'));
+            return back()->with('error', __('site.this_clan_has_already_been_claimed'));
         }
 
         $this->checkPendingLimit();
@@ -116,7 +116,7 @@ class TrackerClaimController extends Controller
         ]);
 
         return redirect()->route('tracker.clan.show', $clan)
-            ->with('success', __('Your clan claim has been submitted and is pending moderator review.'));
+            ->with('success', __('site.your_clan_claim_has_been_submitted_and_is'));
     }
 
     /**
@@ -125,7 +125,7 @@ class TrackerClaimController extends Controller
     public function claimServer(TrackerServer $server)
     {
         if ($server->claimed_by_user_id) {
-            return back()->with('error', __('This server has already been claimed.'));
+            return back()->with('error', __('site.this_server_has_already_been_claimed'));
         }
 
         $existingClaim = TrackerClaim::where('user_id', auth()->id())
@@ -135,7 +135,7 @@ class TrackerClaimController extends Controller
             ->exists();
 
         if ($existingClaim) {
-            return back()->with('info', __('You already have a pending claim for this server.'));
+            return back()->with('info', __('site.you_already_have_a_pending_claim_for_this_server'));
         }
 
         return view('frontend.tracker.claim-server', compact('server'));
@@ -156,7 +156,7 @@ class TrackerClaimController extends Controller
         ]);
 
         if ($server->claimed_by_user_id) {
-            return back()->with('error', __('This server has already been claimed.'));
+            return back()->with('error', __('site.this_server_has_already_been_claimed'));
         }
 
         $this->checkPendingLimit();
@@ -175,7 +175,7 @@ class TrackerClaimController extends Controller
         ]);
 
         return redirect()->route('tracker.server.show', $server)
-            ->with('success', __('Your server claim has been submitted and is pending moderator review.'));
+            ->with('success', __('site.your_server_claim_has_been_submitted_and_is'));
     }
 
     /**
@@ -207,7 +207,7 @@ class TrackerClaimController extends Controller
     {
         $pendingCount = TrackerClaim::where('user_id', auth()->id())->pending()->count();
         if ($pendingCount >= 5) {
-            abort(back()->with('error', __('You already have 5 pending claims. Please wait for them to be reviewed.')));
+            abort(back()->with('error', __('site.you_already_have_5_pending_claims_please_wait')));
         }
     }
 }

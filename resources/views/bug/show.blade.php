@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight flex items-center gap-2 flex-wrap">
-            <a href="{{ route('bug.index') }}" class="text-gray-500 hover:text-indigo-600">🐛 Bug Tracker</a>
+            <a href="{{ route('bug.index') }}" class="text-gray-500 hover:text-indigo-600">🐛 {{ __('site.bug_tracker') }}</a>
             <span class="text-gray-400">/</span>
             <a href="{{ route('bug.project', $project->slug) }}" class="text-gray-500 hover:text-indigo-600">{{ $project->icon }} {{ $project->name }}</a>
             <span class="text-gray-400">/</span>
@@ -53,15 +53,15 @@
                 </div>
 
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs text-gray-600 dark:text-gray-400 mb-4 pb-4 border-b border-gray-100 dark:border-gray-700">
-                    <div><strong class="block text-gray-500 dark:text-gray-500">Reporter</strong>{{ $task->reporter?->name ?? $task->reporter_name ?? 'Anonymous' }}</div>
-                    <div><strong class="block text-gray-500 dark:text-gray-500">Assignee</strong>{{ $task->assignee?->name ?? '—' }}</div>
-                    <div><strong class="block text-gray-500 dark:text-gray-500">Severity</strong>{{ $task->severity->label() }}</div>
-                    <div><strong class="block text-gray-500 dark:text-gray-500">Created</strong>{{ $task->created_at->diffForHumans() }}</div>
+                    <div><strong class="block text-gray-500 dark:text-gray-500">{{ __('site.reporter') }}</strong>{{ $task->reporter?->name ?? $task->reporter_name ?? __('site.anonymous') }}</div>
+                    <div><strong class="block text-gray-500 dark:text-gray-500">{{ __('site.assignee') }}</strong>{{ $task->assignee?->name ?? '—' }}</div>
+                    <div><strong class="block text-gray-500 dark:text-gray-500">{{ __('site.severity') }}</strong>{{ $task->severity->label() }}</div>
+                    <div><strong class="block text-gray-500 dark:text-gray-500">{{ __('site.created') }}</strong>{{ $task->created_at->diffForHumans() }}</div>
                     @if($task->affected_version)
-                        <div><strong class="block text-gray-500 dark:text-gray-500">Affected Version</strong>{{ $task->affected_version }}</div>
+                        <div><strong class="block text-gray-500 dark:text-gray-500">{{ __('site.affected_version') }}</strong>{{ $task->affected_version }}</div>
                     @endif
                     @if($task->target_version)
-                        <div><strong class="block text-gray-500 dark:text-gray-500">Target Version</strong>{{ $task->target_version }}</div>
+                        <div><strong class="block text-gray-500 dark:text-gray-500">{{ __('site.target_version') }}</strong>{{ $task->target_version }}</div>
                     @endif
                 </div>
 
@@ -83,22 +83,22 @@
             <!-- Comments -->
             <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
                 <h2 class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 text-lg font-semibold text-gray-800 dark:text-gray-200">
-                    💬 Comments ({{ $task->comments->count() }})
+                    💬 {{ __('site.comments_count', ['count' => $task->comments->count()]) }}
                 </h2>
 
                 <div class="divide-y divide-gray-100 dark:divide-gray-700">
                     @forelse($task->comments as $comment)
                         <article class="p-6">
                             <div class="flex items-center justify-between mb-2 text-sm">
-                                <strong class="text-gray-800 dark:text-gray-200">{{ $comment->user?->name ?? $comment->author_name ?? 'Anonymous' }}</strong>
-                                <span class="text-xs text-gray-400">{{ $comment->created_at->diffForHumans() }}@if($comment->edited_at) · edited @endif</span>
+                                <strong class="text-gray-800 dark:text-gray-200">{{ $comment->user?->name ?? $comment->author_name ?? __('site.anonymous') }}</strong>
+                                <span class="text-xs text-gray-400">{{ $comment->created_at->diffForHumans() }}@if($comment->edited_at) · {{ __('site.edited') }} @endif</span>
                             </div>
                             <div class="prose prose-sm dark:prose-invert max-w-none">
                                 {!! $markdown->render($comment->body) !!}
                             </div>
                         </article>
                     @empty
-                        <p class="p-6 text-center text-sm text-gray-500 dark:text-gray-400">No comments yet.</p>
+                        <p class="p-6 text-center text-sm text-gray-500 dark:text-gray-400">{{ __('site.no_comments_yet') }}</p>
                     @endforelse
                 </div>
 
@@ -106,20 +106,20 @@
                 @auth
                     <form method="POST" action="{{ route('bug.comment', [$project->slug, $task->task_number]) }}" class="p-6 border-t border-gray-100 dark:border-gray-700">
                         @csrf
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Add a comment</label>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{{ __('site.add_a_comment') }}</label>
                         <textarea name="body" rows="4" required minlength="2" maxlength="10000"
                                   class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 text-sm"
-                                  placeholder="Markdown supported…">{{ old('body') }}</textarea>
+                                  placeholder="{{ __('messages.dm_markdown_supported') }}…">{{ old('body') }}</textarea>
                         @error('body') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                         <div class="mt-3 flex justify-end">
                             <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-md">
-                                Post Comment
+                                {{ __('site.post_comment') }}
                             </button>
                         </div>
                     </form>
                 @else
                     <div class="p-6 border-t border-gray-100 dark:border-gray-700 text-center text-sm text-gray-500 dark:text-gray-400">
-                        <a href="{{ route('login') }}" class="text-indigo-600 hover:underline">Log in</a> to comment.
+                        <a href="{{ route('login') }}" class="text-indigo-600 hover:underline">{{ __('messages.forum_login_to_reply') }}</a> {{ __('site.to_comment') }}
                     </div>
                 @endauth
             </div>
@@ -128,20 +128,20 @@
             @if($task->history->isNotEmpty())
                 <details class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
                     <summary class="px-6 py-4 cursor-pointer text-sm font-medium text-gray-700 dark:text-gray-300">
-                        📜 History ({{ $task->history->count() }} events)
+                        📜 {{ __('site.history_count_events', ['count' => $task->history->count()]) }}
                     </summary>
                     <div class="px-6 pb-4 space-y-2 text-xs text-gray-600 dark:text-gray-400">
                         @foreach($task->history as $h)
                             <div class="flex items-center gap-2">
                                 <span class="text-gray-400 whitespace-nowrap">{{ $h->created_at->diffForHumans() }}</span>
-                                <span class="font-medium">{{ $h->user?->name ?? 'System' }}</span>
-                                <span>changed</span>
+                                <span class="font-medium">{{ $h->user?->name ?? __('site.system') }}</span>
+                                <span>{{ __('site.history_changed') }}</span>
                                 <code class="text-indigo-600 dark:text-indigo-400">{{ $h->field }}</code>
                                 @if($h->old_value)
-                                    <span>from <code class="text-rose-600 dark:text-rose-400">{{ $h->old_value }}</code></span>
+                                    <span><code class="text-rose-600 dark:text-rose-400">{{ $h->old_value }}</code></span>
                                 @endif
                                 @if($h->new_value)
-                                    <span>to <code class="text-green-600 dark:text-green-400">{{ $h->new_value }}</code></span>
+                                    <span>→ <code class="text-green-600 dark:text-green-400">{{ $h->new_value }}</code></span>
                                 @endif
                             </div>
                         @endforeach

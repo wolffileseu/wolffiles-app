@@ -158,10 +158,10 @@
                                 <hr class="border-gray-700 my-1">
                                 <a href="{{ route('files.upload') }}" class="block px-4 py-2 text-sm text-amber-400 hover:bg-gray-700">{{ __('messages.upload_file') }}</a>
                                 @if(auth()->user()->hasRole("clan_leader") || auth()->user()->hasRole("admin") || \App\Models\FastDl\FastDlClan::managedBy(auth()->id())->exists())
-                                    <a href="{{ route('clan.fastdl') }}" class="block px-4 py-2 text-sm text-amber-400 hover:bg-gray-700">🖥️ My Fast Download</a>
+                                    <a href="{{ route('clan.fastdl') }}" class="block px-4 py-2 text-sm text-amber-400 hover:bg-gray-700">🖥️ {{ __('site.my_fast_download') }}</a>
                                 @endif
                                 @if(auth()->user()->isModerator())
-                                    <a href="{{ \App\Support\AdminUrl::to() }}" class="block px-4 py-2 text-sm text-amber-400 hover:bg-gray-700">Admin Panel</a>
+                                    <a href="{{ \App\Support\AdminUrl::to() }}" class="block px-4 py-2 text-sm text-amber-400 hover:bg-gray-700">{{ __('site.admin_panel') }}</a>
                                 @endif
                                 <hr class="border-gray-700 my-1">
                                 <form method="POST" action="{{ route('logout') }}">
@@ -184,12 +184,12 @@
              x-init="window.addEventListener('resize', () => { isMobile = window.innerWidth < 768 })"
              x-show="isMobile" x-cloak>
             <button @click="mobileOpen = !mobileOpen" class="w-full px-4 py-2 text-gray-400 text-sm flex items-center justify-between">
-                <span>Menu</span>
+                <span>{{ __('site.menu') }}</span>
                 <svg class="w-4 h-4 transition-transform" :class="mobileOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
             </button>
             <div x-show="mobileOpen" x-cloak class="fixed inset-0 z-50 bg-gray-900 overflow-y-auto overscroll-contain px-4 pb-8 pt-3 space-y-1">
                 <div class="flex items-center justify-between mb-3 pb-3 border-b border-gray-700">
-                    <span class="text-gray-100 font-medium">Menu</span>
+                    <span class="text-gray-100 font-medium">{{ __('site.menu') }}</span>
                     <button @click="mobileOpen = false" type="button" class="text-gray-400 hover:text-white p-1">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
@@ -287,7 +287,7 @@
                         <div class="text-lg sm:text-xl font-semibold text-white leading-tight">
                             <span class="inline-block w-2 h-2 rounded-full bg-green-500 align-middle mr-1 -mt-0.5"></span>{{ $fmt($onlineTotal) }}
                         </div>
-                        <div class="text-[11px] sm:text-xs text-gray-400 mt-0.5">online</div>
+                        <div class="text-[11px] sm:text-xs text-gray-400 mt-0.5">{{ __('site.online_lower') }}</div>
                         <div class="text-[10px] sm:text-[11px] text-gray-500 mt-0.5">{{ $fmt($onlineUsers) }} {{ __('messages.footer_members') }} · {{ $fmt($onlineGuests) }} {{ __('messages.footer_guests') }}</div>
                     </div>
                     <div class="bg-gray-900/60 border border-gray-700 rounded-lg px-2 py-3">
@@ -328,7 +328,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
         </svg>
         <div class="flex-1 text-sm leading-relaxed">{{ session('success') }}</div>
-        <button @click="show = false" class="text-white/70 hover:text-white" aria-label="Close">
+        <button @click="show = false" class="text-white/70 hover:text-white" aria-label="{{ __('site.close') }}">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
             </svg>
@@ -348,7 +348,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
         </svg>
         <div class="flex-1 text-sm leading-relaxed">{{ session('error') }}</div>
-        <button @click="show = false" class="text-white/70 hover:text-white" aria-label="Close">
+        <button @click="show = false" class="text-white/70 hover:text-white" aria-label="{{ __('site.close') }}">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
             </svg>

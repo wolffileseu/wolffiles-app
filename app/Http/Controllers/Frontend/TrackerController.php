@@ -345,14 +345,15 @@ class TrackerController extends Controller
             ->selectRaw('engine_family, COUNT(*) as cnt')
             ->groupBy('engine_family')
             ->orderByDesc('cnt')
-            ->get()
-            ->map(function ($row) {
-                $row->label = EngineVersionParser::FAMILY_LABELS[$row->engine_family] ?? $row->engine_family;
-                return $row;
-            });
+            ->get();
 
             return compact('servers', 'games', 'countries', 'mods', 'gametypes', 'engineFamilies');
         });
+
+        // Erst nach dem Cache: der Name hängt von der Sprache des Besuchers ab
+        foreach ($payload['engineFamilies'] as $row) {
+            $row->label = $row->engine_family === 'unknown' ? __('site.unknown') : (EngineVersionParser::FAMILY_LABELS[$row->engine_family] ?? $row->engine_family);
+        }
 
         $payload['seo'] = ['og:url' => route('tracker.servers')];
 
@@ -390,13 +391,13 @@ class TrackerController extends Controller
             // sonst mehrere Riesen-Spreadsheets gleichzeitig.
             $lock = \Illuminate\Support\Facades\Cache::lock("tracker:server-export:{$id}", 600);
             if (! $lock->get()) {
-                abort_unless(is_file($path), 503, 'Export wird gerade erstellt, bitte in einer Minute erneut versuchen.');
+                abort_unless(is_file($path), 503, __('site.the_export_is_being_created_please_try_again_in'));
             } else {
                 try {
                     $svc->export($id, $path);
                 } catch (Throwable $e) {
                     \Log::error('serverExport failed', ['server_id' => $id, 'err' => $e->getMessage()]);
-                    abort(500, 'Export konnte nicht erstellt werden.');
+                    abort(500, __('site.the_export_could_not_be_created'));
                 } finally {
                     $lock->release();
                 }
@@ -912,13 +913,13 @@ class TrackerController extends Controller
             }
 
             $skillMeta = [
-                0 => ['name' => 'Battle Sense',              'color' => 'violet'],
-                1 => ['name' => 'Explosives & Construction', 'color' => 'amber'],
-                2 => ['name' => 'First Aid',                 'color' => 'rose'],
-                3 => ['name' => 'Signals',                   'color' => 'yellow'],
-                4 => ['name' => 'Light Weapons',             'color' => 'sky'],
-                5 => ['name' => 'Heavy Weapons',             'color' => 'red'],
-                6 => ['name' => 'Covert Ops',                'color' => 'emerald'],
+                0 => ['name' => __('site.battle_sense'),              'color' => 'violet'],
+                1 => ['name' => __('site.explosives_construction'), 'color' => 'amber'],
+                2 => ['name' => __('site.first_aid'),                 'color' => 'rose'],
+                3 => ['name' => __('site.signals'),                   'color' => 'yellow'],
+                4 => ['name' => __('site.light_weapons'),             'color' => 'sky'],
+                5 => ['name' => __('site.heavy_weapons'),             'color' => 'red'],
+                6 => ['name' => __('site.covert_ops'),                'color' => 'emerald'],
             ];
             $thresholds = [20, 50, 90, 140];
 
@@ -1041,7 +1042,7 @@ class TrackerController extends Controller
             ->selectRaw('m.class, COUNT(*) matches, COALESCE(SUM(w.k),0) kills, COALESCE(SUM(w.d),0) deaths, COALESCE(SUM(w.h),0) headshots')
             ->groupBy('m.class')->orderByDesc('matches')->get()
             ->map(fn($r) => [
-                'name'      => TrackerClass::name((int) $r->class) ?? 'Unknown',
+                'name'      => TrackerClass::name((int) $r->class) ?? __('site.unknown'),
                 'matches'   => (int) $r->matches,
                 'kills'     => (int) $r->kills,
                 'deaths'    => (int) $r->deaths,
@@ -1322,7 +1323,7 @@ class TrackerController extends Controller
                 // name is present for this session.
                 'player_name'  => (!empty($latestNames[$s->id]))
                     ? ColorCodeService::toHtml($latestNames[$s->id])
-                    : ($s->player?->name_html ?: e($s->player->name_clean ?? 'Unknown')),
+                    : ($s->player?->name_html ?: e($s->player->name_clean ?? __('site.unknown'))),
                 'player_url'   => $s->player ? route('tracker.player.show', $s->player) : null,
                 'country_code' => $s->player?->country_code,
                 'country'      => $s->player?->country,

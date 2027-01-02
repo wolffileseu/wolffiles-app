@@ -57,7 +57,7 @@
             <a href="{{ route('tracker.servers', $newParams) }}"
                class="px-3 py-1.5 rounded-lg text-sm font-medium transition {{ $isSelected ? 'bg-amber-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600' }}"
                style="border-left: 3px solid {{ $game->color }}"
-               title="{{ $isSelected ? 'Klick zum Abwählen' : 'Klick zum Hinzufügen' }}">
+               title="{{ $isSelected ? __('site.click_to_deselect') : __('site.click_to_add') }}">
                 @if($isSelected)<span class="mr-1">✓</span>@endif{{ $game->short_name }}
             </a>
         @endforeach
@@ -124,7 +124,7 @@
             </button>
             <button id="autoRefreshBtn" onclick="toggleAutoRefresh(this)"
                 class="px-3 py-2 rounded-lg text-sm text-white transition bg-green-600">
-                Auto-Refresh: ON
+                {{ __('site.auto_refresh_on') }}
             </button>
         </div>
 
@@ -143,7 +143,7 @@
                 {{-- Map search (stays as text) --}}
                 <div class="mb-4">
                     <label class="text-gray-400 text-xs block mb-1">{{ __('messages.map') }}</label>
-                    <input type="text" name="map" value="{{ request('map') }}" placeholder="e.g. oasis"
+                    <input type="text" name="map" value="{{ request('map') }}" placeholder="{{ __('site.e_g_oasis') }}"
                            class="w-full bg-gray-700 border-gray-600 rounded text-sm text-white px-3 py-1.5">
                 </div>
 
@@ -158,12 +158,12 @@
                         <div class="max-h-48 overflow-y-auto bg-gray-900/50 rounded p-2 space-y-1">
                             @foreach($countries as $c)
                                 <label class="flex items-center text-sm text-gray-200 hover:bg-gray-700/50 rounded px-1.5 py-0.5 cursor-pointer"
-                                       data-search="{{ strtolower($c->country . ' ' . $c->country_code) }}"
+                                       data-search="{{ mb_strtolower($c->country . ' ' . \App\Helpers\CountryList::display($c->country_code, '') . ' ' . $c->country_code) }}"
                                        x-show="q === '' || $el.dataset.search.includes(q.toLowerCase())">
                                     <input type="checkbox" name="country_multi[]" value="{{ $c->country_code }}"
                                            {{ in_array($c->country_code, $selCountries) ? 'checked' : '' }}
                                            class="mr-2 rounded bg-gray-700 border-gray-600 text-amber-500 focus:ring-amber-500">
-                                    <span>{{ $c->country }} ({{ $c->country_code }})</span>
+                                    <span>{{ \App\Helpers\CountryList::display($c->country_code, $c->country) }} ({{ $c->country_code }})</span>
                                 </label>
                             @endforeach
                         </div>
@@ -192,7 +192,7 @@
 
                     {{-- Gametypes (multi, searchable) --}}
                     <div x-data="{ q: '' }">
-                        <label class="text-gray-400 text-xs block mb-2">Gametype
+                        <label class="text-gray-400 text-xs block mb-2">{{ __('site.gametype') }}
                             @if(count($selGametypes)) <span class="text-amber-400">({{ count($selGametypes) }})</span> @endif
                         </label>
                         <input type="text" x-model="q" placeholder="{{ __('messages.search_in_gametype') }}"
@@ -239,7 +239,7 @@
                     </button>
                     <a href="{{ route('tracker.servers', request()->only(['game','online','players','search'])) }}"
                        class="bg-gray-700 hover:bg-gray-600 text-gray-300 rounded px-4 py-1.5 text-sm font-medium transition">
-                        Reset
+                        {{ __('messages.reset') }}
                     </a>
                 </div>
             </form>
@@ -263,7 +263,7 @@
                             <a href="{{ $sortLink('map') }}" class="hover:text-white">{{ __('messages.map') }}{!! $sortIcon('map') !!}</a>
                         </th>
                         <th class="px-4 py-3">
-                            <a href="{{ $sortLink('gametype') }}" class="hover:text-white">Gametype{!! $sortIcon('gametype') !!}</a>
+                            <a href="{{ $sortLink('gametype') }}" class="hover:text-white">{{ __('site.gametype') }}{!! $sortIcon('gametype') !!}</a>
                         </th>
                         <th class="px-4 py-3 text-center">
                             <a href="{{ $sortLink('players') }}" class="hover:text-white">{{ __('messages.players') }}{!! $sortIcon('players') !!}</a>
@@ -405,11 +405,11 @@ document.getElementById('filterForm')?.addEventListener('submit', function(e) {
         if (refreshEnabled) {
             btn.classList.remove("bg-gray-700");
             btn.classList.add("bg-green-600");
-            btn.textContent = "Auto-Refresh: ON";
+            btn.textContent = @js(__('site.auto_refresh_on'));
         } else {
             btn.classList.remove("bg-green-600");
             btn.classList.add("bg-gray-700");
-            btn.textContent = "Auto-Refresh: OFF";
+            btn.textContent = @js(__('site.auto_refresh_off'));
         }
     }
 

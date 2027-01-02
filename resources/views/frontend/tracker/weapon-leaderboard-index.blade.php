@@ -1,14 +1,14 @@
-<x-layouts.app :title="'Weapon Mastery'">
+<x-layouts.app :title="__('site.weapon_mastery')">
 <div class="max-w-7xl mx-auto px-4 py-8">
 
     {{-- Header --}}
     <div class="flex flex-wrap items-center justify-between mb-8">
         <div>
-            <h1 class="text-3xl font-bold text-amber-500">Weapon Mastery</h1>
-            <p class="text-gray-400 text-sm mt-1">Global leaderboards — kills, accuracy, headshots per weapon</p>
+            <h1 class="text-3xl font-bold text-amber-500">{{ __('site.weapon_mastery') }}</h1>
+            <p class="text-gray-400 text-sm mt-1">{{ __('site.global_leaderboards_kills_accuracy_headshots') }}</p>
         </div>
         <nav class="text-sm text-gray-400 space-x-4">
-            <a href="{{ route('tracker.rankings') }}" class="hover:text-amber-400 transition">← Rankings</a>
+            <a href="{{ route('tracker.rankings') }}" class="hover:text-amber-400 transition">← {{ __('site.rankings') }}</a>
         </nav>
     </div>
 
@@ -39,7 +39,7 @@
         <div class="absolute inset-0 opacity-[0.03] pointer-events-none bg-[repeating-linear-gradient(45deg,transparent,transparent_20px,#f59e0b_20px,#f59e0b_21px)]"></div>
 
         <div class="relative px-8 py-10 md:px-14 md:py-14">
-            <div class="text-xs uppercase tracking-[0.4em] text-amber-500/80 mb-3">◈ Wall of Fame</div>
+            <div class="text-xs uppercase tracking-[0.4em] text-amber-500/80 mb-3">◈ {{ __('messages.wall_of_fame') }}</div>
 
             <div class="relative min-h-[12rem] md:min-h-[12rem]">
             <template x-for="(k, i) in kings" :key="k.bit">
@@ -57,24 +57,24 @@
                         <img :src="k.icon" :alt="k.weapon_name" class="w-full h-full object-contain filter drop-shadow-[0_0_20px_rgba(245,158,11,0.5)]" style="max-height: 16px; filter: brightness(0.9) sepia(1) hue-rotate(5deg) saturate(4);">
                     </div>
                     <div class="flex-1 text-center md:text-left">
-                        <div class="text-sm uppercase tracking-widest text-gray-500 mb-1" x-text="k.weapon_name + ' Master'"></div>
+                        <div class="text-sm uppercase tracking-widest text-gray-500 mb-1" x-text="@js(__('site.name_master', ['name' => '#N#'])).replace('#N#', k.weapon_name)"></div>
                         <a :href="'/players/' + k.player_id" class="inline-block text-4xl md:text-5xl font-bold text-white hover:text-amber-400 transition" x-html="k.player_name_html"></a>
                         <div class="flex flex-wrap gap-6 mt-4 justify-center md:justify-start">
                             <div>
                                 <div class="text-3xl font-bold text-amber-500" x-text="k.kills.toLocaleString()"></div>
-                                <div class="text-xs uppercase tracking-wider text-gray-500">Kills</div>
+                                <div class="text-xs uppercase tracking-wider text-gray-500">{{ __('messages.kills') }}</div>
                             </div>
                             <div>
                                 <div class="text-3xl font-bold text-red-400" x-text="k.headshots.toLocaleString()"></div>
-                                <div class="text-xs uppercase tracking-wider text-gray-500">Headshots</div>
+                                <div class="text-xs uppercase tracking-wider text-gray-500">{{ __('site.headshots') }}</div>
                             </div>
                             <div>
                                 <div class="text-3xl font-bold text-emerald-400" x-text="k.accuracy + '%'"></div>
-                                <div class="text-xs uppercase tracking-wider text-gray-500">Accuracy</div>
+                                <div class="text-xs uppercase tracking-wider text-gray-500">{{ __('site.accuracy') }}</div>
                             </div>
                         </div>
                         <a :href="'/tracker/weapons/' + k.weapon_slug" class="inline-flex items-center gap-1 mt-5 text-xs text-amber-500/70 hover:text-amber-400 transition">
-                            View full leaderboard →
+                            {{ __('site.view_full_leaderboard') }} →
                         </a>
                     </div>
                 </div>
@@ -128,11 +128,11 @@
                             <div class="text-white font-semibold text-sm truncate">{{ $weapon['name'] }}</div>
                             @if($stat && $stat->global_kills > 0)
                                 <div class="mt-2 text-xs text-gray-500 space-y-0.5">
-                                    <div><span class="text-amber-500 font-mono">{{ number_format($stat->global_kills) }}</span> kills</div>
+                                    <div><span class="text-amber-500 font-mono">{{ number_format($stat->global_kills) }}</span> {{ __('site.kills_lower') }}</div>
                                     <div>{{ $stat->active_players }} {{ \Illuminate\Support\Str::plural('player', $stat->active_players) }}</div>
                                 </div>
                             @else
-                                <div class="mt-2 text-xs text-gray-600 italic">No data yet</div>
+                                <div class="mt-2 text-xs text-gray-600 italic">{{ __('site.no_data_yet_2') }}</div>
                             @endif
                         </div>
                     </a>
@@ -145,8 +145,8 @@
     {{-- Empty-state fallback --}}
     @if(count($kings) === 0)
         <div class="text-center py-16 text-gray-500">
-            <p class="text-lg mb-2">No weapon data yet.</p>
-            <p class="text-sm">Enhanced-tracker servers need to report weapon stats before leaderboards populate.</p>
+            <p class="text-lg mb-2">{{ __('site.no_weapon_data_yet') }}</p>
+            <p class="text-sm">{{ __('site.enhanced_tracker_servers_need_to_report_weapon') }}</p>
         </div>
     @endif
 

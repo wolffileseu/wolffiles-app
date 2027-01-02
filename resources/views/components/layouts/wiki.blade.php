@@ -6,7 +6,7 @@
     'sidebarSlot' => null,    // optional extra sidebar items
 ])
 
-<x-layouts.app :title="$title ?? 'Wiki'">
+<x-layouts.app :title="$title ?? __('site.wiki')">
     {{-- No-Flash-of-Wrong-Theme: Inline script läuft VOR CSS-paint --}}
     <script>
         (function(){
@@ -27,7 +27,7 @@
 
     <div class="wiki-skin">
         <div class="wiki-container">
-            <button class="wiki-mobile-toggle" type="button">☰ Menu</button>
+            <button class="wiki-mobile-toggle" type="button">☰ {{ __('site.menu') }}</button>
 
             <x-wiki.tabs
                 :article="$article"

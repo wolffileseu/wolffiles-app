@@ -29,12 +29,12 @@ class NewComment extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject("New comment on \"{$this->commentableTitle}\"")
-            ->greeting("Hi {$notifiable->name}!")
-            ->line("{$this->comment->user->name} commented on \"{$this->commentableTitle}\":")
+            ->subject(__('mail.comment_subject', ['title' => $this->commentableTitle]))
+            ->greeting(__('mail.hi', ['name' => $notifiable->name]))
+            ->line(__('mail.comment_line', ['user' => $this->comment->user->name, 'title' => $this->commentableTitle]))
             ->line("\"{$this->comment->body}\"")
-            ->action('View', $this->commentableUrl)
-            ->line('Thank you for being part of Wolffiles.eu!');
+            ->action(__('mail.view'), $this->commentableUrl)
+            ->line(__('mail.thanks_member'));
     }
 
     public function toArray(object $notifiable): array

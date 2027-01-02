@@ -1,42 +1,42 @@
 <div x-data="bbcodeEditor()" class="bbcode-editor">
     {{-- Toolbar --}}
     <div class="flex flex-wrap items-center gap-1 p-2 bg-gray-900 border border-gray-700 rounded-t-lg">
-        <button type="button" @click="insert('b')" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="Bold">
+        <button type="button" @click="insert('b')" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="{{ __('site.bold') }}">
             <i class="fas fa-bold"></i>
         </button>
-        <button type="button" @click="insert('i')" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="Italic">
+        <button type="button" @click="insert('i')" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="{{ __('site.italic') }}">
             <i class="fas fa-italic"></i>
         </button>
-        <button type="button" @click="insert('u')" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="Underline">
+        <button type="button" @click="insert('u')" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="{{ __('site.underline') }}">
             <i class="fas fa-underline"></i>
         </button>
-        <button type="button" @click="insert('s')" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="Strikethrough">
+        <button type="button" @click="insert('s')" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="{{ __('site.strikethrough') }}">
             <i class="fas fa-strikethrough"></i>
         </button>
         <span class="border-l border-gray-700 mx-1 h-5"></span>
-        <button type="button" @click="insertUrl()" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="Link">
+        <button type="button" @click="insertUrl()" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="{{ __('site.link') }}">
             <i class="fas fa-link"></i>
         </button>
-        <button type="button" @click="insertImg()" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="Image">
+        <button type="button" @click="insertImg()" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="{{ __('site.image') }}">
             <i class="fas fa-image"></i>
         </button>
-        <button type="button" @click="insert('code')" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="Code">
+        <button type="button" @click="insert('code')" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="{{ __('site.code') }}">
             <i class="fas fa-code"></i>
         </button>
-        <button type="button" @click="insert('quote')" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="Quote">
+        <button type="button" @click="insert('quote')" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="{{ __('site.quote') }}">
             <i class="fas fa-quote-left"></i>
         </button>
-        <button type="button" @click="insert('spoiler')" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="Spoiler">
+        <button type="button" @click="insert('spoiler')" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="{{ __('site.spoiler') }}">
             <i class="fas fa-eye-slash"></i>
         </button>
         <span class="border-l border-gray-700 mx-1 h-5"></span>
-        <button type="button" @click="insertList()" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="List">
+        <button type="button" @click="insertList()" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="{{ __('site.list') }}">
             <i class="fas fa-list"></i>
         </button>
         <button type="button" @click="insertYoutube()" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="YouTube">
             <i class="fab fa-youtube"></i>
         </button>
-        <button type="button" @click="insertHr()" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="Line">
+        <button type="button" @click="insertHr()" class="px-2 py-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition text-sm" title="{{ __('site.line') }}">
             <i class="fas fa-minus"></i>
         </button>
 
@@ -48,17 +48,17 @@
             <button type="button" @click="tab = 'write'"
                     :class="tab === 'write' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'"
                     class="px-3 py-1 text-xs font-medium transition">
-                <i class="fas fa-pen mr-1"></i> Write
+                <i class="fas fa-pen mr-1"></i> {{ __('site.write') }}
             </button>
             <button type="button" @click="tab = 'preview'; updatePreview()"
                     :class="tab === 'preview' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'"
                     class="px-3 py-1 text-xs font-medium transition">
-                <i class="fas fa-eye mr-1"></i> Preview
+                <i class="fas fa-eye mr-1"></i> {{ __('site.preview') }}
             </button>
             <button type="button" @click="tab = 'split'; updatePreview()"
                     :class="tab === 'split' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'"
                     class="px-3 py-1 text-xs font-medium transition hidden sm:block">
-                <i class="fas fa-columns mr-1"></i> Split
+                <i class="fas fa-columns mr-1"></i> {{ __('site.split') }}
             </button>
         </div>
     </div>
@@ -85,7 +85,7 @@
              x-ref="preview"
              class="bg-gray-900/50 px-4 py-3 prose prose-invert max-w-none text-gray-300 min-h-[200px] overflow-y-auto"
              :class="tab === 'preview' ? 'rounded-b-lg' : 'rounded-br-lg'">
-            <span class="text-gray-600 italic">Preview...</span>
+            <span class="text-gray-600 italic">{{ __('site.preview_2') }}</span>
         </div>
     </div>
 </div>
@@ -114,14 +114,14 @@ function bbcodeEditor() {
             const sel = ta.value.substring(ta.selectionStart, ta.selectionEnd);
             const url = prompt('URL:', 'https://');
             if (!url) return;
-            const text = sel || prompt('Link Text:', url) || url;
+            const text = sel || prompt(@js(__('site.link_text')), url) || url;
             const s = ta.selectionStart;
             ta.value = ta.value.substring(0, s) + '[url=' + url + ']' + text + '[/url]' + ta.value.substring(ta.selectionEnd);
             ta.focus();
         },
 
         insertImg() {
-            const url = prompt('Image URL:', 'https://');
+            const url = prompt(@js(__('site.image_url')), 'https://');
             if (!url) return;
             const ta = this.getTA();
             const s = ta.selectionStart;
@@ -137,7 +137,7 @@ function bbcodeEditor() {
         },
 
         insertYoutube() {
-            const url = prompt('YouTube URL:', 'https://www.youtube.com/watch?v=');
+            const url = prompt(@js(__('site.youtube_url')), 'https://www.youtube.com/watch?v=');
             if (!url) return;
             const ta = this.getTA();
             const s = ta.selectionStart;

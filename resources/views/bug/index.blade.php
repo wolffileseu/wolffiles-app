@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight flex items-center gap-2">
-            🐛 Bug Tracker
+            🐛 {{ __('site.bug_tracker') }}
         </h2>
     </x-slot>
 
@@ -32,11 +32,11 @@
             <!-- Project Tiles -->
             <section>
                 <div class="flex items-center justify-between mb-4">
-                    <h3 class="text-lg font-semibold text-gray-800 dark:text-gray-200">Projects</h3>
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-gray-200">{{ __('site.projects') }}</h3>
                     @auth
                         <a href="{{ route('bug.create') }}"
                            class="inline-flex items-center gap-1 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-md">
-                            + Report Bug
+                            + {{ __('site.report_bug') }}
                         </a>
                     @endauth
                 </div>
@@ -56,9 +56,9 @@
                                 <p class="text-sm text-gray-600 dark:text-gray-400 mb-3 line-clamp-2">{{ $project->description }}</p>
                             @endif
                             <div class="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
-                                <span><strong class="text-amber-600 dark:text-amber-400">{{ $project->open_tasks_count }}</strong> open</span>
+                                <span><strong class="text-amber-600 dark:text-amber-400">{{ $project->open_tasks_count }}</strong> {{ __('site.open_lower') }}</span>
                                 <span>·</span>
-                                <span>{{ $project->tasks_count }} total</span>
+                                <span>{{ __('site.n_total', ['n' => $project->tasks_count]) }}</span>
                             </div>
                         </a>
                     @endforeach
@@ -67,7 +67,7 @@
 
             <!-- Recent Activity -->
             <section>
-                <h3 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">Recent Activity</h3>
+                <h3 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">{{ __('tracker.recent_activity') }}</h3>
                 <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
                     @forelse($recentTasks as $task)
                         <a href="{{ route('bug.show', [$task->project->slug, $task->task_number]) }}"
@@ -87,7 +87,7 @@
                             <span class="text-xs text-gray-400 whitespace-nowrap">{{ $task->last_activity_at?->diffForHumans() }}</span>
                         </a>
                     @empty
-                        <p class="p-6 text-center text-sm text-gray-500 dark:text-gray-400">No tasks yet. Be the first to report one!</p>
+                        <p class="p-6 text-center text-sm text-gray-500 dark:text-gray-400">{{ __('site.no_tasks_yet_be_the_first_to_report_one') }}</p>
                     @endforelse
                 </div>
             </section>

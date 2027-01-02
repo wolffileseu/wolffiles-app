@@ -1,29 +1,29 @@
-<x-layouts.app :title="'World Map'">
+<x-layouts.app :title="__('site.world_map')">
 <div class="max-w-7xl mx-auto px-4 py-8">
     <div class="flex flex-wrap items-center justify-between mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-amber-500">World Map</h1>
-            <p class="text-gray-400 mt-1">Live server locations around the world</p>
+            <h1 class="text-3xl font-bold text-amber-500">{{ __('site.world_map') }}</h1>
+            <p class="text-gray-400 mt-1">{{ __('site.live_server_locations_around_the_world') }}</p>
         </div>
-        <a href="{{ route('tracker.index') }}" class="text-amber-400 hover:text-amber-300">&larr; Back to Tracker</a>
+        <a href="{{ route('tracker.index') }}" class="text-amber-400 hover:text-amber-300">&larr; {{ __('site.back_to_tracker') }}</a>
     </div>
 
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div class="bg-gray-800 rounded-lg p-4 text-center">
             <div class="text-2xl font-bold text-green-400">{{ $stats['total_servers'] }}</div>
-            <div class="text-gray-400 text-sm">Servers Online</div>
+            <div class="text-gray-400 text-sm">{{ __('messages.servers_online') }}</div>
         </div>
         <div class="bg-gray-800 rounded-lg p-4 text-center">
             <div class="text-2xl font-bold text-amber-400">{{ $stats['total_players'] }}</div>
-            <div class="text-gray-400 text-sm">Players Online</div>
+            <div class="text-gray-400 text-sm">{{ __('messages.players_online') }}</div>
         </div>
         <div class="bg-gray-800 rounded-lg p-4 text-center">
             <div class="text-2xl font-bold text-blue-400">{{ count($stats['countries']) }}</div>
-            <div class="text-gray-400 text-sm">Countries</div>
+            <div class="text-gray-400 text-sm">{{ __('site.countries') }}</div>
         </div>
         <div class="bg-gray-800 rounded-lg p-4 text-center">
-            <div class="text-2xl font-bold text-purple-400">{{ $stats['countries']->first()?->country ?? '-' }}</div>
-            <div class="text-gray-400 text-sm">Most Active</div>
+            <div class="text-2xl font-bold text-purple-400">{{ \App\Helpers\CountryList::display($stats['countries']->first()?->country_code, $stats['countries']->first()?->country) ?? '-' }}</div>
+            <div class="text-gray-400 text-sm">{{ __('site.most_active') }}</div>
         </div>
     </div>
 
@@ -32,16 +32,16 @@
     </div>
 
     <div class="bg-gray-800 rounded-lg p-6">
-        <h2 class="text-lg font-semibold text-white mb-4">Players by Country</h2>
+        <h2 class="text-lg font-semibold text-white mb-4">{{ __('site.players_by_country') }}</h2>
         <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
             @foreach($stats['countries'] as $country)
             <div class="flex items-center gap-2 bg-gray-700/50 rounded-lg px-3 py-2">
                 @if($country->country_code)
-                <img src="https://flagcdn.com/{{ strtolower($country->country_code) }}.svg" alt="{{ strtoupper($country->country_code) }} flag" class="w-5 h-3 rounded-sm object-cover">
+                <img src="https://flagcdn.com/{{ strtolower($country->country_code) }}.svg" alt="{{ __('site.country_flag', ['country' => strtoupper($country->country_code)]) }}" class="w-5 h-3 rounded-sm object-cover">
                 @endif
                 <div class="flex-1 min-w-0">
-                    <div class="text-white text-sm font-medium truncate">{{ $country->country ?? strtoupper($country->country_code) }}</div>
-                    <div class="text-gray-400 text-xs">{{ $country->count }} srv &middot; {{ $country->players }} players</div>
+                    <div class="text-white text-sm font-medium truncate">{{ \App\Helpers\CountryList::display($country->country_code, $country->country) ?? strtoupper($country->country_code) }}</div>
+                    <div class="text-gray-400 text-xs">{{ __('site.srv_players_b', ['servers' => $country->count, 'players' => $country->players]) }}</div>
                 </div>
             </div>
             @endforeach
@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded',function(){
         var m=L.marker([s.latitude,s.longitude],{icon:icon});
         m.bindPopup('<div class="server-popup"><div class="name">'+(s.hostname_clean||s.ip)+'</div><div>'+
             (s.current_map||'-')+'</div><div class="players">'+s.current_players+'/'+s.max_players+'</div>'+
-            '<a href="/servers/'+s.id+'" class="connect">Details</a> <a href="et://'+s.ip+':'+s.port+'" class="connect" style="background:#22c55e">Connect</a></div>');
+            '<a href="/servers/'+s.id+'" class="connect">' + @js(__('site.details')) + '</a> <a href="et://'+s.ip+':'+s.port+'" class="connect" style="background:#22c55e">' + @js(__('site.connect_verb')) + '</a></div>');
         markers.addLayer(m);
     });
     map.addLayer(markers);

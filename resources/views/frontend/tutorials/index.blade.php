@@ -1,10 +1,10 @@
-<x-layouts.app title="Tutorials">
+<x-layouts.app :title="__('site.tutorials')">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="flex justify-between items-center mb-8">
-            <h1 class="text-3xl font-bold text-white">🎓 Tutorials</h1>
+            <h1 class="text-3xl font-bold text-white">🎓 {{ __('site.tutorials') }}</h1>
             @auth
                 <a href="{{ route('tutorials.create') }}" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-                    + Tutorial erstellen
+                    + {{ __('site.create_tutorial') }}
                 </a>
             @endauth
         </div>
@@ -12,10 +12,10 @@
         {{-- Search & Filters --}}
         <div class="bg-gray-800 rounded-lg border border-gray-700 p-4 mb-8">
             <form action="{{ route('tutorials.index') }}" method="GET" class="flex flex-wrap gap-4">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Tutorials durchsuchen..."
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('site.search_tutorials') }}"
                        class="flex-1 min-w-[200px] bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-2 text-sm">
                 <select name="category" class="bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-2 text-sm">
-                    <option value="">Alle Kategorien</option>
+                    <option value="">{{ __('messages.all_categories') }}</option>
                     @foreach($categories as $cat)
                         <option value="{{ $cat->slug }}" {{ request('category') == $cat->slug ? 'selected' : '' }}>
                             {{ $cat->name }} ({{ $cat->published_tutorials_count }})
@@ -23,17 +23,17 @@
                     @endforeach
                 </select>
                 <select name="difficulty" class="bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-2 text-sm">
-                    <option value="">Alle Schwierigkeiten</option>
-                    <option value="beginner" {{ request('difficulty') == 'beginner' ? 'selected' : '' }}>🟢 Anfänger</option>
-                    <option value="intermediate" {{ request('difficulty') == 'intermediate' ? 'selected' : '' }}>🟡 Fortgeschritten</option>
-                    <option value="advanced" {{ request('difficulty') == 'advanced' ? 'selected' : '' }}>🔴 Experte</option>
+                    <option value="">{{ __('site.all_levels') }}</option>
+                    <option value="beginner" {{ request('difficulty') == 'beginner' ? 'selected' : '' }}>🟢 {{ __('site.beginner') }}</option>
+                    <option value="intermediate" {{ request('difficulty') == 'intermediate' ? 'selected' : '' }}>🟡 {{ __('site.intermediate') }}</option>
+                    <option value="advanced" {{ request('difficulty') == 'advanced' ? 'selected' : '' }}>🔴 {{ __('site.expert') }}</option>
                 </select>
                 <select name="sort" class="bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-2 text-sm">
-                    <option value="newest" {{ request('sort') == 'newest' ? 'selected' : '' }}>Neueste</option>
-                    <option value="popular" {{ request('sort') == 'popular' ? 'selected' : '' }}>Beliebteste</option>
-                    <option value="helpful" {{ request('sort') == 'helpful' ? 'selected' : '' }}>Am hilfreichsten</option>
+                    <option value="newest" {{ request('sort') == 'newest' ? 'selected' : '' }}>{{ __('site.newest') }}</option>
+                    <option value="popular" {{ request('sort') == 'popular' ? 'selected' : '' }}>{{ __('site.most_popular') }}</option>
+                    <option value="helpful" {{ request('sort') == 'helpful' ? 'selected' : '' }}>{{ __('site.most_helpful') }}</option>
                 </select>
-                <button class="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg text-sm font-medium">Suchen</button>
+                <button class="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg text-sm font-medium">{{ __('messages.search') }}</button>
             </form>
         </div>
 
@@ -64,7 +64,7 @@
                                 {{ $tutorial->difficulty === 'beginner' ? 'bg-green-900/50 text-green-400' : '' }}
                                 {{ $tutorial->difficulty === 'intermediate' ? 'bg-amber-900/50 text-amber-400' : '' }}
                                 {{ $tutorial->difficulty === 'advanced' ? 'bg-red-900/50 text-red-400' : '' }}">
-                                {{ $tutorial->difficulty === 'beginner' ? '🟢 Anfänger' : ($tutorial->difficulty === 'intermediate' ? '🟡 Fortgeschritten' : '🔴 Experte') }}
+                                {{ $tutorial->difficulty === 'beginner' ? ('🟢 '.__('site.beginner')) : ($tutorial->difficulty === 'intermediate' ? ('🟡 '.__('site.intermediate')) : ('🔴 '.__('site.expert'))) }}
                             </span>
                             @if($tutorial->category)
                                 <span class="text-xs px-2 py-0.5 rounded bg-gray-700 text-gray-400">{{ $tutorial->category->name }}</span>
@@ -82,7 +82,7 @@
                             <div class="flex items-center gap-3">
                                 <span>{{ $tutorial->user?->name }}</span>
                                 @if($tutorial->estimated_minutes)
-                                    <span>⏱ {{ $tutorial->estimated_minutes }} min</span>
+                                    <span>⏱ {{ __('site.minutes_short', ['n' => $tutorial->estimated_minutes]) }}</span>
                                 @endif
                             </div>
                             <div class="flex items-center gap-3">
@@ -96,9 +96,9 @@
                 </article>
             @empty
                 <div class="col-span-3 text-center py-12 text-gray-500">
-                    <p class="text-lg mb-2">Noch keine Tutorials vorhanden.</p>
+                    <p class="text-lg mb-2">{{ __('site.no_tutorials_yet') }}</p>
                     @auth
-                        <a href="{{ route('tutorials.create') }}" class="text-amber-400 hover:underline">Erstelle das erste Tutorial!</a>
+                        <a href="{{ route('tutorials.create') }}" class="text-amber-400 hover:underline">{{ __('site.create_tutorial') }}</a>
                     @endauth
                 </div>
             @endforelse

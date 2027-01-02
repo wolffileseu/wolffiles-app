@@ -47,8 +47,8 @@ Route::get('/v1/bots/{mapName}/download', [\App\Http\Controllers\Api\BotApiContr
 // Wayback-Archiv lesen (Wissensserver), nur mit Token
 Route::prefix('v1/wayback')->middleware(['throttle:600,1,wayback', \App\Http\Middleware\WaybackApiToken::class])->group(function () {
     Route::get('/sites', [\App\Http\Controllers\Api\WaybackApiController::class, 'sites']);
-    Route::get('/sites/{site}/pages', [\App\Http\Controllers\Api\WaybackApiController::class, 'pages'])->whereNumber('site');
-    Route::get('/pages/{page}', [\App\Http\Controllers\Api\WaybackApiController::class, 'content'])->whereNumber('page');
+    Route::get('/sites/{site}/pages', [\App\Http\Controllers\Api\WaybackApiController::class, 'pages'])->where('site', '[0-9]{1,18}');
+    Route::get('/pages/{page}', [\App\Http\Controllers\Api\WaybackApiController::class, 'content'])->where('page', '[0-9]{1,18}');
 });
 
 Route::post('/heatmap', [\App\Http\Controllers\Api\HeatmapController::class, 'store'])->middleware('throttle:60,1,heatmap');

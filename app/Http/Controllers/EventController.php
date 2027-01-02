@@ -75,6 +75,6 @@ class EventController extends Controller
 
         Event::create($validated);
 
-        return redirect()->route('events.index')->with('success', __('Event eingereicht! Ein Moderator wird es pruefen.'));
+        return redirect()->route('events.index')->with('success', __('site.event_submitted_a_moderator_will_check_it'));
     }
 }

@@ -26,7 +26,7 @@
                     <img src="{{ $post->user?->avatar_url }}" class="w-6 h-6 rounded-full">
                     <a href="{{ route('profile.show', $post->user) }}" class="text-amber-400 hover:underline">{{ $post->user?->name }}</a>
                 </div>
-                <span>{{ $post->published_at?->format('d. F Y') }}</span>
+                <span>{{ $post->published_at?->translatedFormat('d. F Y') }}</span>
                 <span>{{ $post->view_count }} {{ __("messages.views_count") }}</span>
             </div>
 

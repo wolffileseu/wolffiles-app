@@ -37,7 +37,7 @@ class ServerManageController extends Controller
             }
         }
 
-        abort(403, 'You do not have permission to manage this server.');
+        abort(403, __('site.you_do_not_have_permission_to_manage_this_server'));
     }
 
     /** Server-manage dashboard. */
@@ -77,9 +77,9 @@ class ServerManageController extends Controller
             'server_logo_url'   => 'nullable|url|max:500',
             'server_banner_url' => 'nullable|url|max:500',
         ], [
-            'slug.regex' => 'Slug must start with a letter and contain only lowercase letters, numbers, and dashes.',
-            'slug.not_in' => 'This slug is reserved.',
-            'slug.unique' => 'This slug is already taken by another server.',
+            'slug.regex' => __('site.slug_must_start_with_a_letter_and_contain_only'),
+            'slug.not_in' => __('site.this_slug_is_reserved'),
+            'slug.unique' => __('site.this_slug_is_already_taken_by_another_server'),
         ]);
 
         // Empty slug → null in DB
@@ -89,7 +89,7 @@ class ServerManageController extends Controller
         if ($data['slug'] !== $server->slug) {
             if ($slugLocked) {
                 $daysLeft = 30 - (int) $server->slug_changed_at->diffInDays(now());
-                return back()->withInput()->with('error', __('Slug change is locked for :n more day(s).', ['n' => $daysLeft]));
+                return back()->withInput()->with('error', __('site.slug_change_is_locked_for_n_more_day_s', ['n' => $daysLeft]));
             }
             $data['slug_changed_at'] = now();
         } else {
@@ -98,7 +98,7 @@ class ServerManageController extends Controller
 
         $server->update($data);
 
-        return back()->with('success', __('Server settings saved.'));
+        return back()->with('success', __('site.server_settings_saved'));
     }
 
     /** Link the server to a clan (must be a clan the user manages). */
@@ -115,14 +115,14 @@ class ServerManageController extends Controller
             ->where('user_id', auth()->id())
             ->whereIn('role', [ClanManager::ROLE_LEADER, ClanManager::ROLE_OWNER])
             ->exists();
-        abort_unless($allowed, 403, 'You are not a manager of that clan.');
+        abort_unless($allowed, 403, __('site.you_are_not_a_manager_of_that_clan'));
 
         $server->update([
             'claimed_by_clan_id'  => $data['clan_id'],
             'is_visible_for_clan' => true,
         ]);
 
-        return back()->with('success', __('Server linked to clan.'));
+        return back()->with('success', __('site.server_linked_to_clan'));
     }
 
     /** Unlink the server from its current clan. */
@@ -135,6 +135,6 @@ class ServerManageController extends Controller
             'is_visible_for_clan' => false,
         ]);
 
-        return back()->with('success', __('Server unlinked from clan.'));
+        return back()->with('success', __('site.server_unlinked_from_clan'));
     }
 }

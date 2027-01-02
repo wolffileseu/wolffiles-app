@@ -60,7 +60,7 @@ class DmController extends Controller
             ->values();
 
         return view("frontend.dm.inbox", [
-            "title"        => __("Postfach"),
+            "title"        => __('site.inbox'),
             "participants" => $participants,
             "renderer"     => $this->renderer,
         ]);
@@ -75,7 +75,7 @@ class DmController extends Controller
 
         // Authorization: user must be a participant
         if (! $conversation->hasParticipant($user->id)) {
-            abort(403, __("You are not a participant of this conversation."));
+            abort(403, __('site.you_are_not_a_participant_of_this_conversation'));
         }
 
         // Mark as read
@@ -93,7 +93,7 @@ class DmController extends Controller
             ->get();
 
         return view("frontend.dm.show", [
-            "title"        => $conversation->subject ?? __("Conversation"),
+            "title"        => $conversation->subject ?? __('site.conversation'),
             "conversation" => $conversation,
             "messages"     => $messages,
             "participants" => $participants,
@@ -270,7 +270,7 @@ class DmController extends Controller
     {
         $user = Auth::user();
         $this->conversations->softDeleteForUser($user, $conversation);
-        return redirect()->route("dm.inbox")->with("status", __("Conversation removed from inbox."));
+        return redirect()->route("dm.inbox")->with("status", __('site.conversation_removed_from_inbox'));
     }
 
     /**

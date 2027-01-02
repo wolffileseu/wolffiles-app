@@ -5,15 +5,15 @@
     $mode     = $isVideo ? 'player' : 'card';
 
     $typeBadge = match (true) {
-        $isVideo => ['icon' => '🎬', 'label' => 'Video'],
-        $isMap   => ['icon' => '🗺️', 'label' => 'Map'],
+        $isVideo => ['icon' => '🎬', 'label' => __('site.video')],
+        $isMap   => ['icon' => '🗺️', 'label' => __('messages.map')],
         default  => match (strtolower($file->file_extension ?? '')) {
             'pk3'   => ['icon' => '📦', 'label' => 'PK3'],
             'lua'   => ['icon' => '📜', 'label' => 'Lua'],
-            'zip'   => ['icon' => '📦', 'label' => 'Archive'],
+            'zip'   => ['icon' => '📦', 'label' => __('site.archive')],
             'cfg'   => ['icon' => '⚙️', 'label' => 'Config'],
             'way'   => ['icon' => '🤖', 'label' => 'Waypoint'],
-            default => ['icon' => '📄', 'label' => strtoupper($file->file_extension ?? 'File')],
+            default => ['icon' => '📄', 'label' => strtoupper($file->file_extension ?? __('site.file'))],
         },
     };
 
@@ -78,21 +78,21 @@
                 <span>⬇ {{ number_format($file->download_count) }}</span>
                 <span>👁 {{ number_format($file->view_count) }}</span>
                 @if($file->is_featured)
-                    <span style="color:#f59e0b;">⭐ Featured</span>
+                    <span style="color:#f59e0b;">⭐ {{ __('site.featured') }}</span>
                 @endif
             </div>
 
             <div class="embed-card-actions">
                 @if($isMap)
                     <a href="{{ route('files.show', $file) }}" target="_blank" rel="noopener" class="embed-card-cta">
-                        🗺️ 3D Preview
+                        🗺️ {{ __('site.3d_preview') }}
                     </a>
                     <a href="{{ route('files.download', $file) }}" target="_blank" rel="noopener" class="embed-card-cta secondary">
-                        ⬇ Download
+                        ⬇ {{ __('messages.download') }}
                     </a>
                 @else
                     <a href="{{ route('files.download', $file) }}" target="_blank" rel="noopener" class="embed-card-cta">
-                        ⬇ Download
+                        ⬇ {{ __('messages.download') }}
                     </a>
                     <a href="{{ route('files.show', $file) }}" target="_blank" rel="noopener" class="embed-brand">
                         ▶ wolffiles.eu

@@ -67,7 +67,7 @@ class TestserverController extends Controller
 
         if ($existing) {
             return redirect()->route('testserver.show', $existing->session_token)
-                ->with('info', 'Du hast bereits eine aktive Session');
+                ->with('info', __('testserver.error_already_active'));
         }
 
         return view('frontend.testserver.launch', [
@@ -98,7 +98,7 @@ class TestserverController extends Controller
         if ($settings->require_login && !auth()->check()) {
             return response()->json([
                 'success' => false,
-                'error'   => 'Für Testsessions ist ein Login erforderlich.',
+                'error'   => __('testserver.error_login_required'),
             ], 403);
         }
 
@@ -111,9 +111,7 @@ class TestserverController extends Controller
             if ($limit['limited']) {
                 return response()->json([
                     'success' => false,
-                    'error'   => "Rate-Limit erreicht ({$limit['hour_count']}/{$maxHour} pro Stunde, "
-                                . "{$limit['day_count']}/{$maxDay} pro Tag). "
-                                . "Bitte später erneut versuchen.",
+                    'error'   => __('testserver.error_rate_limit'),
                 ], 429);
             }
 
@@ -125,7 +123,7 @@ class TestserverController extends Controller
                         - (int) $lastSession->created_at->diffInMinutes(now());
                     return response()->json([
                         'success' => false,
-                        'error'   => "Bitte warte noch {$waitMin} Minute(n) bis zur nächsten Session.",
+                        'error'   => __('testserver.error_cooldown', ['min' => $waitMin]),
                     ], 429);
                 }
             }
@@ -136,7 +134,7 @@ class TestserverController extends Controller
         if ($active) {
             return response()->json([
                 'success'  => false,
-                'error'    => 'Du hast bereits eine aktive Session.',
+                'error'    => __('testserver.error_already_active'),
                 'redirect' => route('testserver.show', $active->session_token),
             ], 409);
         }
@@ -149,7 +147,7 @@ class TestserverController extends Controller
         if (!$server || !$server->isAvailable()) {
             return response()->json([
                 'success' => false,
-                'error'   => 'Dieser Server ist gerade nicht verfügbar.',
+                'error'   => __('testserver.error_server_not_available'),
             ], 409);
         }
 
@@ -158,7 +156,7 @@ class TestserverController extends Controller
         if ($mapFile && $mapFile->testserverGame() && $mapFile->testserverGame() !== $server->game()) {
             return response()->json([
                 'success' => false,
-                'error'   => 'Diese Map passt nicht zu diesem Server.',
+                'error'   => __('site.map_not_for_server'),
             ], 422);
         }
 
@@ -167,7 +165,7 @@ class TestserverController extends Controller
         if (!in_array($data['mod_slug'], $allowedSlugs)) {
             return response()->json([
                 'success' => false,
-                'error'   => 'Dieser Mod ist auf diesem Server nicht erlaubt.',
+                'error'   => __('testserver.error_mod_not_allowed'),
             ], 422);
         }
 
@@ -208,7 +206,7 @@ class TestserverController extends Controller
 
         if (!$session) {
             return redirect()->route('testserver.launch')
-                ->with('error', 'Session nicht gefunden.');
+                ->with('error', __('site.session_not_found'));
         }
 
         return view('frontend.testserver.show', [
@@ -270,7 +268,7 @@ class TestserverController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Session wird beendet, Server resetted in wenigen Sekunden.',
+            'message' => __('testserver.session_cancel_success'),
         ]);
     }
 

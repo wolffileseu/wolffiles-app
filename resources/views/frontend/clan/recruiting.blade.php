@@ -1,13 +1,13 @@
-<x-layouts.app :title="'Recruiting Clans'">
+<x-layouts.app :title="__('site.recruiting_clans')">
 <div class="max-w-7xl mx-auto px-4 py-8">
 
     <div class="flex flex-wrap items-center justify-between mb-6 gap-3">
         <div>
-            <h1 class="text-3xl font-bold text-amber-500">Recruiting Clans</h1>
-            <p class="text-gray-400 mt-1">Clans currently looking for new members</p>
+            <h1 class="text-3xl font-bold text-amber-500">{{ __('site.recruiting_clans') }}</h1>
+            <p class="text-gray-400 mt-1">{{ __('site.clans_currently_looking_for_new_members') }}</p>
         </div>
         <div class="flex gap-3">
-            <a href="{{ route('tracker.clans') }}" class="text-amber-400 hover:text-amber-300 text-sm">All clans &rarr;</a>
+            <a href="{{ route('tracker.clans') }}" class="text-amber-400 hover:text-amber-300 text-sm">{{ __('site.all_clans') }} &rarr;</a>
         </div>
     </div>
 
@@ -50,22 +50,22 @@
             <div class="grid grid-cols-3 gap-2 text-center text-xs mb-3 pt-3 border-t border-gray-700/50">
                 <div>
                     <div class="text-white font-bold">{{ $activeCount }}<span class="text-gray-500">/{{ $memberCount }}</span></div>
-                    <div class="text-gray-500">Active</div>
+                    <div class="text-gray-500">{{ __('site.active') }}</div>
                 </div>
                 <div>
                     <div class="text-amber-400 font-bold">{{ $clan->news_count }}</div>
-                    <div class="text-gray-500">News</div>
+                    <div class="text-gray-500">{{ __('site.news') }}</div>
                 </div>
                 <div>
                     <div class="text-gray-300 font-bold text-[11px]">{{ $lastSeen ? $lastSeen->diffForHumans(null, true) : '—' }}</div>
-                    <div class="text-gray-500">Last seen</div>
+                    <div class="text-gray-500">{{ __('messages.last_seen') }}</div>
                 </div>
             </div>
 
             {{-- Latest news teaser --}}
             @if($latestNews)
             <div class="text-xs text-gray-400 mb-3 pb-3 border-b border-gray-700/50">
-                <span class="text-gray-500 uppercase tracking-wide">Latest:</span>
+                <span class="text-gray-500 uppercase tracking-wide">{{ __('site.latest') }}</span>
                 <span class="text-gray-300">{{ \Illuminate\Support\Str::limit($latestNews->title, 50) }}</span>
                 <span class="text-gray-600">· {{ $latestNews->published_at?->diffForHumans() }}</span>
             </div>
@@ -73,8 +73,8 @@
 
             {{-- Actions: pinned to bottom --}}
             <div class="mt-auto flex gap-2">
-                <a href="{{ route('tracker.clan.show', $tc?->id ?? $clan->id) }}" class="flex-1 px-3 py-2 bg-amber-500 hover:bg-amber-400 text-gray-900 font-semibold text-sm rounded text-center transition">Apply &rarr;</a>
-                <a href="{{ route('tracker.clan.show', $tc?->id ?? $clan->id) }}" class="px-3 py-2 bg-gray-700 hover:bg-gray-600 text-gray-300 text-sm rounded text-center transition">Details</a>
+                <a href="{{ route('tracker.clan.show', $tc?->id ?? $clan->id) }}" class="flex-1 px-3 py-2 bg-amber-500 hover:bg-amber-400 text-gray-900 font-semibold text-sm rounded text-center transition">{{ __('site.apply') }} &rarr;</a>
+                <a href="{{ route('tracker.clan.show', $tc?->id ?? $clan->id) }}" class="px-3 py-2 bg-gray-700 hover:bg-gray-600 text-gray-300 text-sm rounded text-center transition">{{ __('site.details') }}</a>
             </div>
         </div>
         @endforeach
@@ -86,8 +86,8 @@
 
     @else
     <div class="bg-gray-800 rounded-lg border border-gray-700/50 p-12 text-center">
-        <p class="text-gray-400 text-lg">No clans are currently recruiting.</p>
-        <p class="text-gray-500 text-sm mt-2">Check back later or browse <a href="{{ route('tracker.clans') }}" class="text-amber-400 hover:text-amber-300">all clans</a>.</p>
+        <p class="text-gray-400 text-lg">{{ __('site.no_clans_are_currently_recruiting') }}</p>
+        <p class="text-gray-500 text-sm mt-2">{{ __('site.check_back_later_or_browse') }} <a href="{{ route('tracker.clans') }}" class="text-amber-400 hover:text-amber-300">{{ __('site.all_clans_link') }}</a>.</p>
     </div>
     @endif
 

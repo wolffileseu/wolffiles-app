@@ -19,17 +19,17 @@
             <input type="hidden" name="commentable_type" value="{{ get_class($commentable) }}">
             <input type="hidden" name="commentable_id" value="{{ $commentable->id }}">
 
-            <textarea name="body" rows="3" required maxlength="2000" placeholder="Write a comment..."
+            <textarea name="body" rows="3" required maxlength="2000" placeholder="{{ __('site.write_a_comment') }}"
                       class="w-full bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-3 focus:ring-amber-500 focus:border-amber-500 mb-3">{{ old('body') }}</textarea>
             @error('body') <p class="text-red-400 text-sm mb-2">{{ $message }}</p> @enderror
 
             <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
-                Post Comment
+                {{ __('site.post_comment') }}
             </button>
         </form>
     @else
         <p class="text-gray-400 mb-6">
-            <a href="{{ route('login') }}" class="text-amber-400 hover:underline">{{ __('messages.login') }}</a> to leave a comment.
+            <a href="{{ route('login') }}" class="text-amber-400 hover:underline">{{ __('messages.forum_login_to_reply') }}</a> {{ __('site.to_leave_a_comment') }}
         </p>
     @endauth
 
@@ -37,11 +37,11 @@
     @forelse($comments as $comment)
         <div class="border-t border-gray-700 py-4 {{ !$loop->first ? '' : 'border-t-0' }}">
             <div class="flex items-start space-x-3">
-                <img src="{{ $comment->user?->avatar_url ?? 'https://ui-avatars.com/api/?name=User&background=random' }}" class="w-8 h-8 rounded-full flex-shrink-0" alt="{{ $comment->user?->name ?? 'User' }} avatar">
+                <img src="{{ $comment->user?->avatar_url ?? 'https://ui-avatars.com/api/?name=User&background=random' }}" class="w-8 h-8 rounded-full flex-shrink-0" alt="{{ __('site.avatar_of_name', ['name' => $comment->user?->name ?? __('site.user')]) }}">
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center space-x-2 mb-1">
                         <a href="{{ route('profile.show', $comment->user ?? 1) }}" class="text-amber-400 text-sm font-medium hover:underline">
-                            {{ $comment->user?->name ?? 'Unknown' }}
+                            {{ $comment->user?->name ?? __('site.unknown') }}
                         </a><x-birthday-cake :user="$comment->user" />
                         <span class="text-gray-500 text-xs">{{ $comment->created_at->diffForHumans() }}</span>
                     </div>
@@ -51,12 +51,12 @@
                 @if(auth()->id() === $comment->user_id || auth()->user()?->isModerator())
                     <form method="POST" action="{{ route('comments.destroy', $comment) }}" class="flex-shrink-0">
                         @csrf @method('DELETE')
-                        <button type="submit" class="text-gray-500 hover:text-red-400 text-xs" onclick="return confirm('Delete this comment?')">✕</button>
+                        <button type="submit" class="text-gray-500 hover:text-red-400 text-xs" onclick="return confirm(@js(__('site.delete_this_comment')))">✕</button>
                     </form>
                 @endif
             </div>
         </div>
     @empty
-        <p class="text-gray-500 text-sm">No comments yet. Be the first!</p>
+        <p class="text-gray-500 text-sm">{{ __('site.no_comments_yet_be_the_first') }}</p>
     @endforelse
 </div>

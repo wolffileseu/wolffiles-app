@@ -24,7 +24,7 @@ class BadgeEarned extends Notification
             'badge_id' => $this->badge->id,
             'badge_name' => $this->badge->name,
             'badge_icon' => $this->badge->icon,
-            'message' => "Du hast das Abzeichen \"{$this->badge->name}\" verdient! {$this->badge->icon}",
+            'message' => __('mail.badge_earned', ['name' => $this->badge->name]) . ' ' . $this->badge->icon,
         ];
     }
 }

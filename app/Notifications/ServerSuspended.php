@@ -21,12 +21,12 @@ class ServerSuspended extends Notification
     public function toMail($notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject("⏸️ Server suspendiert: {$this->order->server_name}")
-            ->greeting("Hallo {$notifiable->name}!")
-            ->line("Dein Gameserver **{$this->order->server_name}** wurde suspendiert, da die Laufzeit abgelaufen ist.")
-            ->line("Deine Server-Daten bleiben noch **30 Tage** erhalten. Danach werden sie unwiderruflich gelöscht.")
-            ->action('Jetzt verlängern & reaktivieren', route('hosting.renew', $this->order))
-            ->line('Bei Fragen wende dich an uns über Discord.');
+            ->subject(__('mail.suspended_subject', ['server' => $this->order->server_name]))
+            ->greeting(__('mail.hi', ['name' => $notifiable->name]))
+            ->line(__('mail.suspended_line', ['server' => $this->order->server_name]))
+            ->line(__('mail.suspended_hint'))
+            ->action(__('mail.suspended_action'), route('hosting.renew', $this->order))
+            ->line(__('mail.suspended_contact'));
     }
 
     public function toArray($notifiable): array
@@ -35,7 +35,7 @@ class ServerSuspended extends Notification
             'type' => 'server_suspended',
             'order_id' => $this->order->id,
             'server_name' => $this->order->server_name,
-            'message' => "Server \"{$this->order->server_name}\" wurde suspendiert.",
+            'message' => __('mail.suspended_short', ['server' => $this->order->server_name]),
         ];
     }
 }

@@ -16,6 +16,7 @@ use Spatie\Permission\Traits\HasRoles;
 use Laravel\Sanctum\HasApiTokens;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use App\Models\Pm\PmConversation;
 use App\Models\Pm\PmUserSetting;
 use App\Models\Pm\PmUserBlock;
@@ -32,7 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property bool $is_active
  * @property-read Collection $badges
  */
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, HasLocalePreference
 {
     use HasApiTokens, HasFactory, Notifiable, HasRoles, SoftDeletes;
 
@@ -45,6 +46,12 @@ class User extends Authenticatable implements FilamentUser
     ];
 
     protected $hidden = ['password', 'remember_token'];
+
+    /** Sprache für E-Mails und Benachrichtigungen; ohne Angabe die der Seite. */
+    public function preferredLocale(): ?string
+    {
+        return array_key_exists((string) $this->locale, config('languages', [])) ? $this->locale : null;
+    }
 
     protected function casts(): array
     {

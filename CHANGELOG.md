@@ -7,6 +7,61 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.80 – 2027-01-02
+
+### Neu
+- API: `GET /api/v1/files` mit Filtern (Spielart, Video, Autor, Jahr, Spiel, Kategorie), 10 Sortierungen und Blättern; dieselben Filter in Suche, latest, top, trending und random.
+- API-Seite in 8 Sprachen mit Beispielen für curl, JavaScript und PHP, „Ausprobieren“ und Filter. Dazu eine OpenAPI-3.1-Beschreibung unter `/api/v1/openapi.json`. Seite, Datei und Speicherzeiten kommen aus einer Quelle (`resources/docs/api.php`), Tests rufen jede beschriebene Adresse auf.
+
+### Verbessert
+- API-Antworten werden kurz gespeichert (ETag, Age, Cache-Control), Bestenlisten, Spielersuche, Matches und zufällige Datei sind schneller.
+- Eigene Limits je Bereich, mit 429 und Retry-After. Suchen: 120 je Minute.
+
+### Sicherheit
+- Große Uploads (Dateien, Demos, Clan-FastDL und API) lassen sich nur noch von dem Konto eintragen, das sie hochgeladen hat.
+- Clan-FastDL: Ordner- und Dateinamen dürfen nicht mehr aus dem Ordner des Clans herausführen.
+- Eine vergessene Test-Adresse für den Omni-Bot-Scan ist entfernt.
+
+### Behoben
+- `/api/v1/files/my` war nicht erreichbar, Fehler kamen teils als HTML, und `limit=-1` lieferte ganze Listen.
+- Die Clan-Liste der API enthielt E-Mail-Adressen und Verwaltungsfelder; versteckte Profile und Bots standen in Spielerlisten, Ranglisten und Clans.
+- Blättern in Bestenlisten ohne doppelte oder fehlende Spieler.
+
+### Geändert
+- `players_online` ist eine Zahl, ungültige Filterwerte geben 422, `limit` ist höchstens 500.
+
+## 2.1.78 – 2027-01-02
+
+### Neu
+- Die öffentlichen Seiten sind jetzt durchgehend übersetzt (Englisch, Deutsch, Französisch, Niederländisch, Polnisch, Tschechisch, Finnisch, Türkisch): rund 1.300 Texte, die fest auf Deutsch oder Englisch im Code standen, dazu Meldungen nach dem Absenden, Formularfehler, Anmeldung und Passwort, Seitenwechsel, Datumsangaben und Ländernamen.
+- E-Mails und Benachrichtigungen kommen in der Sprache, die der Empfänger im Profil eingestellt hat.
+- `files:translate-objectives` ergänzt fehlende Sprachen der Spielziele aus Wörterlisten, mit Probelauf und Sicherung. Eine Sprache kommt nur dazu, wenn jede Zeile übersetzt ist; vorhandene bleiben unverändert.
+- Hat nur eine andere Version derselben Map ein Video, erscheint es auch auf dieser Seite, mit Hinweis auf die Version. Der Filter „mit Video“ und das Zeichen auf der Karte zählen es mit.
+
+### Verbessert
+- Spielziele: „Primary Objective:“ und Ähnliches steht als kleines Schild vor der Zeile, in der Sprache der Seite.
+- Klassen heißen in allen Sprachen Medic, Field Ops und Covert Ops, wie im Spiel.
+- Neue Konten merken sich die Sprache der Seite, schon die Willkommensmail kommt darin.
+- Hunderte fehlende oder noch englische Übersetzungen ergänzt, vor allem in Tschechisch, Türkisch, Französisch und Polnisch. Auf der englischen Seite standen noch deutsche Texte.
+
+### Behoben
+- Fehlerseiten für unbekannte Adressen und gelöschte Einträge waren immer auf Englisch.
+- Bewerbungen bei einem Clan endeten mit einem Fehler und wurden nicht gespeichert.
+- Text oder eine viel zu große Zahl statt einer Nummer in der Adresse ergab einen Serverfehler statt „nicht gefunden“ (Wiki-Vergleich, 3D-Ansicht, Tracker-API und weitere).
+- Banner zum Einbetten und der Engine-Filter der Serverliste richten sich nach der Sprache des Besuchers, nicht nach der des vorigen.
+- Spielziele mit kurzer Vorsilbe („Primary: …“) bekommen beim Übersetzen das Wort der Website; `files:translate-objectives` lässt Dateien in Ruhe, die während des Laufs bearbeitet wurden.
+
+### Intern
+- Ein Test schlägt fehl, wenn ein Text in einer Sprache fehlt, ein Platzhalter abweicht oder ein Schlüssel verwendet wird, den es nicht gibt. Weitere Tests prüfen ungefüllte Platzhalter und Adressen mit Nummern.
+
+## 2.1.77 – 2027-01-02
+
+### Neu
+- Statistik-Seite: Größe der Datenbank und des Dateispeichers, aufgeteilt in Maps und Dateien, Vorschaubilder und Komplett-Archive. Gezählt wird einmal täglich im Hintergrund (`stats:storage`).
+
+### Behoben
+- Der Bericht über Server, die offline sind, lief doppelt im Zeitplan.
+
 ## 2.1.76 – 2027-01-02
 
 ### Neu

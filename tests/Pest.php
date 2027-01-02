@@ -44,3 +44,9 @@ function createFileRelationTables(): void
         Illuminate\Support\Facades\Schema::create($table, fn ($t) => [$t->id(), $t->integer('file_id')->nullable(), $t->string('file_path')->nullable(), $t->integer('commentable_id')->nullable(), $t->string('commentable_type')->nullable(), $t->integer('parent_id')->nullable(), $t->timestamps(), $t->softDeletes()]);
     }
 }
+
+/** Sprachen mit eigenen Texten; die übrigen aus config/languages.php zeigen Englisch. */
+function siteLocales(): array
+{
+    return array_map('basename', glob(lang_path('*'), GLOB_ONLYDIR));
+}

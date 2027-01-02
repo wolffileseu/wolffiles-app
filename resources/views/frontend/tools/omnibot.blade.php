@@ -89,7 +89,7 @@
     {{-- Table Header --}}
     <div class="hidden md:grid grid-cols-12 gap-2 text-xs text-gray-500 uppercase tracking-wider px-4 py-2 border-b border-gray-700">
         <div class="col-span-5">{{ __('messages.ob_map_name') }}</div>
-        <div class="col-span-2">{{ __('messages.ob_status') }}</div>
+        <div class="col-span-2">{{ __('messages.ob_status_label') }}</div>
         <div class="col-span-3">{{ __('messages.ob_files') }}</div>
         <div class="col-span-2 text-right">{{ __('messages.ob_action') }}</div>
     </div>
@@ -130,7 +130,7 @@
     {{-- Footer Info --}}
     <div class="text-center mt-8 text-xs text-gray-600">
         {{ __('messages.ob_last_sync') }}: {{ $lastSync ? \Carbon\Carbon::parse($lastSync)->format('d.m.Y H:i') : 'N/A' }}
-        · {{ __('messages.ob_source') }}: <a href="https://github.com/wolffileseu/omnibot-waypoints" class="text-yellow-600 hover:underline" target="_blank">GitHub Repository</a>
+        · {{ __('messages.ob_source') }}: <a href="https://github.com/wolffileseu/omnibot-waypoints" class="text-yellow-600 hover:underline" target="_blank">{{ __('messages.ob_github') }}</a>
     </div>
 </div>
 

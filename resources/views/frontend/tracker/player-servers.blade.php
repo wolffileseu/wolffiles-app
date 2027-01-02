@@ -1,4 +1,4 @@
-<x-layouts.app :title="($player->name_clean ?: 'Player').' - Server Activity'">
+<x-layouts.app :title="($player->name_clean ?: __('site.player')).' - '.__('site.server_activity')">
 <div class="max-w-7xl mx-auto px-4 py-8">
 
     <a href="{{ route('tracker.player.show', $player) }}" class="text-amber-400 hover:text-amber-300 text-sm">
@@ -35,7 +35,7 @@
 
     {{-- Sort tabs --}}
     <div class="flex gap-2 mb-4 text-xs flex-wrap">
-        @foreach(['playtime' => 'Playtime', 'sessions' => 'Sessions', 'last_played' => 'Last Played', 'first_played' => 'First Played', 'kills' => 'Kills'] as $key => $label)
+        @foreach(['playtime' => __('site.playtime'), 'sessions' => __('messages.sessions'), 'last_played' => __('messages.map_live_stats_last_played'), 'first_played' => __('tracker.sort_first_played'), 'kills' => __('messages.kills')] as $key => $label)
             <a href="{{ route('tracker.player.servers', [$player, 'sort' => $key]) }}"
                class="px-3 py-1.5 rounded {{ $sortBy === $key ? 'bg-amber-500 text-black font-medium' : 'bg-gray-700 text-gray-300 hover:bg-gray-600' }}">
                 {{ __('tracker.sort_'.$key) ?? $label }}
@@ -56,12 +56,12 @@
                             <div class="flex-1 min-w-0">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     @if($srv->is_online)
-                                        <span class="w-2 h-2 rounded-full bg-green-500" title="Online"></span>
+                                        <span class="w-2 h-2 rounded-full bg-green-500" title="{{ __('messages.online') }}"></span>
                                     @else
-                                        <span class="w-2 h-2 rounded-full bg-gray-500" title="Offline"></span>
+                                        <span class="w-2 h-2 rounded-full bg-gray-500" title="{{ __('messages.offline') }}"></span>
                                     @endif
                                     <a href="{{ route('tracker.server.show', $srv->server_id) }}" class="text-white hover:text-amber-300 font-medium">
-                                        {!! $srv->hostname_html ?: e($srv->hostname_clean ?: ('Server #'.$srv->server_id)) !!}
+                                        {!! $srv->hostname_html ?: e($srv->hostname_clean ?: __('site.server_id', ['id' => $srv->server_id])) !!}
                                     </a>
                                     @if($srv->country_code)
                                         <x-country-flag :code="$srv->country_code" />

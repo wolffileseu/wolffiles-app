@@ -7,7 +7,7 @@ echo json_encode([
     '@type' => 'WebSite',
     'name' => 'Wolffiles.eu',
     'url' => 'https://wolffiles.eu',
-    'description' => 'The largest collection of maps, mods, skins and tools for Wolfenstein: Enemy Territory',
+    'description' => __('site.the_largest_collection_of_maps_mods_skins_and'),
     'potentialAction' => [
         '@type' => 'SearchAction',
         'target' => 'https://wolffiles.eu/search?q={search_term_string}',
@@ -33,7 +33,7 @@ $data = [
     'downloadUrl' => route('files.download', $file),
     'author' => [
         '@type' => 'Person',
-        'name' => $file->original_author ?? $file->user?->name ?? 'Unknown',
+        'name' => $file->original_author ?? $file->user?->name ?? __('site.unknown'),
     ],
     'interactionStatistic' => [
         '@type' => 'InteractionCounter',

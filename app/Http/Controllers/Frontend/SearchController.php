@@ -76,7 +76,7 @@ class SearchController extends Controller
 
         // Eine Karte je Map, sortiert
         $files = FileSearch::families($query, $request->input('sort'), $search)
-            ->with(['category', 'screenshots', 'user', 'tags', 'familyMembers:id,family_id'])->paginate(24)->withQueryString();
+            ->with(['category', 'screenshots', 'user', 'tags', 'familyMembers:id,family_id,youtube_id'])->paginate(24)->withQueryString();
 
         // Data for filters
         $categories = Category::whereNull('parent_id')->where('is_active', true)
