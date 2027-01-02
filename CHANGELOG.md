@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.99 – 2027-01-02
+
+### Verbessert
+- Prüfung von Bildern mit historischen Symbolen: reagiert sofort, speichert im Hintergrund, fasst fast gleiche Bilder zu Stapeln zusammen und entscheidet ganze Seiten auf einmal. Mit Tastatur, großer Ansicht und Rückgängig.
+
 ## 2.1.98 – 2027-01-02
 
 ### Neu
