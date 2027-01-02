@@ -114,7 +114,9 @@ return [
     |
     */
 
-    'lottery' => [2, 100],
+    // Nie während eines Besuchs: Bei vielen Sitzungsdateien wartet der Besucher sonst 25 Sekunden.
+    // Stattdessen räumt sessions:prune nachts auf.
+    'lottery' => [0, 100],
 
     /*
     |--------------------------------------------------------------------------
