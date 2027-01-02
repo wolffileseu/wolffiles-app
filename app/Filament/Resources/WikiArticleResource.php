@@ -508,6 +508,7 @@ class WikiArticleResource extends Resource
             ])
             ->recordActions([
                 Action::make('approve')
+                    ->authorize('update')
                     ->icon('heroicon-o-check')
                     ->color('success')
                     ->requiresConfirmation()

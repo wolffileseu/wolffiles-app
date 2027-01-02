@@ -629,5 +629,6 @@
     "results": "results",
     "Verify your email address": "Verify your email address",
     "Scan for viruses again": "Scan for viruses again",
-    "The scan is running. Reload the page in about a minute.": "The scan is running. Reload the page in about a minute."
+    "The scan is running. Reload the page in about a minute.": "The scan is running. Reload the page in about a minute.",
+    "Reporter\\'s description": "Reporter's description"
 }

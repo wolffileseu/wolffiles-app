@@ -961,7 +961,7 @@
     "Only public evidence is shown on the public badge.": "Nur öffentliche Beweise werden auf dem öffentlichen Badge angezeigt.",
     "Only visible to admins": "Nur für Admins sichtbar",
     "Opacity": "Deckkraft",
-    "Open": "Offen",
+    "Open": "Öffnen",
     "Open archive": "Archiv öffnen",
     "Open only": "Nur offene",
     "Open tickets": "Offene Tickets",
@@ -2024,5 +2024,8 @@
     "Avatar and bio filled in (1 = yes)": "Profilbild und Text ausgefüllt (1 = ja)",
     "Years as an active member": "Jahre als aktives Mitglied",
     "One of the first 100 accounts (1 = yes)": "Eines der ersten 100 Konten (1 = ja)",
-    "Easter egg (awarded by the game)": "Easter Egg (vergibt das Spiel)"
+    "Easter egg (awarded by the game)": "Easter Egg (vergibt das Spiel)",
+    "Bot / Waypoint Files": "Bot- und Wegpunkt-Dateien",
+    "Claims": "Ansprüche",
+    "Claim": "Anspruch"
 }

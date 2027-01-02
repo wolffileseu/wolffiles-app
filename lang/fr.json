@@ -1200,7 +1200,7 @@
     "Only public evidence is shown on the public badge.": "Seules les preuves publiques sont affichées sur le badge public.",
     "Only visible to admins": "Visible uniquement par les admins",
     "Opacity": "Opacité",
-    "Open": "Ouvert",
+    "Open": "Ouvrir",
     "Open archive": "Ouvrir l'archive",
     "Open only": "Ouverts uniquement",
     "Open tickets": "Tickets ouverts",
@@ -1591,7 +1591,7 @@
     "Search page titles and addresses, e.g. noquarter, shrubbot, mapping …": "Rechercher dans les titres et adresses, p. ex. noquarter, shrubbot, mapping …",
     "Seasonal effects": "Effets saisonniers",
     "Seite :page / :pages (:total Bilder)": "Page :page / :pages (:total images)",
-    "Select existing tags or create new ones. Use tags like Objective, Frag, Trickjump, Sniper, etc.": "Sélectionne des tags existants ou crées-en de nouveaux. Utilise des tags comme Objective, Frag, Trickjump, Sniper, etc.",
+    "Select existing tags or create new ones. Use tags like Objective, Frag, Trickjump, Sniper, etc.": "Sélectionnez des tags existants ou créez-en de nouveaux. Utilisez des tags comme Objective, Frag, Trickjump, Sniper, etc.",
     "Select mod...": "Sélectionner un mod...",
     "Select the parent tutorial if this is part of a series": "Sélectionne le tutoriel parent s'il fait partie d'une série",
     "Select which events should be posted to this channel.": "Sélectionne les événements à publier dans ce canal.",
@@ -2456,5 +2456,6 @@
     "Avatar and bio filled in (1 = yes)": "Avatar et bio remplis (1 = oui)",
     "Years as an active member": "Années comme membre actif",
     "One of the first 100 accounts (1 = yes)": "Un des 100 premiers comptes (1 = oui)",
-    "Easter egg (awarded by the game)": "Easter egg (attribué par le jeu)"
+    "Easter egg (awarded by the game)": "Easter egg (attribué par le jeu)",
+    "Bot / Waypoint Files": "Fichiers de bots / waypoints"
 }

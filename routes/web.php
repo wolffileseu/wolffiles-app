@@ -117,6 +117,7 @@ Route::post('/wiki/{slug}/restore/{rev}', [WikiController::class, 'restore'])->m
 // ---- Wiki-Media (Admin + Moderator: Upload / Pool / Delete) ----
 // Admin-Check passiert im Controller-Constructor (siehe WikiMediaController)
 // Admin: Datei eines Eintrags austauschen (Multipart-Upload direkt nach S3)
+Route::get('admin-tools/files/{file:id}/check', \App\Http\Controllers\Admin\FileCheckController::class)->middleware('auth')->name('admin.file-check.download');
 Route::middleware(['auth'])->prefix('admin-tools/files/{file:id}')->name('admin.file-replace.')->group(function () {
     Route::get('/replace', [\App\Http\Controllers\Admin\FileReplaceController::class, 'show'])->name('show');
     Route::post('/replace', [\App\Http\Controllers\Admin\FileReplaceController::class, 'store'])->name('store');
@@ -578,8 +579,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/tracker/my-claims', [TrackerClaimController::class, 'myClaims'])->name('tracker.my-claims');
 });
 
-// Admin/Moderator claim management (add your own middleware for role check)
-Route::middleware(['auth'])->prefix('tracker/admin')->group(function () {
+// Ansprüche prüfen: nur mit demselben Recht wie im Admin-Bereich
+Route::middleware(['auth', 'can:update_tracker::claim'])->prefix('tracker/admin')->group(function () {
     Route::get('/claims', [TrackerClaimAdminController::class, 'index'])->name('tracker.admin.claims');
     Route::get('/claims/{claim}', [TrackerClaimAdminController::class, 'show'])->name('tracker.admin.claims.show');
     Route::post('/claims/{claim}/approve', [TrackerClaimAdminController::class, 'approve'])->name('tracker.admin.claims.approve');

@@ -79,6 +79,7 @@ class ReportResource extends Resource
                     ]),
                 TextColumn::make('user.name')->label(__('Reporter')),
                 BadgeColumn::make('status')
+                    ->formatStateUsing(fn (string $state) => __(ucfirst($state)))
                     ->colors([
                         'warning' => 'pending',
                         'info' => 'reviewed',
