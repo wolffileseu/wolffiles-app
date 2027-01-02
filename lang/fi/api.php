@@ -100,7 +100,7 @@ return [
         'files_random' => ['t' => 'Satunnainen tiedosto', 'd' => 'Joka kerta eri. Voi olla vanhempi versio.'],
         'files_show' => ['t' => 'Yksi tiedosto ja kaikki versiot', 'd' => 'Numeron tai slugin perusteella.'],
         'files_by_map' => ['t' => 'Tiedostot kartan nimellä', 'd' => 'BSP:n nimellä, kirjainkoolla ei väliä, .bsp-päätteellä tai ilman. Enintään 10 tiedostoa vanhemmat versiot mukaan lukien, ladatuimmat ensin.'],
-        'bots' => ['t' => 'Kartan bottireitit', 'd' => 'Tiedostot, joissa on Omni-Botin reittipisteet tälle kartalle, paras osuma ensin.'],
+        'bots' => ['t' => 'Kartan bottireitit', 'd' => 'Kokoelmamme (/tools/omni-bot) reittipisteet tähän karttaan sekä ladatut tiedostot, joissa on Omni-Botin reittipisteitä, paras osuma ensin.'],
         'bots_download' => ['t' => 'Lataa reittipisteet', 'd' => 'Zip, jossa on vain tämän kartan reittipistetiedostot.'],
         'stats' => ['t' => 'Sivuston luvut', 'd' => 'Tiedostot, lataukset, käyttäjät ja tiedostot luokittain.'],
         'categories' => ['t' => 'Luokat', 'd' => 'Pääluokat alaluokkineen. `slug` toimii suodattimena, ja `id` tarvitaan lähettämiseen.'],
@@ -239,6 +239,8 @@ return [
         'recruitment_requirements' => 'Luettelo vaatimuksista',
     ],
     'f' => [
+        'bot_state' => 'complete, no_script, no_goals tai incomplete',
+        'bot_date' => 'päivä, jolloin reittipisteet viimeksi tallennettiin',
         'has_more' => 'tämän jälkeen on lisää',
         'error' => 'lyhyt koodi',
         'message' => 'teksti',

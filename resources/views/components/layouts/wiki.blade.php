@@ -29,7 +29,7 @@
 
     <div class="wiki-skin">
         <div class="wiki-container">
-            <button class="wiki-mobile-toggle" type="button" aria-expanded="false" aria-controls="wiki-sidebar">☰ {{ __('wiki.skip') }}</button>
+            <button class="wiki-mobile-toggle" type="button" aria-expanded="false" aria-controls="wiki-sidebar">☰ {{ __('site.menu') }}</button>
 
             <x-wiki.tabs
                 :article="$article"

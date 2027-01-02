@@ -44,6 +44,9 @@
                                             @break
                                         @case('rejected')
                                             <span class="bg-red-900/50 text-red-400 px-2 py-1 rounded text-xs font-medium" title="{{ $file->rejection_reason }}">{{ __('messages.rejected') }}</span>
+                                            @if($file->rejection_reason)
+                                                <p class="text-gray-300 text-xs mt-2 max-w-md whitespace-pre-line" data-rejection>{{ __('mail.reason', ['reason' => $file->rejection_reason]) }}</p>
+                                            @endif
                                             @break
                                     @endswitch
                                 </td>

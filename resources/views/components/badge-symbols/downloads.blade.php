@@ -1,0 +1,1 @@
+<path d="M31 44C31 35 38.5 29 48 29S65 35 65 44C61.5 41.5 57 41.5 53.7 44 50.5 41.5 45.5 41.5 42.3 44 39 41.5 34.5 41.5 31 44Z"/><path d="M32 44 43 56M64 44 53 56M48 43V56" fill="none" stroke="currentColor" stroke-width="2"/><path d="M41 54H55V67H41Z"/><path d="M41 60.5H55" stroke="{{ $cut }}" stroke-width="2"/>

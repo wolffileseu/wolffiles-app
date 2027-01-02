@@ -19,6 +19,7 @@ class BspRefreshAssets extends Command
     protected $signature = 'bsp:refresh-assets
         {--file=* : Nur diese File-IDs}
         {--all : Alle Maps mit 3D-Vorschau, nicht nur die mit fehlenden Texturen}
+        {--light : Nur Lichtkarten, Modelle und Shader, keine Texturen (geht viel schneller)}
         {--limit=0 : Höchstens N Dateien}';
 
     protected $description = 'Map-Texturen für den 3D-Viewer neu extrahieren und fehlende Texturen neu prüfen';
@@ -49,7 +50,7 @@ class BspRefreshAssets extends Command
             if ($file) {
                 @set_time_limit(0);
                 try {
-                    $n = $extractor->extractAssets($file);
+                    $n = $extractor->extractAssets($file, null, $this->option('light') ? [] : null);
                     $r = $checker->recheckAll($file->id);
                     $this->newLine();
                     $this->line("#{$file->id} {$file->title}: {$n} Assets, {$r['resolved']}/{$r['checked']} gelöst");

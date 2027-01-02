@@ -100,7 +100,7 @@ return [
         'files_random' => ['t' => 'Rastgele dosya', 'd' => 'Her seferinde başka bir dosya. Eski bir sürüm olabilir.'],
         'files_show' => ['t' => 'Tüm sürümleriyle bir dosya', 'd' => 'Numaraya veya slug değerine göre.'],
         'files_by_map' => ['t' => 'Harita adına göre dosyalar', 'd' => 'Bir BSP adı için; büyük küçük harf fark etmez, .bsp ile veya onsuz. Eski sürümler dahil en fazla 10 dosya, en çok indirilen önce gelir.'],
-        'bots' => ['t' => 'Bir haritanın bot yol noktaları', 'd' => 'Bu harita için Omni-Bot yol noktaları içeren dosyalar, en iyi sonuç önce gelir.'],
+        'bots' => ['t' => 'Bir haritanın bot yol noktaları', 'd' => 'Bu harita için koleksiyonumuzdaki (/tools/omni-bot) yol noktaları ve Omni-Bot yol noktası içeren yüklemeler, en iyi eşleşme önce.'],
         'bots_download' => ['t' => 'Yol noktalarını indir', 'd' => 'Yalnızca bu haritanın yol noktası dosyalarını içeren bir zip.'],
         'stats' => ['t' => 'Site istatistikleri', 'd' => 'Dosyalar, indirmeler, kullanıcılar ve kategori başına dosyalar.'],
         'categories' => ['t' => 'Kategoriler', 'd' => 'Alt kategorileriyle ana kategoriler. `slug` filtre için, `id` yükleme için kullanılır.'],
@@ -239,6 +239,8 @@ return [
         'recruitment_requirements' => 'Şartların listesi',
     ],
     'f' => [
+        'bot_state' => 'complete, no_script, no_goals veya incomplete',
+        'bot_date' => 'yol noktalarının son kaydedildiği gün',
         'has_more' => 'devamı var',
         'error' => 'kısa kod',
         'message' => 'metin',

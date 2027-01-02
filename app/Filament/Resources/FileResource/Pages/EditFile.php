@@ -4,7 +4,7 @@ namespace App\Filament\Resources\FileResource\Pages;
 
 use Filament\Actions\DeleteAction;
 use Exception;
-use App\Jobs\ScanFileForViruses;
+use App\Support\ClamAv;
 use App\Models\File;
 use App\Filament\Resources\FileResource;
 use App\Models\FileScreenshot;
@@ -23,9 +23,14 @@ class EditFile extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            \App\Filament\Pages\Handbook::helpAction('edit'),
+            FileResource::checkAction(),
+            // Danach steht der neue Status auch im offenen Formular, sonst setzt „Speichern“ ihn zurück
+            ...array_map(fn ($a) => $a->after(fn () => $this->refreshFormData(['status', 'rejection_reason'])), FileResource::reviewActions()),
             ...FileResource::versionSuggestionActions(),
+            FileResource::leaveFamilyAction(),
             Actions\Action::make('replaceFile')
-                ->label(__('Datei austauschen'))
+                ->label(__('review.replace_title'))
                 ->icon('heroicon-o-arrow-path')
                 ->color('warning')
                 ->url(fn () => \App\Support\AdminUrl::website(route('admin.file-replace.show', $this->getRecord(), absolute: false)))
@@ -36,7 +41,7 @@ class EditFile extends EditRecord
                 ->color('gray')
                 ->visible(fn () => auth()->user()?->can('update', $this->getRecord()))
                 ->action(function () {
-                    ScanFileForViruses::dispatch($this->getRecord());
+                    ClamAv::request($this->getRecord());
                     Notification::make()->title(__('The scan is running. Reload the page in about a minute.'))->success()->send();
                 }),
             DeleteAction::make(),
@@ -76,7 +81,7 @@ class EditFile extends EditRecord
 
             if (count($data['new_screenshots']) > 0) {
                 Notification::make()
-                    ->title(count($data['new_screenshots']) . ' screenshot(s) added!')
+                    ->title(__('review.pictures_added', ['count' => count($data['new_screenshots'])]))
                     ->success()
                     ->send();
             }
@@ -106,7 +111,7 @@ class EditFile extends EditRecord
 
             if ($count > 0) {
                 Notification::make()
-                    ->title("{$count} screenshot(s) deleted!")
+                    ->title(__('review.pictures_deleted', ['count' => $count]))
                     ->warning()
                     ->send();
             }

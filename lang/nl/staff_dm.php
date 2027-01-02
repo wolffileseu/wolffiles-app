@@ -52,6 +52,7 @@ return [
     'new_viruses' => 'Virus gevonden',
     'by' => 'Door',
     'unread' => 'Ongelezen',
+    'files' => 'Bestanden',
     'category' => 'Categorie',
     'size' => 'Grootte',
     'virus_scan' => 'Viruscontrole',

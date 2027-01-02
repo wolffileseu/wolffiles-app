@@ -3,7 +3,7 @@
 @php
     // Recent conversations for the dropdown preview (top 5)
     $dmRecent = \App\Models\Pm\PmParticipant::query()
-        ->with(["conversation.latestMessage.sender:id,name", "conversation.participants.user:id,name"])
+        ->with(["conversation.latestMessage" => fn ($q) => $q->withCount(["attachments" => fn ($q) => $q->whereNull("purged_at")]), "conversation.latestMessage.sender:id,name", "conversation.participants.user:id,name"])
         ->where("user_id", auth()->id())
         ->whereNull("deleted_at")
         ->whereNull("left_at")
@@ -52,7 +52,8 @@
                         ->take(2)
                         ->implode(", ");
                     $title    = $conv->subject ?: $others ?: __('messages.dm_no_subject');
-                    $preview  = $latest && $latest->body ? mb_substr(strip_tags($latest->body), 0, 80) : "";
+                    $preview  = $latest && $latest->body ? mb_substr(strip_tags($latest->body), 0, 80)
+                        : ($latest?->attachments_count ? "📎 " . __('messages.dm_files_count', ['count' => $latest->attachments_count]) : "");
                     $initials = strtoupper(mb_substr($others ?: "?", 0, 2));
                     $colors   = ["bg-blue-600","bg-emerald-600","bg-violet-600","bg-rose-600","bg-amber-600","bg-cyan-600"];
                     $avColor  = $colors[abs(crc32($others ?: "x")) % count($colors)];

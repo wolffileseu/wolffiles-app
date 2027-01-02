@@ -2,21 +2,14 @@
 
 namespace Database\Seeders;
 
-use App\Models\Badge;
+use App\Services\AchievementService;
 use Illuminate\Database\Seeder;
 
+/** Legt fehlende Abzeichen an (auch „Secret Agent“); die Liste steht im AchievementService. */
 class SecretAgentBadgeSeeder extends Seeder
 {
     public function run(): void
     {
-        Badge::updateOrCreate(
-            ['slug' => 'secret-agent'],
-            [
-                'name' => 'Secret Agent',
-                'slug' => 'secret-agent',
-                'icon' => '🎮',
-                'description' => 'Hat das Wolffiles.eu Konami Code Easter Egg entdeckt und Wolfenstein 3D gemeistert!',
-            ]
-        );
+        AchievementService::install();
     }
 }

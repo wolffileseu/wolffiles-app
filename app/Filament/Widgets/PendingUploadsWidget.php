@@ -5,14 +5,12 @@ namespace App\Filament\Widgets;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Textarea;
+use App\Filament\Resources\FileResource;
 use App\Models\File;
-use App\Services\FileUploadService;
-use Filament\Notifications\Notification;
-use Filament\Tables;
+use App\Support\FileReview;
+use Filament\Tables\Enums\RecordActionsPosition;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
-use Filament\Forms;
 
 class PendingUploadsWidget extends BaseWidget
 {
@@ -21,7 +19,7 @@ class PendingUploadsWidget extends BaseWidget
 
     public static function canView(): bool
     {
-        return \App\Models\File::where('status', 'pending')->exists();
+        return FileReview::canReview(auth()->user()) && File::where('status', 'pending')->exists();
     }
 
     public function table(Table $table): Table
@@ -38,27 +36,15 @@ class PendingUploadsWidget extends BaseWidget
                 IconColumn::make('virus_clean')->boolean()->label(__('Scan')),
                 TextColumn::make('created_at')->since(),
             ])
+            // Dieselben Knöpfe wie in der Dateiliste: mit Rechten, fertigen Gründen und Sperre bei Virenfund
             ->recordActions([
-                Action::make('approve')
-                    ->icon('heroicon-o-check')
-                    ->color('success')
-                    ->requiresConfirmation()
-                    ->action(function (File $record) {
-                        app(FileUploadService::class)->approve($record, auth()->id());
-                        Notification::make()->title(__('Approved!'))->success()->send();
-                    }),
-                Action::make('reject')
-                    ->icon('heroicon-o-x-mark')
-                    ->color('danger')
-                    ->schema([Textarea::make('reason')->required()])
-                    ->action(function (File $record, array $data) {
-                        app(FileUploadService::class)->reject($record, auth()->id(), $data['reason']);
-                        Notification::make()->title(__('Rejected.'))->warning()->send();
-                    }),
+                FileResource::checkAction(),
+                ...FileResource::reviewActions(),
                 Action::make('view')
-                    ->icon('heroicon-o-eye')
-                    ->url(fn (File $record) => route('filament.admin.resources.files.edit', $record)),
-            ])
+                    ->label(__('Edit'))
+                    ->icon('heroicon-o-pencil-square')
+                    ->url(fn (File $record) => FileResource::getUrl('edit', ['record' => $record])),
+            ], position: RecordActionsPosition::BeforeColumns)
             ->paginated([5]);
     }
 }

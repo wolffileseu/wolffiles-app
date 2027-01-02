@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\AnalyzeUploadedFile;
-use App\Jobs\ScanFileForViruses;
+use App\Support\ClamAv;
 use App\Models\FastDl\FastDlFile;
 use App\Models\File;
 use App\Models\FileVersion;
@@ -82,6 +82,10 @@ class FileReplaceService
                 'version' => $version !== null && $version !== '' ? $version : $file->version,
                 'bsp_path' => null,
                 'extracted_metadata' => null,
+                // Das alte Ergebnis gilt nicht für die neue Datei
+                'virus_scanned' => false,
+                'virus_clean' => null,
+                'virus_scan_result' => null,
             ]);
         });
 
@@ -96,7 +100,7 @@ class FileReplaceService
         $this->forgetDerived($file);
 
         AnalyzeUploadedFile::dispatch($file->fresh(), true, $withImages);
-        ScanFileForViruses::dispatch($file->fresh());
+        ClamAv::request($file->fresh());
 
         return $file->fresh();
     }

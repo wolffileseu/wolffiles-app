@@ -23,6 +23,7 @@ use Spatie\Permission\Models\Role;
 
 class NdaInvitationResource extends Resource
 {
+    use \App\Filament\Concerns\AdminOnly;
     use \App\Filament\Concerns\TranslatesResourceLabels;
 
     protected static ?string $model = NdaInvitation::class;

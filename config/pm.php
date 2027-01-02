@@ -27,14 +27,6 @@ return [
     */
     "max_body_length"         => 10_000,
     "edit_window_minutes"     => env("PM_EDIT_WINDOW_MINUTES", 15),
-    "max_attachments_per_msg" => 6,
-    "max_attachment_size_mb"  => 10,
-    "allowed_mime_types"      => [
-        "image/jpeg",
-        "image/png",
-        "image/gif",
-        "image/webp",
-    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -67,12 +59,29 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Storage disk for attachments
+    | Anhänge
     |--------------------------------------------------------------------------
-    | Should match a configured filesystem in config/filesystems.php.
-    | Hetzner Object Storage is configured as "s3" in this project.
+    | Der Webserver nimmt 64 MB je Datei und 128 MB je Anfrage an (public/.user.ini):
+    | die Grenzen hier müssen darunter bleiben. Cloudflare lässt höchstens 100 MB je Anfrage durch.
+    | Die Platte "pm" liegt auf dem Server selbst. Nie "s3" eintragen: der Bucket ist öffentlich.
     */
-    "attachment_disk" => env("PM_ATTACHMENT_DISK", "s3"),
-    "attachment_path_prefix" => "pm-attachments",
+    "attachment_disk"            => "pm",
+    "max_attachments_per_msg"    => 10,
+    "max_attachment_size_mb"     => 60,
+    "max_attachments_total_mb"   => 95,
+    "attachment_storage_user_mb" => 1024,
+
+    // Endungen nach Gruppen. Jede braucht eine Inhaltsprüfung in App\Support\PmFileType.
+    // Nie html, svg, php, js oder Programme.
+    "attachment_types" => [
+        "images"    => ["jpg", "jpeg", "png", "gif", "webp", "bmp"],
+        "documents" => ["pdf", "txt", "log", "cfg", "csv", "rtf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp"],
+        "archives"  => ["pk3", "zip", "7z", "rar"],
+        "game"      => ["dm_82", "dm_83", "dm_84", "way", "gm", "lua", "map", "script", "shader", "arena", "bsp", "tga", "wav", "ogg"],
+    ],
+
+    // Vorschau im Browser: nur echte Rasterbilder bis zu dieser Größe
+    "preview_max_mb"         => 15,
+    "preview_max_megapixels" => 40,
 
 ];

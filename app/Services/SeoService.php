@@ -94,6 +94,10 @@ class SeoService
         $urls[] = ['url' => route('files.index'), 'priority' => '0.9', 'changefreq' => 'daily', 'lastmod' => $today];
         $urls[] = ['url' => route('categories.index'), 'priority' => '0.8', 'changefreq' => 'weekly', 'lastmod' => $today];
 
+        foreach ([[], ['game' => 'rtcw']] as $game) {
+            $urls[] = ['url' => route('tools.omnibot', $game), 'priority' => '0.7', 'changefreq' => 'weekly', 'lastmod' => $today];
+        }
+
         // Categories
         Category::where('is_active', true)->each(function ($cat) use (&$urls) {
             $urls[] = [

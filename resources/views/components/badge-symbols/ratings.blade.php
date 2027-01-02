@@ -1,0 +1,1 @@
+<circle cx="44.5" cy="43" r="11.5" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M53 51.5 63.5 62" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><path d="M44.5 36.5 46.3 40.9 51 41.3 47.4 44.4 48.5 49 44.5 46.5 40.5 49 41.6 44.4 38 41.3 42.7 40.900Z"/>

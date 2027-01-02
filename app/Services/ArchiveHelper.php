@@ -31,8 +31,11 @@ class ArchiveHelper
     public function open(): bool
     {
         if ($this->type === 'zip') {
-            $this->zip = new ZipArchive();
-            return $this->zip->open($this->path) === true;
+            // Nur ein wirklich offenes Archiv merken: close() auf ein kaputtes wirft sonst einen Fehler
+            $zip = new ZipArchive();
+            $this->zip = $zip->open($this->path) === true ? $zip : null;
+
+            return $this->zip !== null;
         }
 
         // For RAR/7z we just check the file exists and is readable
@@ -82,16 +85,17 @@ class ArchiveHelper
 
     /**
      * Get the content of a specific file by name.
+     * With $max at most that many bytes: the size in the list may be a lie.
      */
-    public function getFromName(string $name): ?string
+    public function getFromName(string $name, int $max = 0): ?string
     {
         if ($this->type === 'zip' && $this->zip) {
-            $content = $this->zip->getFromName($name);
+            $content = $this->zip->getFromName($name, $max);
             return $content !== false ? $content : null;
         }
 
         // For RAR/7z, extract to temp and read
-        return $this->extractSingleFile($name);
+        return $this->extractSingleFile($name, $max);
     }
 
     /**
@@ -265,8 +269,12 @@ class ArchiveHelper
         return $entries;
     }
 
-    protected function extractSingleFile(string $name): ?string
+    protected function extractSingleFile(string $name, int $max = 0): ?string
     {
+        // Solche Namen hielten die Entpacker für einen Schalter oder eine Liste von Dateien
+        if ($name === '' || $name[0] === '-' || $name[0] === '@') {
+            return null;
+        }
         is_dir($this->tempDir) || @mkdir($this->tempDir, 0755, true);
 
         if ($this->type === 'rar') {
@@ -281,8 +289,10 @@ class ArchiveHelper
         }
 
         $extracted = $this->tempDir . '/' . $name;
-        if (file_exists($extracted)) {
-            $content = file_get_contents($extracted);
+        // Eine Verknüpfung oder „..“ im Archiv darf keine Datei des Servers liefern
+        $real = realpath($extracted);
+        if ($real && ! is_link($extracted) && is_file($real) && str_starts_with($real, realpath($this->tempDir) . '/')) {
+            $content = file_get_contents($real, false, null, 0, $max ?: null);
             return $content !== false ? $content : null;
         }
 

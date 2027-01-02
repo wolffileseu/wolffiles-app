@@ -100,7 +100,7 @@ return [
         'files_random' => ['t' => 'Fichier au hasard', 'd' => 'Un autre à chaque fois. Peut être une ancienne version.'],
         'files_show' => ['t' => 'Un fichier avec toutes ses versions', 'd' => 'Par numéro ou par slug.'],
         'files_by_map' => ['t' => 'Fichiers pour un nom de map', 'd' => 'Pour le nom d’un BSP, en majuscules ou minuscules, avec ou sans .bsp. Jusqu’à 10 fichiers, anciennes versions comprises, les plus téléchargés d’abord.'],
-        'bots' => ['t' => 'Waypoints de bots pour une map', 'd' => 'Fichiers contenant des waypoints Omni-Bot pour cette map, le meilleur résultat d’abord.'],
+        'bots' => ['t' => 'Waypoints de bots pour une map', 'd' => 'Les waypoints de notre collection (/tools/omni-bot) pour cette map et les envois qui en contiennent, le meilleur résultat d’abord.'],
         'bots_download' => ['t' => 'Télécharger les waypoints', 'd' => 'Un zip avec seulement les waypoints de cette map.'],
         'stats' => ['t' => 'Chiffres du site', 'd' => 'Fichiers, téléchargements, utilisateurs et fichiers par catégorie.'],
         'categories' => ['t' => 'Catégories', 'd' => 'Catégories principales avec leurs sous-catégories. `slug` sert de filtre, `id` sert pour l’envoi.'],
@@ -239,6 +239,8 @@ return [
         'recruitment_requirements' => 'Liste des exigences',
     ],
     'f' => [
+        'bot_state' => 'complete, no_script, no_goals ou incomplete',
+        'bot_date' => 'jour du dernier enregistrement des waypoints',
         'has_more' => 'il y a une suite',
         'error' => 'code court',
         'message' => 'texte',

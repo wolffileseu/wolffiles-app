@@ -26,7 +26,7 @@ class WelcomeWidget extends Widget
         };
 
         $links = [
-            ['label' => __('Review uploads'), 'icon' => 'heroicon-m-inbox-arrow-down', 'url' => FileResource::getUrl('index', ['tableFilters' => ['status' => ['value' => 'pending']]])],
+            ['label' => __('Review uploads'), 'icon' => 'heroicon-m-inbox-arrow-down', 'url' => FileResource::getUrl('index', ['filters' => ['status' => ['value' => 'pending']]])],
             ['label' => __('New file'), 'icon' => 'heroicon-m-plus', 'url' => FileResource::getUrl('create')],
             ['label' => __('Open website'), 'icon' => 'heroicon-m-globe-alt', 'url' => AdminUrl::website()],
         ];

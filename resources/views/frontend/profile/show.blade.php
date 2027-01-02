@@ -43,13 +43,6 @@
                     @foreach($user->getRoleNames() as $role)
                         <span class="text-xs px-2 py-0.5 rounded font-mono border" style="background:rgba(245,158,11,.12);border-color:#d97706;color:#fbbf24;letter-spacing:1px;">{{ strtoupper($role) }}</span>
                     @endforeach
-                    @if($user->badges && $user->badges->isNotEmpty())
-                        @foreach($user->badges as $badge)
-                            <span class="text-xs px-2 py-0.5 rounded-full font-medium" style="background-color:{{ $badge->color }}20;color:{{ $badge->color }};" title="{{ $badge->description }}">
-                                @if($badge->icon){!! $badge->icon !!} @endif{{ $badge->name }}
-                            </span>
-                        @endforeach
-                    @endif
                 </div>
                 <div class="flex items-center gap-4 mt-2 text-sm text-gray-400 flex-wrap">
                     <span>📅 {{ __('messages.member_since') ?? 'Mitglied seit' }} {{ $user->created_at->translatedFormat('M Y') }}</span>
@@ -58,6 +51,16 @@
                     @endif
                 </div>
             </div>
+
+            {{-- Die besten Medaillen: am Rechner neben dem Namen, am Handy als eigene Zeile --}}
+            @if(($medals = App\Services\AchievementService::showcase($user)->take(6))->isNotEmpty())
+            <div class="order-last md:order-none w-full md:w-auto flex gap-2 self-center">
+                @foreach($medals as $badge)
+                    @php $hidden = $badge->hiddenFor(auth()->user()); @endphp
+                    <span title="{{ $hidden ? __('badges.secret_desc') : $badge->label() }}"><x-badge-medal :badge="$badge" :locked="$hidden" /></span>
+                @endforeach
+            </div>
+            @endif
 
             <div class="flex-shrink-0 flex gap-2 self-center">
                 @auth
@@ -181,20 +184,7 @@
             </div>
             @endif
 
-            @if($user->badges && $user->badges->isNotEmpty())
-            <div class="bg-gray-800 border border-gray-700 rounded-lg overflow-hidden">
-                <div class="px-4 py-3 border-b border-gray-700 text-xs font-semibold uppercase tracking-widest text-gray-400 flex items-center">
-                    <span class="sb-accent">{{ __('site.achievements') }}</span>
-                </div>
-                <div class="p-3 flex flex-wrap gap-2">
-                    @foreach($user->badges as $badge)
-                    <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border border-gray-700 bg-gray-900 text-gray-400 hover:border-amber-700 transition-colors cursor-default" title="{{ $badge->description }}">
-                        @if($badge->icon){!! $badge->icon !!} @endif{{ $badge->name }}
-                    </span>
-                    @endforeach
-                </div>
-            </div>
-            @endif
+            @include('frontend.achievements._profile-box')
 
         </aside>
 

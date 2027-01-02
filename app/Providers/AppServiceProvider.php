@@ -156,6 +156,11 @@ class AppServiceProvider extends ServiceProvider
             \Illuminate\Support\Facades\Event::listen("eloquent.updated: {$class}", [\App\Observers\StaffDmObserver::class, 'updated']);
         }
 
+        // Abzeichen kurz nach der Aktion prüfen, ebenfalls ohne die Models zu laden
+        foreach (array_keys(\App\Observers\BadgeObserver::WATCHED) as $class) {
+            \Illuminate\Support\Facades\Event::listen("eloquent.saved: {$class}", [\App\Observers\BadgeObserver::class, 'saved']);
+        }
+
         // Uploader API tree cache invalidation
         Category::observe(CategoryObserver::class);
         TrackerBan::observe(TrackerBanObserver::class);

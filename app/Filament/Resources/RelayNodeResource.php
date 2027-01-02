@@ -23,6 +23,7 @@ use Illuminate\Support\Str;
 
 class RelayNodeResource extends Resource
 {
+    use \App\Filament\Concerns\AdminOnly;
     use \App\Filament\Concerns\TranslatesResourceLabels;
 
     protected static ?string $model = RelayNode::class;
