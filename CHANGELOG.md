@@ -7,7 +7,7 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
-## 2.1.75 – 2027-01-02
+## 2.1.76 – 2027-01-02
 
 ### Neu
 - Neue Maps füllen sich selbst: Beim Prüfen des Uploads kommen Spielziele (aus der `.objdata`), das ungefähre Erscheinungsdatum (Monat der neuesten BSP) und die Spielart aus der Datei. Nur leere Felder, und nur wenn es eindeutig ist (Spielart: CTF, Trickjump, reines Last Man Standing).
@@ -20,6 +20,11 @@ Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `D
 
 ### Behoben
 - Datei löschen: Ohne `MISTRAL_API_KEY` brach es mittendrin ab, die Datei war im Speicher schon weg, der Eintrag noch da. Jetzt verschwindet zuerst der Eintrag, ganz oder gar nicht, und erst danach die gespeicherte Datei. Gehört sie noch zu einem anderen Eintrag, bleibt sie.
+
+## 2.1.75 – 2027-01-02
+
+### Behoben
+- Dateiliste, Suche und Kategorien waren mit zusammengefassten Versionen auf MariaDB 10.5 minutenlang blockiert. Die neueste Version wird jetzt direkt verglichen statt je Zeile neu sortiert.
 
 ## 2.1.74 – 2027-01-02
 

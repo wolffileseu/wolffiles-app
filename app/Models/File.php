@@ -270,11 +270,39 @@ class File extends Model
     // Scopes
     public function scopeApproved($query) { return $query->where('status', 'approved'); }
 
-    /** Freigegebene Dateien, je Map nur die neueste. Ist die Spitze gesperrt oder gelöscht, rückt die nächste Version nach. */
+    /**
+     * Freigegebene Dateien, je Map nur die neueste. Ist die Spitze gesperrt oder gelöscht, rückt die nächste Version nach.
+     * Die Nachrücker kommen aus einer eigenen kleinen Abfrage: eine Unterabfrage je Zeile hat die Website auf MariaDB 10.5 lahmgelegt.
+     */
     public function scopeFamilyHeads($query)
     {
+        $successors = self::familySuccessors();
+
         return $query->where('files.status', 'approved')->where(fn ($q) => $q->whereNull('files.family_id')
-            ->orWhereRaw("files.id = (SELECT v.id FROM files v WHERE v.family_id = files.family_id AND v.status = 'approved' AND v.deleted_at IS NULL ORDER BY ".self::versionOrder('v').' LIMIT 1)'));
+            ->orWhere(fn ($q) => $q->whereColumn('files.id', 'files.family_id')->whereNull('files.deleted_at'))
+            ->when($successors, fn ($q) => $q->orWhereIn('files.id', array_values($successors))));
+    }
+
+    /** SQL: Nummer der Datei, die für diese Datei in den Listen steht (sie selbst oder die neueste sichtbare Version). */
+    public static function headIdSql(): string
+    {
+        $cases = '';
+        foreach (self::familySuccessors() as $family => $id) {
+            $cases .= sprintf(' WHEN %d THEN %d', $family, $id);
+        }
+
+        return $cases === '' ? self::FAMILY_KEY : "CASE files.family_id{$cases} ELSE ".self::FAMILY_KEY.' END';
+    }
+
+    /** Je Familie ohne sichtbare Spitze die neueste sichtbare Version: [family_id => id]. */
+    private static function familySuccessors(): array
+    {
+        return DB::table('files')
+            ->leftJoin('files as head', fn ($join) => $join->on('head.id', '=', 'files.family_id')
+                ->where('head.status', 'approved')->whereNull('head.deleted_at'))
+            ->whereNotNull('files.family_id')->where('files.status', 'approved')->whereNull('files.deleted_at')->whereNull('head.id')
+            ->orderByRaw(self::versionOrder())
+            ->get(['files.id', 'files.family_id'])->unique('family_id')->pluck('id', 'family_id')->all();
     }
 
     public function scopePending($query) { return $query->where('status', 'pending'); }

@@ -61,12 +61,13 @@ class FileSearch
         $text = trim((string) $text);
         [$rank, $values] = $text === '' ? ['0', []] : self::rank($text);
         $hits = $hits->toBase()->reorder()
-            ->selectRaw(File::FAMILY_KEY.' AS family_key')
+            ->selectRaw(File::headIdSql().' AS head_id')
             ->selectRaw("MIN({$rank}) AS family_rank", $values)
-            ->groupBy('family_key');
+            ->groupBy('head_id');
 
-        $query = File::query()->select('files.*')->familyHeads()
-            ->joinSub($hits, 'hits', fn ($join) => $join->whereRaw('hits.family_key = '.File::FAMILY_KEY));
+        // Über die Nummer verbinden (Primärschlüssel): ein Vergleich über family_key liest je Treffer alle Dateien.
+        $query = File::query()->select('files.*')->where('files.status', 'approved')
+            ->joinSub($hits, 'hits', 'hits.head_id', '=', 'files.id');
 
         $query = match ($sort) {
             'newest' => $query->orderByDesc('created_at'),
