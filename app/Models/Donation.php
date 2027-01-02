@@ -33,9 +33,9 @@ class Donation extends Model
 
     public function getDisplayNameAttribute(): string
     {
-        if ($this->is_anonymous) return 'Anonymous';
+        if ($this->is_anonymous) return __('site.anonymous');
         if ($this->user) return $this->user->name;
-        return $this->donor_name ?: 'Anonymous';
+        return $this->donor_name ?: __('site.anonymous');
     }
 
     public function scopeCompleted($query)

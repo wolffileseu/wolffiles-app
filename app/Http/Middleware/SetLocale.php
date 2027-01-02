@@ -63,6 +63,7 @@ class SetLocale
         $locale = $locale ?? config('app.locale', 'en');
 
         app()->setLocale($locale);
+        $request->attributes->set('locale', $locale);
         session(['locale' => $locale]);
 
         return $next($request);

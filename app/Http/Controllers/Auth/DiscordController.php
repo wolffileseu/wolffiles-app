@@ -33,12 +33,12 @@ class DiscordController extends Controller
     public function callback(Request $request)
     {
         if ($request->has('error')) {
-            return redirect()->route('login')->with('error', 'Discord login cancelled.');
+            return redirect()->route('login')->with('error', __('site.discord_login_cancelled'));
         }
 
         $code = $request->get('code');
         if (!$code) {
-            return redirect()->route('login')->with('error', 'Invalid Discord response.');
+            return redirect()->route('login')->with('error', __('site.invalid_discord_response'));
         }
 
         // Exchange code for token
@@ -51,7 +51,7 @@ class DiscordController extends Controller
         ]);
 
         if (!$tokenResponse->ok()) {
-            return redirect()->route('login')->with('error', 'Failed to authenticate with Discord.');
+            return redirect()->route('login')->with('error', __('site.failed_to_authenticate_with_discord'));
         }
 
         $accessToken = $tokenResponse->json('access_token');
@@ -62,7 +62,7 @@ class DiscordController extends Controller
         ])->get('https://discord.com/api/users/@me');
 
         if (!$userResponse->ok()) {
-            return redirect()->route('login')->with('error', 'Failed to get Discord user info.');
+            return redirect()->route('login')->with('error', __('site.failed_to_get_discord_user_info'));
         }
 
         $discordUser = $userResponse->json();
@@ -80,7 +80,7 @@ class DiscordController extends Controller
                 'discord_username' => $discordUsername,
             ]);
 
-            return redirect()->route('profile.settings')->with('success', 'Discord account connected!');
+            return redirect()->route('profile.settings')->with('success', __('site.discord_account_connected'));
         }
 
         // Find existing user by Discord ID
@@ -100,7 +100,7 @@ class DiscordController extends Controller
         // Create new user
         if (!$user) {
             if (!$discordEmail) {
-                return redirect()->route('login')->with('error', 'Discord account has no email. Please register with email first, then connect Discord.');
+                return redirect()->route('login')->with('error', __('site.discord_account_has_no_email_please_register'));
             }
 
             $user = User::create([
@@ -110,13 +110,14 @@ class DiscordController extends Controller
                 'discord_id' => $discordId,
                 'discord_username' => $discordUsername,
                 'email_verified_at' => now(),
+                'locale' => app()->getLocale(), // Sprache für Mails
             ]);
 
             $user->assignRole('user');
         }
 
         if (!$user->is_active) {
-            return redirect()->route('login')->with('error', 'Your account has been deactivated.');
+            return redirect()->route('login')->with('error', __('site.your_account_has_been_deactivated'));
         }
 
         // Login
@@ -125,7 +126,7 @@ class DiscordController extends Controller
 
         ActivityLogger::login($user);
 
-        return redirect()->intended(route('home'))->with('success', 'Logged in via Discord!');
+        return redirect()->intended(route('home'))->with('success', __('site.logged_in_via_discord'));
     }
 
     /**
@@ -138,6 +139,6 @@ class DiscordController extends Controller
             'discord_username' => null,
         ]);
 
-        return redirect()->route('profile.settings')->with('success', 'Discord account disconnected.');
+        return redirect()->route('profile.settings')->with('success', __('site.discord_account_disconnected'));
     }
 }

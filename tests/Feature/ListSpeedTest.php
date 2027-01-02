@@ -14,6 +14,7 @@ beforeEach(function () {
     createFileTables();
     createFileRelationTables();
     Schema::table('files', fn ($t) => $t->integer('view_count')->default(0));
+    Schema::create('settings', fn ($t) => [$t->id(), $t->string('group')->nullable(), $t->string('key'), $t->text('value')->nullable(), $t->string('type')->nullable(), $t->timestamps()]);
     Schema::create('users', fn ($t) => [$t->id(), $t->string('name')->nullable(), $t->timestamps(), $t->softDeletes()]);
     DB::table('categories')->insert(['id' => 2, 'slug' => 'maps', 'name' => 'Maps']);
     DB::table('users')->insert([['id' => 1, 'name' => 'a'], ['id' => 2, 'name' => 'b'], ['id' => 3, 'name' => 'c']]);

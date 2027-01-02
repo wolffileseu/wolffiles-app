@@ -17,9 +17,9 @@
             <h1 class="text-2xl font-bold text-white tracking-tight">{{ __('messages.notifications') }}</h1>
             @php $uc = auth()->user()->unreadNotifications->count(); @endphp
             @if($uc > 0)
-                <p class="text-sm text-gray-400 mt-0.5"><span class="text-amber-400 font-semibold">{{ $uc }}</span> ungelesen</p>
+                <p class="text-sm text-amber-400 font-semibold mt-0.5">{{ __('site.count_unread', ['count' => $uc]) }}</p>
             @else
-                <p class="text-sm text-gray-500 mt-0.5">Alles gelesen ✓</p>
+                <p class="text-sm text-gray-500 mt-0.5">{{ __('messages.all_read') }} ✓</p>
             @endif
         </div>
         @if($uc > 0)
@@ -52,11 +52,11 @@
             <div class="notif-avatar {{ $ac }} text-white mt-0.5">{{ $ini }}</div>
             <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap mb-1">
-                    @if($isC)<span class="badge-t bc">💬 Comment</span>
-                    @elseif($isU)<span class="badge-t bu">⬆ New Map</span>
-                    @else<span class="badge-t bo">Notification</span>@endif
+                    @if($isC)<span class="badge-t bc">💬 {{ __('site.comment') }}</span>
+                    @elseif($isU)<span class="badge-t bu">⬆ {{ __('site.new_map') }}</span>
+                    @else<span class="badge-t bo">{{ __('site.notification') }}</span>@endif
                     <span class="text-sm font-semibold text-white">{{ $actor }}</span>
-                    <span class="text-sm text-gray-400">{{ $isC ? 'commented on' : ($isU ? 'uploaded' : '') }}</span>
+                    <span class="text-sm text-gray-400">{{ $isC ? __('site.commented_on') : ($isU ? __('site.uploaded_verb') : '') }}</span>
                     @if($subject)<span class="text-sm font-medium text-amber-400/90 truncate max-w-xs">{{ $subject }}</span>@endif
                 </div>
                 @if($preview)
@@ -72,7 +72,7 @@
         <div class="text-center py-20">
             <svg class="mx-auto w-12 h-12 text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
             <p class="text-gray-400 font-medium">{{ __('messages.no_notifications') }}</p>
-            <p class="text-gray-500 text-sm mt-1">New activity will appear here</p>
+            <p class="text-gray-500 text-sm mt-1">{{ __('site.new_activity_will_appear_here') }}</p>
         </div>
     @endforelse
     </div>

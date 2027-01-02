@@ -12,13 +12,7 @@ enum TaskType: string
 
     public function label(): string
     {
-        return match($this) {
-            self::Bug          => 'Bug',
-            self::Feature      => 'Feature Request',
-            self::Task         => 'Task',
-            self::Improvement  => 'Improvement',
-            self::Question     => 'Question',
-        };
+        return __('site.bug_type_' . $this->value);
     }
 
     public function icon(): string

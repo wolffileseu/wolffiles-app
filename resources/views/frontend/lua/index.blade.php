@@ -1,19 +1,19 @@
-<x-layouts.app title="LUA Scripts">
+<x-layouts.app :title="__('site.lua_scripts')">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h1 class="text-3xl font-bold text-white mb-6">LUA Script Database</h1>
+        <h1 class="text-3xl font-bold text-white mb-6">{{ __('site.lua_script_database') }}</h1>
 
         {{-- Search & Filter --}}
         <form method="GET" class="bg-gray-800 rounded-lg border border-gray-700 p-4 mb-8">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Search scripts..."
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('site.search_scripts') }}"
                        class="bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-2 text-sm">
                 <select name="mod" class="bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-2 text-sm">
-                    <option value="">All Mods</option>
+                    <option value="">{{ __('messages.all_mods') }}</option>
                     @foreach(['etpub' => 'ETPub', 'silent' => 'Silent', 'nitmod' => 'N!tmod', 'legacy' => 'ET:Legacy', 'jaymod' => 'Jaymod'] as $key => $label)
                         <option value="{{ $key }}" {{ request('mod') == $key ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach
                 </select>
-                <button class="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg text-sm font-medium">Search</button>
+                <button class="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg text-sm font-medium">{{ __('messages.search') }}</button>
             </div>
         </form>
 
@@ -34,11 +34,11 @@
                     <div class="flex justify-between text-xs text-gray-500">
                         <span>v{{ $script->version ?? '1.0' }}</span>
                         <span>↓ {{ $script->download_count }}</span>
-                        <span>by {{ $script->user?->name }}</span>
+                        <span>{{ __('site.by_name', ['name' => $script->user?->name]) }}</span>
                     </div>
                 </a>
             @empty
-                <div class="col-span-full text-center text-gray-400 py-12">No LUA scripts found.</div>
+                <div class="col-span-full text-center text-gray-400 py-12">{{ __('site.no_lua_scripts_found') }}</div>
             @endforelse
         </div>
 

@@ -64,7 +64,7 @@
                 {{-- Author --}}
                 <div>
                     <label class="block text-sm text-gray-400 mb-1">{{ __('messages.author') }}</label>
-                    <input type="text" name="author" value="{{ request('author') }}" placeholder="Map author..."
+                    <input type="text" name="author" value="{{ request('author') }}" placeholder="{{ __('site.map_author') }}"
                            class="w-full bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-2 text-sm">
                 </div>
 

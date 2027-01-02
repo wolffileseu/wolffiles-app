@@ -7,7 +7,7 @@
     @if($dismissible)
     <button onclick="dismissEnhancedBanner()" 
             class="absolute top-3 right-3 text-gray-400 hover:text-gray-200 transition"
-            title="{{ __('Hide this notice') }}">
+            title="{{ __('site.hide_this_notice') }}">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
         </svg>
@@ -23,10 +23,10 @@
         
         <div class="flex-1 min-w-0">
             <h3 class="text-base font-semibold text-white">
-                {{ __('Enhanced Tracker — for server admins') }}
+                {{ __('site.enhanced_tracker_for_server_admins') }}
             </h3>
             <p class="mt-1 text-sm text-gray-300">
-                {{ __('Get detailed stats for your ET:Legacy server — match history, weapon accuracy, headshots, damage. Your server reports to the official ET:Legacy tracker (Trackbase) and Wolffiles in parallel — both systems receive all data.') }}
+                {{ __('site.get_detailed_stats_for_your_et_legacy_server') }}
             </p>
             
             <div class="mt-3 flex items-stretch gap-2 max-w-xl">
@@ -37,19 +37,19 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
                     </svg>
-                    <span>{{ __('Copy') }}</span>
+                    <span>{{ __('messages.copy') }}</span>
                 </button>
             </div>
 
             <p class="mt-3 text-xs text-gray-400">
-                {{ __('Requires multi-tracker support in your ET:Legacy build —') }} <code class="font-mono">sv_tracker</code> {{ __('accepts a space-separated list of endpoints.') }}
+                {{ __('site.requires_multi_tracker_support_in_your_et') }} <code class="font-mono">sv_tracker</code> {{ __('site.accepts_a_space_separated_list_of_endpoints') }}
                 <a href="https://github.com/etlegacy/etlegacy/wiki/Changelog#server" target="_blank" rel="noopener" 
                    class="text-emerald-400 hover:underline">
-                    {{ __('See changelog') }} →
+                    {{ __('site.see_changelog') }} →
                 </a>
             </p>
             <p class="mt-2 text-xs text-amber-400/90">
-                {{ __('Also requires') }} <code class="font-mono">sv_advert "3"</code> {{ __('so statistics are sent at all.') }}
+                {{ __('tracker.Also requires') }} <code class="font-mono">sv_advert "3"</code> {{ __('tracker.so statistics are sent at all.') }}
             </p>
         </div>
     </div>
@@ -95,7 +95,7 @@ function copyEnhancedBannerCode() {
             document.body.removeChild(ta);
         })
         .finally(() => {
-            span.textContent = '{{ __('Copied!') }}';
+            span.textContent = @js(__('messages.copied'));
             btn.classList.add('bg-emerald-700');
             setTimeout(() => {
                 span.textContent = original;

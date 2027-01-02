@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\File;
 use App\Models\User;
 use App\Models\Category;
+use App\Services\StorageStats;
 use App\Support\TopLists;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -69,10 +70,12 @@ class StatisticsController extends Controller
             $uploadChartData[] = (int) ($numbers['uploadsByDay'][$date] ?? 0);
         }
 
+        $storage = StorageStats::latest();
+
         return view('frontend.statistics', compact(
             'topDownloaded', 'topRated', 'topViewed',
             'categoryGroups', 'topUploaders',
-            'chartLabels', 'chartData', 'uploadChartData'
+            'chartLabels', 'chartData', 'uploadChartData', 'storage'
         ) + $numbers);
     }
 

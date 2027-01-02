@@ -171,6 +171,37 @@ class File extends Model
         return null;
     }
 
+    /** Vorsilben der Spielziele („Primary Objective: …“); Namen stehen in messages.objective_* */
+    private const OBJECTIVE_KINDS = ['primary', 'secondary', 'tertiary', 'main', 'optional', 'first', 'final'];
+
+    /**
+     * Trennt „Primary Objective: Text“ in Art und Text, auch mit der übersetzten Vorsilbe.
+     * Art ist null ohne Vorsilbe, '' bei einem einfachen „Objective:“.
+     *
+     * @return array{?string, string}
+     */
+    public static function splitObjective(string $line, ?string $locale = null): array
+    {
+        $line = trim($line);
+        if (preg_match('/^((?:primary|secondary|main|tertiary|optional|first|final)?)\s*objectives?\s*:\s*(.*)$/isuD', $line, $m)) {
+            return [strtolower($m[1]), $m[2]];
+        }
+        foreach ($locale === null ? [] : ['', ...self::OBJECTIVE_KINDS] as $kind) {
+            $label = self::objectiveLabel($kind, $locale).':';
+            if (mb_stripos($line, $label) === 0) {
+                return [$kind, trim(mb_substr($line, mb_strlen($label)))];
+            }
+        }
+
+        return [null, $line];
+    }
+
+    /** „Hauptziel“, „Nebenziel“, … in der gewünschten Sprache. */
+    public static function objectiveLabel(string $kind, ?string $locale = null): string
+    {
+        return __('messages.objective_'.($kind === '' ? 'plain' : $kind), [], $locale);
+    }
+
     public function getFilenameAttribute(): ?string
     {
         return $this->attributes['file_name'] ?? null;
@@ -232,6 +263,16 @@ class File extends Model
         return $all->count() > 1 ? $all : new Collection;
     }
 
+    /** Die Datei, deren YouTube-Video gezeigt wird: sie selbst, sonst die neueste andere sichtbare Version mit Video; null ohne Video. */
+    public function videoFile(): ?File
+    {
+        if (self::youtubeIdFrom($this->youtube_id) !== null) {
+            return $this;
+        }
+
+        return $this->family_id ? $this->familyMembers->first(fn (File $f) => self::youtubeIdFrom($f->youtube_id) !== null) : null;
+    }
+
     /** Die Version, die in den Listen steht; ohne weitere Versionen die Datei selbst. */
     public function familyHead(): File
     {
@@ -281,6 +322,16 @@ class File extends Model
         return $query->where('files.status', 'approved')->where(fn ($q) => $q->whereNull('files.family_id')
             ->orWhere(fn ($q) => $q->whereColumn('files.id', 'files.family_id')->whereNull('files.deleted_at'))
             ->when($successors, fn ($q) => $q->orWhereIn('files.id', array_values($successors))));
+    }
+
+    /** Dateien mit Video, auch wenn nur eine andere sichtbare Version eins hat. Die Familien kommen aus einer eigenen kleinen Abfrage. */
+    public function scopeWithVideo($query)
+    {
+        $families = DB::table('files')->where('youtube_id', '!=', '')->whereNotNull('family_id')
+            ->where('status', 'approved')->whereNull('deleted_at')->distinct()->pluck('family_id');
+
+        return $query->where(fn ($q) => $q->where('files.youtube_id', '!=', '')
+            ->when($families->isNotEmpty(), fn ($q) => $q->orWhereIn('files.family_id', $families)));
     }
 
     /** SQL: Nummer der Datei, die für diese Datei in den Listen steht (sie selbst oder die neueste sichtbare Version). */

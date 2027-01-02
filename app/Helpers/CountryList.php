@@ -83,6 +83,29 @@ class CountryList
     }
 
     /** Get country name from ISO alpha-2 code. */
+    /** Name des Landes in der Sprache der Seite; ohne gültigen Code der gespeicherte Name. */
+    public static function display(?string $code, ?string $name): ?string
+    {
+        if (! isset(self::codes()[strtoupper((string) $code)])) {
+            return $name;
+        }
+        $local = \Locale::getDisplayRegion('-'.$code, app()->getLocale());
+
+        return $local === '' || $local === strtoupper($code) ? $name : $local;
+    }
+
+    /** Alle Länder in der Sprache der Seite, nach Namen sortiert. */
+    public static function localized(): array
+    {
+        $names = [];
+        foreach (self::codes() as $code => $name) {
+            $names[$code] = self::display($code, $name);
+        }
+        (new \Collator(app()->getLocale()))->asort($names);
+
+        return $names;
+    }
+
     public static function nameFromCode(?string $code): ?string
     {
         if (!$code) return null;

@@ -124,18 +124,18 @@ class Clan extends Model
     /** Inline prefix used before the founded value, e.g. "founded", "since", "established in". */
     public function getFoundedPrefixAttribute(): string {
         return match ($this->founded_label) {
-            'since'       => 'since',
-            'established' => 'established in',
-            default       => 'founded in',
+            'since'       => __('site.clan_since'),
+            'established' => __('site.clan_established'),
+            default       => __('site.clan_founded'),
         };
     }
 
     /** Heading label for the detail table, e.g. "Founded", "Since", "Established". */
     public function getFoundedHeadingAttribute(): string {
         return match ($this->founded_label) {
-            'since'       => 'Since',
-            'established' => 'Established',
-            default       => 'Founded',
+            'since'       => __('site.clan_since_heading'),
+            'established' => __('site.clan_established_heading'),
+            default       => __('site.clan_founded_heading'),
         };
     }
 

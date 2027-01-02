@@ -21,7 +21,7 @@ return [
     'view_details' => 'Details →',
     'back_to_matches' => 'Terug naar matches',
     'total_kills' => 'Totaal Kills',
-    'team_axis' => 'As',
+    'team_axis' => 'Axis',
     'team_allies' => 'Geallieerden',
     'team_spec' => 'Toeschouwers',
     'team_unknown' => 'Spelers',

@@ -23,20 +23,20 @@ class ServerExpiryReminder extends Notification
 
     public function toMail($notifiable): MailMessage
     {
-        $urgency = match(true) {
-            $this->daysRemaining <= 1 => '⚠️ MORGEN',
-            $this->daysRemaining <= 3 => '⚠️ In 3 Tagen',
-            default => 'In 7 Tagen',
+        $subject = match(true) {
+            $this->daysRemaining <= 1 => 'mail.expiry_subject_1',
+            $this->daysRemaining <= 3 => 'mail.expiry_subject_3',
+            default => 'mail.expiry_subject_7',
         };
 
         return (new MailMessage)
-            ->subject("{$urgency} läuft dein Server ab: {$this->order->server_name}")
-            ->greeting("Hallo {$notifiable->name}!")
-            ->line("Dein Gameserver **{$this->order->server_name}** ({$this->order->slots} Slots) läuft in **{$this->daysRemaining} Tag(en)** ab.")
-            ->line("Ablaufdatum: **{$this->order->paid_until->format('d.m.Y H:i')}**")
-            ->line("Nach Ablauf wird der Server pausiert. Deine Daten bleiben 30 Tage erhalten.")
-            ->action('Jetzt verlängern', route('hosting.renew', $this->order))
-            ->line('Vielen Dank, dass du Wolffiles.eu nutzt!');
+            ->subject(__($subject, ['server' => $this->order->server_name]))
+            ->greeting(__('mail.hi', ['name' => $notifiable->name]))
+            ->line(__('mail.expiry_line', ['server' => $this->order->server_name, 'slots' => $this->order->slots, 'days' => $this->daysRemaining]))
+            ->line(__('mail.expiry_date', ['date' => $this->order->paid_until->format('d.m.Y H:i')]))
+            ->line(__('mail.expiry_hint'))
+            ->action(__('mail.renew'), route('hosting.renew', $this->order))
+            ->line(__('mail.thanks_using'));
     }
 
     public function toArray($notifiable): array
@@ -47,7 +47,7 @@ class ServerExpiryReminder extends Notification
             'server_name' => $this->order->server_name,
             'days_remaining' => $this->daysRemaining,
             'paid_until' => $this->order->paid_until->toDateString(),
-            'message' => "Server \"{$this->order->server_name}\" läuft in {$this->daysRemaining} Tag(en) ab.",
+            'message' => __('mail.expiry_short', ['server' => $this->order->server_name, 'days' => $this->daysRemaining]),
         ];
     }
 }

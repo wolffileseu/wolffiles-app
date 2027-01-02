@@ -28,14 +28,14 @@ class TrackerPlayerReportController extends Controller
             // Honeypot
             'website_url'    => 'max:0',
         ], [
-            'reported_guid.regex' => __('The GUID must be hexadecimal (2-64 characters).'),
+            'reported_guid.regex' => __('site.the_guid_must_be_hexadecimal_2_64_characters'),
         ]);
 
         // Rate limit: max 5 reports per user per day
         $today = TrackerPlayerReport::where('user_id', auth()->id())
             ->where('created_at', '>=', now()->subDay())->count();
         if ($today >= 5) {
-            return back()->with('error', __('You have reached the daily report limit. Please try again tomorrow.'));
+            return back()->with('error', __('site.you_have_reached_the_daily_report_limit_please'));
         }
 
         // Duplicate guard: existing pending report by this user for this player
@@ -43,7 +43,7 @@ class TrackerPlayerReportController extends Controller
             ->where('reported_player_id', $player->id)
             ->where('status', 'pending')->exists();
         if ($existing) {
-            return back()->with('error', __('You already have a pending report for this player.'));
+            return back()->with('error', __('site.you_already_have_a_pending_report_for_this'));
         }
 
         $report = TrackerPlayerReport::create([
@@ -71,6 +71,6 @@ class TrackerPlayerReportController extends Controller
         ]);
 
         return redirect()->route('tracker.player.show', $player)
-            ->with('success', __('Thank you. Your report has been submitted and will be reviewed by our team.'));
+            ->with('success', __('site.thank_you_your_report_has_been_submitted_and'));
     }
 }

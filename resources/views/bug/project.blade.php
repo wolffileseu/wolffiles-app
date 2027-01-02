@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight flex items-center gap-2">
-            <a href="{{ route('bug.index') }}" class="text-gray-500 hover:text-indigo-600">🐛 Bug Tracker</a>
+            <a href="{{ route('bug.index') }}" class="text-gray-500 hover:text-indigo-600">🐛 {{ __('site.bug_tracker') }}</a>
             <span class="text-gray-400">/</span>
             <span>{{ $project->icon }} {{ $project->name }}</span>
         </h2>
@@ -34,32 +34,32 @@
             <!-- Filters + Action -->
             <form method="GET" class="flex flex-wrap items-end gap-3 p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
                 <div class="flex-1 min-w-[200px]">
-                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Search</label>
-                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Search title…"
+                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{{ __('messages.search') }}</label>
+                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="{{ __('site.search_title') }}"
                            class="w-full text-sm rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Status</label>
+                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{{ __('site.status') }}</label>
                     <select name="status" class="text-sm rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
-                        <option value="">Open only</option>
+                        <option value="">{{ __('site.open_only') }}</option>
                         @foreach($statuses as $s)
                             <option value="{{ $s->value }}" @selected(($filters['status'] ?? '') === $s->value)>{{ $s->label() }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Priority</label>
+                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{{ __('site.priority') }}</label>
                     <select name="priority" class="text-sm rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
-                        <option value="">All</option>
+                        <option value="">{{ __('messages.all') }}</option>
                         @foreach($priorities as $p)
                             <option value="{{ $p->value }}" @selected(($filters['priority'] ?? '') === $p->value)>{{ $p->label() }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Type</label>
+                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{{ __('site.type') }}</label>
                     <select name="type" class="text-sm rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
-                        <option value="">All</option>
+                        <option value="">{{ __('messages.all') }}</option>
                         @foreach($types as $t)
                             <option value="{{ $t->value }}" @selected(($filters['type'] ?? '') === $t->value)>{{ $t->icon() }} {{ $t->label() }}</option>
                         @endforeach
@@ -67,13 +67,13 @@
                 </div>
                 <label class="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400">
                     <input type="checkbox" name="all" value="1" @checked(isset($filters['all'])) class="rounded">
-                    Show closed
+                    {{ __('site.show_closed') }}
                 </label>
-                <button type="submit" class="px-3 py-2 bg-gray-700 hover:bg-gray-800 text-white text-sm rounded-md">Filter</button>
+                <button type="submit" class="px-3 py-2 bg-gray-700 hover:bg-gray-800 text-white text-sm rounded-md">{{ __('messages.filter') }}</button>
                 @auth
                     <a href="{{ route('bug.create', $project->slug) }}"
                        class="ms-auto px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-md">
-                        + Report Bug
+                        + {{ __('site.report_bug') }}
                     </a>
                 @endauth
             </form>
@@ -106,7 +106,7 @@
                         </div>
                     </a>
                 @empty
-                    <p class="p-8 text-center text-sm text-gray-500 dark:text-gray-400">No tasks match your filters.</p>
+                    <p class="p-8 text-center text-sm text-gray-500 dark:text-gray-400">{{ __('site.no_tasks_match_your_filters') }}</p>
                 @endforelse
             </div>
 

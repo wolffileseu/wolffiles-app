@@ -81,10 +81,10 @@
             @if($activeTag)
                 <div class="bg-amber-600/10 border border-amber-600/30 rounded-lg px-4 py-3 mb-6 flex items-center justify-between">
                     <span class="text-amber-400 text-sm">
-                        Filtered by tag: <strong>{{ $activeTag->name }}</strong>
+                        {{ __('site.filtered_by_tag') }} <strong>{{ $activeTag->name }}</strong>
                         — {{ $files->total() }} {{ __('messages.results_found') }}
                     </span>
-                    <a href="{{ route('files.index', request()->except('tag')) }}" class="text-amber-400 hover:text-white text-sm">✕ Remove filter</a>
+                    <a href="{{ route('files.index', request()->except('tag')) }}" class="text-amber-400 hover:text-white text-sm">✕ {{ __('site.remove_filter') }}</a>
                 </div>
             @endif
         @endif

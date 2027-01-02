@@ -28,7 +28,7 @@
             @include('frontend.files.partials.video-player', ['file' => $file])
 
             {{-- Screenshots / Contact Sheets --}}
-            @if(!$file->isPlayableVideo() && ($file->screenshots->isNotEmpty() || $file->youtube_id))
+            @if(!$file->isPlayableVideo() && ($file->screenshots->isNotEmpty() || $file->videoFile()))
                 @include('frontend.files.partials._gallery', ['file' => $file])
             @elseif($file->isPlayableVideo() && $file->screenshots->count() > 1)
                 {{-- For playable videos: show contact sheets below player as a gallery strip --}}
@@ -38,12 +38,12 @@
                             <svg class="w-4 h-4 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                             </svg>
-                            {{ __('Show contact sheets') }} ({{ $file->screenshots->count() }})
+                            {{ __('site.show_contact_sheets') }} ({{ $file->screenshots->count() }})
                         </summary>
                         <div class="flex space-x-2 mt-3 overflow-x-auto pb-2">
                             @foreach($file->screenshots as $screenshot)
                                 <a href="{{ $screenshot->url }}" target="_blank" rel="noopener">
-                                    <img src="{{ $screenshot->thumbnail_url }}" alt="{{ $file->title }} screenshot"
+                                    <img src="{{ $screenshot->thumbnail_url }}" alt="{{ __('site.screenshot_of_name', ['name' => $file->title]) }}"
                                          class="h-32 object-cover rounded border border-gray-700 hover:border-amber-400 transition-colors"
                                          loading="lazy">
                                 </a>
@@ -87,10 +87,10 @@
                         </div>
                         <div class="text-left flex-1">
                             <div class="text-amber-400 font-semibold text-sm group-hover:text-amber-300 transition-colors">
-                                Interactive 3D Map Preview
+                                {{ __('site.interactive_3d_map_preview') }}
                             </div>
                             <div class="text-gray-500 text-xs mt-0.5">
-                                {{ $file->map_name }} — WASD to move, mouse to look
+                                {{ __('site.map_wasd_to_move_mouse_to_look', ['map' => $file->map_name]) }}
                             </div>
                         </div>
                         <div class="text-gray-600 group-hover:text-amber-400/60 transition-colors">
@@ -123,21 +123,21 @@
                                     </div>
                                     <div>
                                         <h3 class="text-white font-bold text-sm">{{ $file->map_name }}</h3>
-                                        <p class="text-gray-500 text-xs">3D Map Preview — BSP v46 WebGL</p>
+                                        <p class="text-gray-500 text-xs">{{ __('site.3d_map_preview_bsp_v46_webgl') }}</p>
                                     </div>
                                 </div>
                                 <div class="flex items-center space-x-3">
                                     <span id="bsp-fps" class="text-green-400 text-xs font-mono bg-green-900/30 px-2 py-1 rounded border border-green-800/50">-- FPS</span>
-                                    <label class="flex items-center gap-1.5 text-gray-400 text-xs font-mono bg-gray-800/50 px-2 py-1 rounded border border-gray-700" title="{{ __('Helligkeit') }}">
+                                    <label class="flex items-center gap-1.5 text-gray-400 text-xs font-mono bg-gray-800/50 px-2 py-1 rounded border border-gray-700" title="{{ __('site.brightness') }}">
                                         <span aria-hidden="true">&#9728;</span>
                                         <input id="bsp-bright" type="range" min="50" max="250" step="10" value="100"
-                                               oninput="setBspBrightness(this.value)" aria-label="{{ __('Helligkeit') }}"
+                                               oninput="setBspBrightness(this.value)" aria-label="{{ __('site.brightness') }}"
                                                style="width:80px;accent-color:#f59e0b;cursor:pointer">
                                         <span id="bsp-bright-val" style="min-width:3.2em;text-align:right">100%</span>
                                     </label>
                                     <button id="bsp-wire-btn" onclick="toggleWireframe()"
                                             class="text-gray-400 hover:text-amber-400 text-xs font-semibold bg-gray-800/50 hover:bg-gray-700/50 px-3 py-1.5 rounded border border-gray-700 transition-colors">
-                                        WIREFRAME
+                                        {{ __('site.wireframe') }}
                                     </button>
                                     <button @click="bspOpen = false; destroyBspViewer()"
                                             class="text-gray-400 hover:text-white bg-gray-800/50 hover:bg-gray-700/50 w-8 h-8 rounded-lg flex items-center justify-center border border-gray-700 transition-colors">
@@ -161,11 +161,11 @@
                                         <path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/>
                                     </svg>
                                 </div>
-                                <div class="text-white font-semibold mb-2">Loading {{ $file->map_name }}.bsp</div>
+                                <div class="text-white font-semibold mb-2">{{ __('site.loading_map_bsp', ['map' => $file->map_name]) }}</div>
                                 <div class="w-64 h-1.5 bg-gray-800 rounded-full overflow-hidden mb-2">
                                     <div id="bsp-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-amber-400 rounded-full transition-all duration-300" style="width: 0%"></div>
                                 </div>
-                                <div id="bsp-progress-text" class="text-gray-500 text-xs">Initializing WebGL...</div>
+                                <div id="bsp-progress-text" class="text-gray-500 text-xs">{{ __('site.initializing_webgl') }}</div>
                             </div>
                         </div>
 
@@ -174,7 +174,7 @@
 
                         {{-- Wolffiles branding (bottom-right) --}}
                         <div class="absolute bottom-6 right-6 text-xs text-gray-600 z-10">
-                            Powered by <span class="text-amber-500/60 font-bold">WOLFFILES.EU</span>
+                            {{ __('site.powered_by') }} <span class="text-amber-500/60 font-bold">WOLFFILES.EU</span>
                         </div>
                     </div>
                 </div>
@@ -266,12 +266,12 @@
                         helpOverlay.id = 'bsp-help';
                         helpOverlay.style.cssText = 'position:absolute;bottom:16px;left:16px;z-index:15;pointer-events:none;';
                         helpOverlay.innerHTML = '<div style="background:rgba(0,0,0,0.75);border:1px solid rgba(251,191,36,0.3);border-radius:8px;padding:10px 14px;font-size:11px;color:#d1d5db;line-height:1.8;">'
-                            + '<div style="color:#fbbf24;font-weight:600;margin-bottom:4px;font-size:12px;">Controls</div>'
-                            + '<div><span style="color:#fbbf24;font-family:monospace;">W A S D</span> — Move</div>'
-                            + '<div><span style="color:#fbbf24;font-family:monospace;">Mouse</span> — Look around</div>'
-                            + '<div><span style="color:#fbbf24;font-family:monospace;">Space</span> — Fly up · <span style="color:#fbbf24;font-family:monospace;">C</span> — Fly down</div>'
-                            + '<div><span style="color:#fbbf24;font-family:monospace;">Shift</span> — Sprint · <span style="color:#fbbf24;font-family:monospace;">Scroll</span> — Speed</div>'
-                            + '<div><span style="color:#fbbf24;font-family:monospace;">V</span> — Noclip · <span style="color:#fbbf24;font-family:monospace;">ESC</span> — Release &middot; <span style="color:#fbbf24;font-family:monospace;">+/-</span> Draw dist</div>'
+                            + '<div style="color:#fbbf24;font-weight:600;margin-bottom:4px;font-size:12px;">' + @js(__('site.controls')) + '</div>'
+                            + '<div><span style="color:#fbbf24;font-family:monospace;">W A S D</span> — ' + @js(__('site.move')) + '</div>'
+                            + '<div><span style="color:#fbbf24;font-family:monospace;">Mouse</span> — ' + @js(__('site.look_around')) + '</div>'
+                            + '<div><span style="color:#fbbf24;font-family:monospace;">Space</span> — ' + @js(__('site.fly_up')) + ' · <span style="color:#fbbf24;font-family:monospace;">C</span> — ' + @js(__('site.fly_down')) + '</div>'
+                            + '<div><span style="color:#fbbf24;font-family:monospace;">Shift</span> — ' + @js(__('site.sprint')) + ' · <span style="color:#fbbf24;font-family:monospace;">Scroll</span> — ' + @js(__('site.speed')) + '</div>'
+                            + '<div><span style="color:#fbbf24;font-family:monospace;">V</span> — Noclip · <span style="color:#fbbf24;font-family:monospace;">ESC</span> — ' + @js(__('site.release')) + ' &middot; <span style="color:#fbbf24;font-family:monospace;">+/-</span> ' + @js(__('site.draw_distance_short')) + '</div>'
                             + '</div>';
                         if (!/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) container.appendChild(helpOverlay);
 
@@ -282,7 +282,7 @@
                         speedIndicator.textContent = 'Speed: 400';
                         if (!bspViewer.isMobile) container.appendChild(speedIndicator);
 
-                        var nI=document.createElement('div');nI.id='bsp-noclip';nI.style.cssText='position:absolute;top:72px;right:16px;z-index:15;pointer-events:none;background:rgba(0,0,0,0.6);border:1px solid rgba(234,179,8,0.3);border-radius:6px;padding:6px 10px;font-size:11px;color:#facc15;font-family:monospace;';nI.textContent='Noclip: ON';if(!bspViewer.isMobile)container.appendChild(nI);
+                        var nI=document.createElement('div');nI.id='bsp-noclip';nI.style.cssText='position:absolute;top:72px;right:16px;z-index:15;pointer-events:none;background:rgba(0,0,0,0.6);border:1px solid rgba(234,179,8,0.3);border-radius:6px;padding:6px 10px;font-size:11px;color:#facc15;font-family:monospace;';nI.textContent='Noclip: ' + @js(__('site.state_on'));if(!bspViewer.isMobile)container.appendChild(nI);
                         var cI=document.createElement('div');cI.id='bsp-clip';cI.style.cssText='position:absolute;top:100px;right:16px;z-index:15;pointer-events:none;background:rgba(0,0,0,0.6);border:1px solid rgba(34,211,238,0.3);border-radius:6px;padding:6px 10px;font-size:11px;color:#22d3ee;font-family:monospace;';cI.textContent='Draw: 4096';if(!bspViewer.isMobile)container.appendChild(cI);
 
                         if(bspViewer.isMobile){
@@ -313,7 +313,7 @@
                             bU.addEventListener('touchstart',function(e){e.preventDefault();bspViewer.keys[' ']=true;},{passive:false});bU.addEventListener('touchend',function(e){e.preventDefault();bspViewer.keys[' ']=false;},{passive:false});
                             bD.addEventListener('touchstart',function(e){e.preventDefault();bspViewer.keys['c']=true;},{passive:false});bD.addEventListener('touchend',function(e){e.preventDefault();bspViewer.keys['c']=false;},{passive:false});
                             document.getElementById('bsp-btn-sprint').addEventListener('touchstart',function(e){e.preventDefault();bspViewer.keys['shift']=!bspViewer.keys['shift'];this.style.borderColor=bspViewer.keys['shift']?'rgba(251,191,36,0.8)':'rgba(107,114,128,0.4)';this.style.color=bspViewer.keys['shift']?'#fbbf24':'#9ca3af';},{passive:false});
-                            document.getElementById('bsp-btn-noclip').addEventListener('touchstart',function(e){e.preventDefault();bspViewer.noclip=!bspViewer.noclip;var el=document.getElementById('bsp-noclip');if(el)el.textContent='Noclip: '+(bspViewer.noclip?'ON':'OFF');this.textContent=bspViewer.noclip?'NOCLIP':'CLIP';if(!bspViewer.noclip&&bspViewer.walk){bspViewer.walk.enter(bspViewer.cameraPosition);}},{passive:false});
+                            document.getElementById('bsp-btn-noclip').addEventListener('touchstart',function(e){e.preventDefault();bspViewer.noclip=!bspViewer.noclip;var el=document.getElementById('bsp-noclip');if(el)el.textContent='Noclip: '+(bspViewer.noclip?@js(__('site.state_on')):@js(__('site.state_off')));this.textContent=bspViewer.noclip?'NOCLIP':'CLIP';if(!bspViewer.noclip&&bspViewer.walk){bspViewer.walk.enter(bspViewer.cameraPosition);}},{passive:false});
                             document.getElementById('bsp-btn-clipplus').addEventListener('touchstart',function(e){e.preventDefault();bspViewer.farClip=Math.min(65536,bspViewer.farClip*2);mat4.perspective(bspViewer.projMat,72*Math.PI/180,bspViewer.canvas.width/bspViewer.canvas.height,1.0,bspViewer.farClip);var el=document.getElementById('bsp-clip');if(el)el.textContent='Draw: '+bspViewer.farClip;},{passive:false});
                             document.getElementById('bsp-btn-clipminus').addEventListener('touchstart',function(e){e.preventDefault();bspViewer.farClip=Math.max(512,bspViewer.farClip/2);mat4.perspective(bspViewer.projMat,72*Math.PI/180,bspViewer.canvas.width/bspViewer.canvas.height,1.0,bspViewer.farClip);var el=document.getElementById('bsp-clip');if(el)el.textContent='Draw: '+bspViewer.farClip;},{passive:false});
                             document.getElementById('bsp-btn-exit').addEventListener('touchstart',function(e){e.preventDefault();var tui=document.getElementById('bsp-touch-ui');if(tui)tui.style.display='none';bspViewer.pointerLocked=false;var ov=document.getElementById('bsp-click-overlay');if(ov)ov.style.display='flex';},{passive:false});
@@ -326,7 +326,7 @@
                         } catch(e) {}
 
                         if (!bspViewer.gl) {
-                            document.getElementById('bsp-progress-text').textContent = 'WebGL not supported!';
+                            document.getElementById('bsp-progress-text').textContent = @js(__('site.webgl_not_supported'));
                             return;
                         }
 
@@ -478,7 +478,7 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
                                 bspViewer.noclip = !bspViewer.noclip;
                                 bspViewer.velocity = [0, 0, 0];
                                 var noclipEl = document.getElementById('bsp-noclip');
-                                if (noclipEl) noclipEl.textContent = 'Noclip: ' + (bspViewer.noclip ? 'ON' : 'OFF');
+                                if (noclipEl) noclipEl.textContent = 'Noclip: ' + (bspViewer.noclip ? @js(__('site.state_on')) : @js(__('site.state_off')));
                                 if (!bspViewer.noclip && bspViewer.walk) { bspViewer.walk.enter(bspViewer.cameraPosition); }
                             }
                             if ((key === '+' || key === '=') && bspViewer.active) {
@@ -729,7 +729,10 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
                                         </h3>
                                     @endif
                                     <ul class="list-disc pl-5 space-y-1 text-sm text-gray-200" style="overflow-wrap: anywhere;">
-                                        @foreach($goals[$side] as $goal)<li>{{ $goal }}</li>@endforeach
+                                        @foreach($goals[$side] as $goal)
+                                            @php [$kind, $text] = \App\Models\File::splitObjective($goal, app()->getLocale()); @endphp
+                                            <li>@if($kind)<span class="inline-block px-2 rounded text-xs mr-1 {{ in_array($kind, ['primary', 'main'], true) ? 'bg-amber-600 text-white' : 'bg-gray-700 text-gray-300' }}">{{ \App\Models\File::objectiveLabel($kind) }}</span> @endif{{ $text }}</li>
+                                        @endforeach
                                     </ul>
                                 </div>
                             @endisset
@@ -811,7 +814,7 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
                     </form>
                 @else
                     <p class="text-gray-400 mt-4">
-                        <a href="{{ route('login') }}" class="text-amber-400 hover:underline">{{ __('messages.login') }}</a> {{ __('messages.to_comment') }}
+                        <a href="{{ route('login') }}" class="text-amber-400 hover:underline">{{ __('messages.forum_login_to_reply') }}</a> {{ __('messages.to_comment') }}
                     </p>
                 @endauth
             </div>

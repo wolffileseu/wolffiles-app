@@ -75,7 +75,7 @@ return [
     'session_copied'             => 'Copié !',
     'session_cancel_confirm'     => 'Vraiment terminer la session ?',
     'session_cancel_success'     => 'La session se termine, le serveur sera réinitialisé dans quelques secondes.',
-    'session_connect_help'       => 'Ouvre ET, appuie sur `~` pour la console, puis tape: /password :password puis /connect :address',
+    'session_connect_help'       => 'Ouvrez ET, appuyez sur `~` pour la console, puis tapez : /password :password puis /connect :address',
     'session_minutes_short'      => 'min',
     'session_seconds_short'      => 'sec',
 

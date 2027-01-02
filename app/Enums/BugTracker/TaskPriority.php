@@ -12,13 +12,7 @@ enum TaskPriority: string
 
     public function label(): string
     {
-        return match($this) {
-            self::VeryLow => 'Very Low',
-            self::Low     => 'Low',
-            self::Normal  => 'Normal',
-            self::High    => 'High',
-            self::Urgent  => 'Urgent',
-        };
+        return __('site.bug_priority_' . $this->value);
     }
 
     public function color(): string

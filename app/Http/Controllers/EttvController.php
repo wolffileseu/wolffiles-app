@@ -28,18 +28,18 @@ class EttvController extends Controller
     public function watchDemo(Request $request, File $demo)
     {
         if (!str_ends_with($demo->filename, '.tv_84')) {
-            return back()->with('error', __('Nur ETTV Demos (.tv_84) koennen gestreamt werden.'));
+            return back()->with('error', __('site.only_ettv_demos_tv_84_can_be_streamed'));
         }
 
         $key = 'ettv-watch:' . ($request->user()->id ?? $request->ip());
         if (RateLimiter::tooManyAttempts($key, 5)) {
-            return back()->with('error', __('Rate limit erreicht. Bitte warte.'));
+            return back()->with('error', __('site.too_many_requests_please_wait_a_moment'));
         }
         RateLimiter::hit($key, 3600);
 
         $slot = EttvSlot::where('status', 'idle')->where('slot_number', '>=', 2)->orderBy('slot_number')->first();
         if (!$slot) {
-            return back()->with('error', __('Alle ETTV Server sind belegt.'));
+            return back()->with('error', __('site.all_ettv_servers_are_in_use'));
         }
 
         $tempPath = storage_path('app/temp/' . $demo->filename);
@@ -48,7 +48,7 @@ class EttvController extends Controller
 
         if (!$this->pterodactyl->uploadDemo($slot, $tempPath)) {
             @unlink($tempPath);
-            return back()->with('error', __('Demo Upload fehlgeschlagen.'));
+            return back()->with('error', __('site.demo_upload_failed'));
         }
         @unlink($tempPath);
 

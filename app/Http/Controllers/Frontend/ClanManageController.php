@@ -76,13 +76,13 @@ class ClanManageController extends Controller
         $this->gate($managedClan, [ClanManager::ROLE_LEADER]);
         $tc = $managedClan->trackerClan;
         if (!$tc) {
-            return back()->with('error', __('This clan is not linked to a tracker clan.'));
+            return back()->with('error', __('site.this_clan_is_not_linked_to_a_tracker_clan'));
         }
         $enabled = $request->boolean('auto_join_enabled');
         $tc->update(['auto_join_enabled' => $enabled]);
         return back()->with('success', $enabled
-            ? __('Auto-join is now enabled. Players whose name contains the clan tag will be auto-added.')
-            : __('Auto-join is now disabled. Members will only be added manually.'));
+            ? __('site.auto_join_is_now_enabled_players_whose_name')
+            : __('site.auto_join_is_now_disabled_members_will_only_be'));
     }
 
     public function updateContent(Request $request, Clan $managedClan)
@@ -116,9 +116,9 @@ class ClanManageController extends Controller
             'recruitment_summary' => 'nullable|string|max:5000',
             'is_published'        => 'nullable|boolean',
         ], [
-            'slug.regex' => 'Slug must start with a letter and contain only lowercase letters, numbers, and dashes.',
-            'slug.not_in' => 'This slug is reserved. Please choose another.',
-            'slug.unique' => 'This slug is already taken by another clan.',
+            'slug.regex' => __('site.slug_must_start_with_a_letter_and_contain_only'),
+            'slug.not_in' => __('site.this_slug_is_reserved_please_choose_another'),
+            'slug.unique' => __('site.this_slug_is_already_taken_by_another_clan'),
         ]);
         $data['is_recruiting'] = $request->boolean('is_recruiting');
         $data['is_published']  = $request->boolean('is_published');
@@ -127,7 +127,7 @@ class ClanManageController extends Controller
         if ($data['slug'] !== $managedClan->slug) {
             if ($slugLocked) {
                 $daysLeft = 30 - (int) $managedClan->slug_changed_at->diffInDays(now());
-                return back()->withInput()->with('error', __('Slug change is locked for :n more day(s).', ['n' => $daysLeft]));
+                return back()->withInput()->with('error', __('site.slug_change_is_locked_for_n_more_day_s', ['n' => $daysLeft]));
             }
             $data['slug_changed_at'] = now();
         } else {
@@ -136,7 +136,7 @@ class ClanManageController extends Controller
 
         $managedClan->update($data);
 
-        return back()->with('success', __('Clan page updated.'));
+        return back()->with('success', __('site.clan_page_updated'));
     }
 
     /** Update a single member's role_label + squad. */
@@ -154,7 +154,7 @@ class ClanManageController extends Controller
             'squad_id'   => $data['squad_id'] ?? null,
             'sort_order' => $data['sort_order'] ?? $member->sort_order,
         ]);
-        return back()->with('success', __('Member updated.'));
+        return back()->with('success', __('site.member_updated'));
     }
 
     /** Create a squad. */
@@ -168,7 +168,7 @@ class ClanManageController extends Controller
             'name'       => $data['name'],
             'sort_order' => 0,
         ]);
-        return back()->with('success', __('Squad created.'));
+        return back()->with('success', __('site.squad_created'));
     }
 
     /** Delete a squad (members fall back to unassigned). */
@@ -177,7 +177,7 @@ class ClanManageController extends Controller
         $this->gate($managedClan, ['leader', 'owner']);
         abort_unless($managedClan->trackerClan && $squad->clan_id === $managedClan->trackerClan->id, 404);
         $squad->delete();
-        return back()->with('success', __('Squad deleted.'));
+        return back()->with('success', __('site.squad_deleted'));
     }
 
     /** Invite a manager by username/email. */
@@ -190,10 +190,10 @@ class ClanManageController extends Controller
         ]);
         $user = User::where('name', $data['identifier'])->orWhere('email', $data['identifier'])->first();
         if (! $user) {
-            return back()->with('error', __('User not found.'));
+            return back()->with('error', __('site.user_not_found'));
         }
         if ($managedClan->managers()->where('user_id', $user->id)->exists()) {
-            return back()->with('error', __('User is already a manager.'));
+            return back()->with('error', __('site.user_is_already_a_manager'));
         }
         ClanManager::create([
             'clan_id'            => $managedClan->id,
@@ -201,7 +201,7 @@ class ClanManageController extends Controller
             'role'               => $data['role'],
             'invited_by_user_id' => auth()->id(),
         ]);
-        return back()->with('success', __('Manager added.'));
+        return back()->with('success', __('site.manager_added'));
     }
 
     /** Change a manager's role (owner only). */
@@ -210,11 +210,11 @@ class ClanManageController extends Controller
         $this->gate($managedClan, ['leader']);
         abort_unless($manager->clan_id === $managedClan->id, 404);
         if ($manager->role === ClanManager::ROLE_LEADER) {
-            return back()->with('error', __('Cannot change the owner role here.'));
+            return back()->with('error', __('site.cannot_change_the_owner_role_here'));
         }
         $data = $request->validate(['role' => 'required|in:owner,editor']);
         $manager->update(['role' => $data['role']]);
-        return back()->with('success', __('Manager role updated.'));
+        return back()->with('success', __('site.manager_role_updated'));
     }
 
     /** Remove a manager (owner/admin; cannot remove owner or self-owner). */
@@ -223,10 +223,10 @@ class ClanManageController extends Controller
         $this->gate($managedClan, ['leader', 'owner']);
         abort_unless($manager->clan_id === $managedClan->id, 404);
         if ($manager->role === ClanManager::ROLE_LEADER) {
-            return back()->with('error', __('Cannot remove the owner.'));
+            return back()->with('error', __('site.cannot_remove_the_owner'));
         }
         $manager->delete();
-        return back()->with('success', __('Manager removed.'));
+        return back()->with('success', __('site.manager_removed'));
     }
 
     /** Post clan news (goes live immediately for clan-managed news). */
@@ -249,7 +249,7 @@ class ClanManageController extends Controller
             'is_published' => true,
             'published_at' => now(),
         ]);
-        return back()->with('success', __('News posted.'));
+        return back()->with('success', __('site.news_posted'));
     }
 
     /** Delete a news post. */
@@ -258,7 +258,7 @@ class ClanManageController extends Controller
         $this->gate($managedClan);
         abort_unless($post->clan_id === $managedClan->id, 404);
         $post->delete();
-        return back()->with('success', __('News deleted.'));
+        return back()->with('success', __('site.news_deleted'));
     }
 
     /** Accept/reject an application. */
@@ -272,7 +272,7 @@ class ClanManageController extends Controller
             'reviewed_by_user_id' => auth()->id(),
             'reviewed_at'         => now(),
         ]);
-        return back()->with('success', __('Application :status.', ['status' => $data['decision']]));
+        return back()->with('success', __('site.application_' . $data['decision']));
     }
 
     /** Transfer ownership of the clan to another existing manager. Owner only. */
@@ -280,7 +280,7 @@ class ClanManageController extends Controller
     {
         $this->gate($managedClan, ['leader']);
         abort_unless($manager->clan_id === $managedClan->id, 404);
-        abort_if($manager->role === ClanManager::ROLE_LEADER, 422, __('This person is already the owner.'));
+        abort_if($manager->role === ClanManager::ROLE_LEADER, 422, __('site.this_person_is_already_the_owner'));
 
         DB::transaction(function () use ($managedClan, $manager) {
             $currentOwner = $managedClan->managers()->where('role', ClanManager::ROLE_LEADER)->first();
@@ -290,7 +290,7 @@ class ClanManageController extends Controller
             $manager->update(['role' => ClanManager::ROLE_LEADER]);
         });
 
-        return back()->with('success', __('Ownership transferred to :name. You are now an editor.', ['name' => $manager->user->name ?? 'the new owner']));
+        return back()->with('success', __('site.ownership_transferred_to_name_you_are_now_an', ['name' => $manager->user->name ?? __('site.the_new_owner')]));
     }
 
     /** Toggle visibility of an auto-detected server on the clan's public page. */
@@ -302,11 +302,11 @@ class ClanManageController extends Controller
         $isClaimed = $server->claimed_by_clan_id === $managedClan->id;
         $matchesAuto = $managedClan->autoDetectedServersQuery()->where('tracker_servers.id', $server->id)->exists();
 
-        abort_unless($isClaimed || $matchesAuto, 403, 'This server does not belong to your clan.');
+        abort_unless($isClaimed || $matchesAuto, 403, __('site.this_server_does_not_belong_to_your_clan'));
 
         $server->update(['is_visible_for_clan' => $request->boolean('visible')]);
 
-        return back()->with('success', __('Server visibility updated.'));
+        return back()->with('success', __('site.server_visibility_updated'));
     }
 
     /** Live search for tracker_players (JSON, for autocomplete in members tab). */
@@ -366,7 +366,7 @@ class ClanManageController extends Controller
                 'squad_id'   => $data['squad_id'] ?? $existing->squad_id,
             ]);
             $managedClan->trackerClan->recalcMemberCounts();
-            return back()->with('success', __('Member re-added.'));
+            return back()->with('success', __('site.member_re_added'));
         }
 
         TrackerClanMember::create([
@@ -382,7 +382,7 @@ class ClanManageController extends Controller
         ]);
 
         $managedClan->trackerClan->recalcMemberCounts();
-        return back()->with('success', __('Member added.'));
+        return back()->with('success', __('site.member_added'));
     }
 
     /** Remove (soft) a clan member. Leader + Owner allowed. */
@@ -392,7 +392,7 @@ class ClanManageController extends Controller
         abort_unless($managedClan->trackerClan && $member->clan_id === $managedClan->trackerClan->id, 404);
 
         $member->update(['is_active' => false]);
-        return back()->with('success', __('Member removed.'));
+        return back()->with('success', __('site.member_removed'));
     }
 
     /** Block a member: removes them AND adds them to the block-list to prevent re-pool. */
@@ -425,7 +425,7 @@ class ClanManageController extends Controller
             }
         });
 
-        return back()->with('success', __('Player blocked and removed from members.'));
+        return back()->with('success', __('site.player_blocked_and_removed_from_members'));
     }
 
     /** Manually add a block (for users that haven't been auto-pooled yet). */
@@ -441,10 +441,10 @@ class ClanManageController extends Controller
         ]);
 
         if ($data['block_type'] === 'player_id' && empty($data['target_player_id'])) {
-            return back()->withInput()->with('error', __('Please pick a player.'));
+            return back()->withInput()->with('error', __('site.please_pick_a_player'));
         }
         if ($data['block_type'] === 'name' && empty($data['target_name'])) {
-            return back()->withInput()->with('error', __('Please enter a name.'));
+            return back()->withInput()->with('error', __('site.please_enter_a_name'));
         }
 
         ClanMemberBlock::updateOrCreate(
@@ -457,7 +457,7 @@ class ClanManageController extends Controller
             ['blocked_by_user_id' => auth()->id(), 'reason' => $data['reason'] ?? null]
         );
 
-        return back()->with('success', __('Block added.'));
+        return back()->with('success', __('site.block_added'));
     }
 
     /** Remove a block entry. */
@@ -466,7 +466,7 @@ class ClanManageController extends Controller
         $this->gate($managedClan, ['leader', 'owner']);
         abort_unless($block->clan_id === $managedClan->id, 404);
         $block->delete();
-        return back()->with('success', __('Block removed.'));
+        return back()->with('success', __('site.block_removed'));
     }
 
     /** Leader or Owner requests a new API key. Creates a PENDING entry visible in Filament admin. */
@@ -478,7 +478,7 @@ class ClanManageController extends Controller
             ->where('key', 'LIKE', 'PENDING:%')
             ->exists();
         if ($pending) {
-            return back()->with('error', __('A key request is already pending review.'));
+            return back()->with('error', __('site.a_key_request_is_already_pending_review'));
         }
 
         ClanApiKey::create([
@@ -488,6 +488,6 @@ class ClanManageController extends Controller
             'is_active' => false,
         ]);
 
-        return back()->with('success', __('Key request submitted. An admin will review it.'));
+        return back()->with('success', __('site.key_request_submitted_an_admin_will_review_it'));
     }
 }

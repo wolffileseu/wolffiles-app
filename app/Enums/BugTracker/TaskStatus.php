@@ -16,17 +16,7 @@ enum TaskStatus: string
 
     public function label(): string
     {
-        return match($this) {
-            self::New        => 'New',
-            self::Confirmed  => 'Confirmed',
-            self::Assigned   => 'Assigned',
-            self::InProgress => 'In Progress',
-            self::Fixed      => 'Fixed',
-            self::Closed     => 'Closed',
-            self::WontFix    => "Won't Fix",
-            self::Duplicate  => 'Duplicate',
-            self::Invalid    => 'Invalid',
-        };
+        return __('site.bug_status_' . $this->value);
     }
 
     public function color(): string

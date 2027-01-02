@@ -49,7 +49,7 @@
 
         <div class="bg-gray-900 border border-gray-700 rounded-lg overflow-hidden">
             <div class="hidden sm:grid grid-cols-12 gap-4 px-5 py-3 bg-gray-800 text-xs uppercase text-gray-400 font-semibold">
-                <div class="col-span-6">Thread</div>
+                <div class="col-span-6">{{ __('site.thread') }}</div>
                 <div class="col-span-1 text-center">{{ __('messages.forum_replies') }}</div>
                 <div class="col-span-1 text-center">{{ __('messages.forum_views') }}</div>
                 <div class="col-span-4 text-right">{{ __('messages.forum_last_reply') }}</div>
