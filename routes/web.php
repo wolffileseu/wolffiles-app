@@ -58,6 +58,7 @@ use App\Http\Controllers\Frontend\PageController;
 use App\Http\Controllers\Frontend\LuaScriptController;
 use App\Http\Controllers\Frontend\PostController;
 use App\Http\Controllers\Frontend\CommentController;
+use App\Http\Controllers\Frontend\FileListController;
 use App\Http\Controllers\Frontend\ProfileController;
 use App\Http\Controllers\Frontend\StatisticsController;
 use App\Http\Controllers\Frontend\ReportController;
@@ -259,6 +260,15 @@ Route::post('/contact', [ContactController::class, 'send'])->name('contact.send'
 // User Profiles (public)
 Route::get('/user/{user}', [ProfileController::class, 'show'])->name('profile.show');
 
+// Listen mit Dateien, die jemand geteilt hat; die Adresse ist der Schlüssel
+Route::where(['token' => '[a-z0-9]{32}'])->prefix('lists/{token}')->name('lists.')->group(function () {
+    Route::get('/', [FileListController::class, 'show'])->name('show');
+    Route::get('/maps', [FileListController::class, 'sharedMaps'])->middleware('throttle:30,1,file-list-maps')->name('maps');
+    Route::get('/login', [FileListController::class, 'login'])->middleware('auth')->name('login');
+    Route::post('/copy', [FileListController::class, 'copy'])->middleware(['auth', 'throttle:20,1,file-lists-new'])->name('copy');
+    Route::post('/hide', [FileListController::class, 'hide'])->middleware(['auth', 'throttle:30,1,file-lists-hide'])->name('hide');
+});
+
 // Abzeichen (public)
 Route::get('/achievements', [\App\Http\Controllers\Frontend\AchievementController::class, 'index'])->name('achievements.index');
 
@@ -318,6 +328,24 @@ Route::post('/files/{file}/rate-criterion', function (\Illuminate\Http\Request $
     Route::post('/polls/{poll}/vote', [\App\Http\Controllers\Frontend\PollController::class, 'vote'])->name('polls.vote');
     // Profile
     Route::get('/my/favorites', [ProfileController::class, 'favorites'])->name('profile.favorites');
+    Route::where(array_fill_keys(['list', 'file', 'item'], '[0-9]{1,18}'))->prefix('my/lists')->name('lists.')->group(function () {
+        Route::post('/', [FileListController::class, 'store'])->middleware('throttle:20,1,file-lists-new')->name('store');
+        Route::get('/{list}', [FileListController::class, 'edit'])->name('edit');
+        Route::get('/{list}/maps', [FileListController::class, 'ownMaps'])->middleware('throttle:30,1,file-list-maps')->name('own-maps');
+        Route::middleware('throttle:240,1,file-lists')->group(function () {
+            Route::get('/file/{file}', [FileListController::class, 'menu'])->name('menu');
+            Route::put('/{list}', [FileListController::class, 'update'])->name('update');
+            Route::delete('/{list}', [FileListController::class, 'destroy'])->name('destroy');
+            Route::put('/{list}/order', [FileListController::class, 'order'])->name('order');
+            Route::put('/{list}/files/{file}', [FileListController::class, 'addFile'])->name('files.add');
+            Route::delete('/{list}/files/{file}', [FileListController::class, 'removeFile'])->name('files.remove');
+            Route::patch('/{list}/items/{item}', [FileListController::class, 'updateItem'])->name('items.update');
+            Route::delete('/{list}/items/{item}', [FileListController::class, 'removeItem'])->name('items.remove');
+            Route::post('/{list}/items/{item}/restore', [FileListController::class, 'restoreItem'])->name('items.restore');
+            Route::post('/{list}/items/{item}/move', [FileListController::class, 'moveItem'])->name('items.move');
+            Route::post('/{list}/items/{item}/newest', [FileListController::class, 'newestItem'])->name('items.newest');
+        });
+    });
     Route::get('/my/uploads', [ProfileController::class, 'myUploads'])->name('profile.uploads');
     Route::get('/my/settings', [ProfileController::class, 'settings'])->name('profile.settings');
     Route::put('/my/settings', [ProfileController::class, 'updateSettings'])->name('profile.settings.update');

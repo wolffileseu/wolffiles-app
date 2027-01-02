@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
+use App\Models\FileList;
 use App\Models\Report;
 use Illuminate\Http\Request;
 use App\Services\ActivityLogger;
@@ -12,13 +13,19 @@ class ReportController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'reportable_type' => 'required|in:App\Models\File,App\Models\Comment,App\Models\LuaScript',
+            'reportable_type' => 'required|in:App\Models\File,App\Models\Comment,App\Models\LuaScript,App\Models\FileList',
             'reportable_id' => 'required|integer',
             'reason' => 'required|in:copyright,broken,inappropriate,spam,other',
             'description' => 'nullable|string|max:1000',
             // Honeypot spam protection
             'website_url' => 'max:0',
         ]);
+
+        // Nur öffentliche Listen, die der Meldende auch sieht
+        if ($request->reportable_type === FileList::class) {
+            $list = FileList::with('user')->where('visibility', FileList::PUBLIC)->findOrFail((int) $request->reportable_id);
+            abort_unless($list->visibleTo($request->user()), 404);
+        }
 
         // Check if already reported by this user
         $existing = Report::where('user_id', auth()->id())

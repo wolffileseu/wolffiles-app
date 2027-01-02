@@ -233,6 +233,19 @@ class CampaignMaps
         return $maps;
     }
 
+    /**
+     * Echte Mapnamen einer Datei für eine Server-Config: aus der Dateiliste, ohne Liste der beim Einlesen gefundene Name.
+     * Namen mit Leerzeichen, Anführungszeichen oder Semikolon fallen weg, der Server würde dahinter Befehle lesen.
+     *
+     * @return list<string>
+     */
+    public static function bspNames(File $file): array
+    {
+        $listed = self::maps((clone $file)->forceFill(['map_name' => null]));
+
+        return array_values(preg_grep('/^[\w\-.\[\]()!+#~=&]{2,54}$/D', array_map(strval(...), array_keys($listed ?: self::maps($file)))));
+    }
+
     /** Maps mit einer scripts/<map>.arena, kleingeschrieben; null ohne Dateiliste, in der wenigstens die Map steht. */
     private static function arenas(File $file): ?array
     {

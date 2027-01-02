@@ -7,6 +7,19 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.105 – 2027-01-02
+
+### Neu
+- Eigene Listen mit Dateien, zum Beispiel Maps für deinen Server. Der Stern und deine Favoriten bleiben, wie sie sind.
+- Eine Liste ist zuerst privat. Du kannst sie mit einem Link teilen oder auf deinem Profil zeigen.
+- Dateien ordnen, verschieben und mit einer Notiz versehen. „Rückgängig“ holt eine entfernte Datei zurück.
+- Öffentliche Listen von anderen in die eigenen kopieren oder melden. Moderatoren können sie ausblenden.
+- Die Map-Namen einer Liste für den Server kopieren oder im Kampagnen-Ersteller öffnen.
+
+### Behoben
+- Lange Namen ohne Leerzeichen machen die Dateiseite auf dem Handy nicht mehr zu breit.
+- Der Export der eigenen Daten fragte nach einer Spalte, die es nicht gibt.
+
 ## 2.1.104 – 2027-01-02
 
 ### Behoben

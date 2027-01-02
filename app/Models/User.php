@@ -175,6 +175,16 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
         return $this->hasMany(Favorite::class);
     }
 
+    /**
+     * Eigene Listen mit Dateien
+     *
+     * @return HasMany<FileList, $this>
+     */
+    public function fileLists(): HasMany
+    {
+        return $this->hasMany(FileList::class);
+    }
+
     public function forumPosts(): HasMany
     {
         return $this->hasMany(ForumPost::class);

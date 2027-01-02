@@ -12,6 +12,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Actions\EditAction;
 use Filament\Actions\Action;
 use App\Models\File;
+use App\Models\FileList;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\BulkAction;
 use Illuminate\Database\Eloquent\Collection;
@@ -107,6 +108,11 @@ class ReportResource extends Resource
                         if ($record->reportable_type === 'App\\Models\\File') {
                             $file = File::find($record->reportable_id);
                             return $file ? route('files.show', $file) : null;
+                        }
+                        if ($record->reportable_type === FileList::class) {
+                            // Inzwischen private Listen bleiben auch für Moderatoren zu
+                            $list = FileList::with('user')->find($record->reportable_id);
+                            return $list?->visibleTo(auth()->user()) ? route('lists.show', $list->token) : null;
                         }
                         return null;
                     })

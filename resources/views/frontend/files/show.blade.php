@@ -1,7 +1,7 @@
 <x-layouts.app :title="$file->title" :seo="$seo">
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 {{-- Breadcrumb --}}
-<nav class="text-sm text-gray-400 mb-6">
+<nav class="text-sm text-gray-400 mb-6" style="overflow-wrap: anywhere;">
 <a href="{{ route('home') }}" class="hover:text-amber-400">{{ __('messages.home') }}</a> /
 <a href="{{ route('files.index') }}" class="hover:text-amber-400">{{ __('messages.files') }}</a> /
 @if($file->category?->parent)
@@ -54,7 +54,7 @@
             @endif
 
             <div class="flex items-start justify-between gap-4 mb-4">
-                <h1 class="text-3xl font-bold text-white">{{ $file->display_title }}</h1>
+                <h1 class="text-3xl font-bold text-white" style="overflow-wrap: anywhere;">{{ $file->display_title }}</h1>
                 @auth
                     @can('update', $file)
                         <a href="{{ route('filament.admin.resources.files.edit', ['record' => $file->slug]) }}"
@@ -235,21 +235,22 @@
                 </a>
 
                 @auth
-                    <div class="flex space-x-2" x-data="{ reportOpen: false }">
+                    <div class="flex flex-wrap gap-2" x-data="{ reportOpen: false }">
                         {{-- Favorit Button --}}
-                        <form method="POST" action="{{ route('files.favorite', $file) }}" class="flex-1">
+                        <form method="POST" action="{{ route('files.favorite', $file) }}" class="flex-auto">
                             @csrf
-                            <button class="w-full flex items-center justify-center space-x-2 border {{ $isFavorited ? 'border-amber-500 text-amber-400' : 'border-gray-600 text-gray-300' }} hover:border-amber-500 hover:text-amber-400 py-2.5 rounded-lg text-sm transition-colors">
+                            <button class="w-full flex items-center justify-center space-x-2 border {{ $isFavorited ? 'border-amber-500 text-amber-400' : 'border-gray-600 text-gray-300' }} hover:border-amber-500 hover:text-amber-400 py-2.5 px-2 rounded-lg text-sm transition-colors">
                                 <svg class="w-4 h-4" fill="{{ $isFavorited ? 'currentColor' : 'none' }}" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
                                 </svg>
                                 <span>{{ $isFavorited ? __('messages.favorited') : __('messages.favorite') }}</span>
                             </button>
                         </form>
+                        <x-file-list-button :file="$file" class="flex-auto flex items-center justify-center space-x-2 border border-gray-600 text-gray-300 hover:border-amber-500 hover:text-amber-400 py-2.5 px-2 rounded-lg text-sm transition-colors"><span>{{ __('lists.add_short') }}</span></x-file-list-button>
 
                         {{-- Melden Button --}}
                         <button @click="reportOpen = true"
-                                class="flex-1 flex items-center justify-center space-x-2 border border-gray-600 text-gray-300 hover:border-red-500 hover:text-red-400 py-2.5 rounded-lg text-sm transition-colors">
+                                class="flex-auto flex items-center justify-center space-x-2 border border-gray-600 text-gray-300 hover:border-red-500 hover:text-red-400 py-2.5 px-2 rounded-lg text-sm transition-colors">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/>
                             </svg>

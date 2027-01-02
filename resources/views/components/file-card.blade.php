@@ -1,4 +1,5 @@
-<a href="{{ route('files.show', $file) }}" class="block bg-gray-800 rounded-lg border border-gray-700 overflow-hidden hover:border-amber-600 transition-colors group">
+<div class="relative">
+<a href="{{ route('files.show', $file) }}" class="block h-full bg-gray-800 rounded-lg border border-gray-700 overflow-hidden hover:border-amber-600 transition-colors group">
     {{-- Thumbnail --}}
     <div class="relative aspect-video bg-gray-700 overflow-hidden">
         @isset(\App\Models\File::MAP_TYPES[$file->map_type])
@@ -57,3 +58,8 @@
         </div>
     </div>
 </a>
+{{-- Liegt über dem Bild, aber nicht im Link: ein Knopf in einem Link ist für Tastatur und Vorleser kaputt --}}
+<div class="pointer-events-none absolute inset-x-0 top-0 aspect-video">
+    <x-file-list-button :file="$file" class="pointer-events-auto absolute bottom-2 right-2 z-10 flex h-9 w-9 items-center justify-center rounded bg-black/70 text-white hover:bg-amber-600" />
+</div>
+</div>
