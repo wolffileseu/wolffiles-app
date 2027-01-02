@@ -195,7 +195,7 @@
                     $pct = $total > 0 ? round(($l->count / $total) * 100) : 0;
                 @endphp
                 <div class="flex justify-between items-center text-sm">
-                    <span class="flex items-center gap-1.5"><img src="https://flagcdn.com/{{ $info['country'] ?? strtolower($l->locale) }}.svg" width="16" class="inline-block rounded-sm" style="width:16px;height:auto" onerror="this.style.display='none'"> {{ $info['name'] }}</span>
+                    <span class="flex items-center gap-1.5"><img src="/images/flags/{{ $info['country'] ?? strtolower($l->locale) }}.svg" width="16" class="inline-block rounded-sm" style="width:16px;height:auto" onerror="this.style.display='none'"> {{ $info['name'] }}</span>
                     <span class="text-gray-500">{{ $pct }}% ({{ number_format($l->count) }})</span>
                 </div>
                 @empty

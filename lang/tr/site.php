@@ -727,6 +727,8 @@ return [
     'no_wiki_articles_yet' => 'Henüz wiki makalesi yok.',
     'none' => '— Yok —',
     'north_america' => 'Kuzey Amerika',
+    'settings_view_profile' => 'Profili görüntüle',
+    'settings_connected' => 'Bağlı',
     'not_connected' => 'Bağlı değil',
     'not_enough_data_yet' => 'Henüz yeterli veri yok',
     'not_enough_shots_yet' => 'Henüz yeterli atış yok.',

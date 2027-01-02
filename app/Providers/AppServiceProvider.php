@@ -66,6 +66,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(SettingStore::class);
+        $this->app->singleton(\App\Services\StaffDm::class);
     }
 
     public function boot(): void
@@ -147,6 +148,13 @@ class AppServiceProvider extends ServiceProvider
         Comment::observe(TelegramObserver::class);
         User::observe(TelegramObserver::class);
         File::observe(TelegramObserver::class);
+
+        // Private Discord-Nachrichten ans Team. Über den Namen des Ereignisses statt observe():
+        // so wird keines der 18 Models bei jeder Anfrage geladen.
+        foreach (array_unique(array_merge(...array_values(\App\Services\StaffDm::KINDS))) as $class) {
+            \Illuminate\Support\Facades\Event::listen("eloquent.created: {$class}", [\App\Observers\StaffDmObserver::class, 'created']);
+            \Illuminate\Support\Facades\Event::listen("eloquent.updated: {$class}", [\App\Observers\StaffDmObserver::class, 'updated']);
+        }
 
         // Uploader API tree cache invalidation
         Category::observe(CategoryObserver::class);

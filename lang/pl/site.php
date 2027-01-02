@@ -727,6 +727,8 @@ return [
     'no_wiki_articles_yet' => 'Brak artykułów wiki.',
     'none' => '— Brak —',
     'north_america' => 'Ameryka Północna',
+    'settings_view_profile' => 'Zobacz profil',
+    'settings_connected' => 'Połączono',
     'not_connected' => 'Niepołączony',
     'not_enough_data_yet' => 'Za mało danych',
     'not_enough_shots_yet' => 'Za mało strzałów.',

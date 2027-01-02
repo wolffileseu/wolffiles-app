@@ -727,6 +727,8 @@ return [
     'no_wiki_articles_yet' => 'No wiki articles yet.',
     'none' => '— None —',
     'north_america' => 'North America',
+    'settings_view_profile' => 'View profile',
+    'settings_connected' => 'Connected',
     'not_connected' => 'Not connected',
     'not_enough_data_yet' => 'Not enough data yet',
     'not_enough_shots_yet' => 'Not enough shots yet.',

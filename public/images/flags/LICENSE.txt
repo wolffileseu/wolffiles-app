@@ -1,0 +1,3 @@
+Flags: country-flag-icons (https://gitlab.com/catamphetamine/country-flag-icons), MIT License.
+../../fonts/TwemojiCountryFlags.woff2: flag artwork from Twemoji (https://github.com/twitter/twemoji), CC-BY 4.0,
+packed as a font by TalkJS (https://github.com/talkjs/country-flag-emoji-polyfill), MIT License.

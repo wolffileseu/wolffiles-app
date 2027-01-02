@@ -84,7 +84,8 @@ class DiscordController extends Controller
 
         // If user is logged in → link Discord account
         if (Auth::check()) {
-            if (User::where('discord_id', $discordId)->whereKeyNot(Auth::id())->exists()) {
+            // discord_id ist eindeutig, auch gelöschte Konten zählen: sonst Serverfehler statt Erklärung
+            if (User::withTrashed()->where('discord_id', $discordId)->whereKeyNot(Auth::id())->exists()) {
                 return redirect()->route('profile.settings')->with('error', __('site.discord_used_by_other_account'));
             }
 

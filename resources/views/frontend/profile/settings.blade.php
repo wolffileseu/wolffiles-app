@@ -1,8 +1,38 @@
 <x-layouts.app :title="__('messages.profile_settings') ?? 'Settings'">
 <style>
-.snav-item{transition:all .15s;border-left:3px solid transparent;}
-.snav-item.active{background:rgba(245,158,11,.1);border-left-color:#f59e0b;color:#fbbf24;}
-.snav-item:not(.active):hover{background:rgba(255,255,255,.04);color:#f3f4f6;}
+.snav{background:#1f2937;border:1px solid #374151;border-radius:8px;padding:8px;}
+.snav a{text-decoration:none;}
+.snav-me{display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;}
+.snav-me:hover{background:rgba(255,255,255,.05);}
+.snav-me img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #f59e0b;flex-shrink:0;}
+.snav-me span{min-width:0;}
+.snav-me strong,.snav-me small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.snav-me strong{color:#fff;font-size:14px;}
+.snav-me small{color:#9ca3af;font-size:12px;}
+.snav-group{border-top:1px solid #374151;margin-top:8px;padding-top:8px;}
+.snav-title{color:#9ca3af;font-size:12px;font-weight:600;padding:4px 10px 6px;}
+.snav-item{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 10px;border-radius:6px;color:#d1d5db;font-size:14px;line-height:1.3;transition:background .15s,color .15s;}
+.snav-item span{min-width:0;overflow-wrap:anywhere;}
+.snav-item svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.8;}
+.snav-item:hover{background:rgba(255,255,255,.06);color:#fff;}
+.snav-item.active{background:rgba(245,158,11,.15);color:#fbbf24;font-weight:600;}
+.snav-item.danger{color:#f87171;}
+.snav-item.danger:hover,.snav-item.danger.active{background:rgba(239,68,68,.15);color:#fca5a5;}
+.snav a:focus-visible{outline:2px solid #f59e0b;outline-offset:-2px;}
+.snav-dot{width:8px;height:8px;border-radius:50%;margin-left:auto;flex-shrink:0;background:#6b7280;}
+.snav-dot.on{background:#22c55e;}
+.scard{scroll-margin-top:84px;}
+.snav-wrap{min-width:0;}
+@media (min-width:1024px){.snav{position:sticky;top:80px;max-height:calc(100vh - 96px);overflow-y:auto;}}
+@media (max-width:1023px){
+.snav-wrap{position:sticky;top:64px;z-index:20;}
+.snav{display:flex;gap:4px;overflow-x:auto;padding:6px;scrollbar-width:none;}
+.snav::-webkit-scrollbar{display:none;}
+.snav-me,.snav-title{display:none;}
+.snav-group{display:flex;gap:4px;border:0;margin:0;padding:0;}
+.snav-item{white-space:nowrap;min-height:44px;}
+.scard{scroll-margin-top:140px;}
+}
 .ifield{width:100%;background:#111827;border:1px solid #374151;border-radius:6px;padding:9px 12px;color:#f3f4f6;font-size:13px;font-family:inherit;outline:none;transition:border-color .15s,box-shadow .15s;}
 .ifield:focus{border-color:#d97706;box-shadow:0 0 0 3px rgba(245,158,11,.1);}
 .ifield:disabled{opacity:.45;cursor:not-allowed;}
@@ -39,25 +69,13 @@
     <div class="flex items-center gap-3 bg-red-900/40 border border-red-700 rounded-lg px-4 py-3 text-red-400 text-sm mb-5">✕ {{ session('error') }}</div>
     @endif
 
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
 
-        {{-- SIDE NAV --}}
-        <nav class="md:col-span-1">
-            <div class="flex flex-col gap-0.5">
-                <div class="text-xs font-semibold text-gray-600 uppercase tracking-widest px-3 pb-2">{{ __('messages.profile') }}</div>
-                <a href="#section-avatar"   class="snav-item active flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-amber-400">🖼️ {{ __('messages.avatar') }}</a>
-                <a href="#section-profile"  class="snav-item flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-gray-400">👤 {{ __('messages.public_profile') }}</a>
-                <a href="#section-notifs"   class="snav-item flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-gray-400">🔔 {{ __('messages.notifications') }}</a>
-                <div class="text-xs font-semibold text-gray-600 uppercase tracking-widest px-3 py-2 mt-2">{{ __('messages.security') }}</div>
-                <a href="#section-password" class="snav-item flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-gray-400">🔐 {{ __('messages.password') }}</a>
-                <a href="#section-discord"  class="snav-item flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-gray-400">💬 Discord</a>
-                <div class="text-xs font-semibold text-red-800 uppercase tracking-widest px-3 py-2 mt-2">{{ __('site.danger') }}</div>
-                <a href="{{ route('settings.privacy') }}" class="snav-item flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-gray-400">🔒 {{ __('messages.privacy_settings') }}</a>
-                <a href="#section-danger"   class="snav-item flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-red-400">⚠️ {{ __('messages.delete_account') }}</a>
-            </div>
-        </nav>
+        <div class="snav-wrap lg:col-span-1">
+            @include('frontend.profile._settings-nav')
+        </div>
 
-        <div class="md:col-span-3 flex flex-col gap-5">
+        <div class="lg:col-span-3 min-w-0 flex flex-col gap-5">
 
             {{-- AVATAR --}}
             <div class="scard" id="section-avatar">
@@ -79,10 +97,7 @@
                                          class="w-full h-full rounded-full object-cover block bg-gray-900" alt="{{ __('messages.avatar') }}">
                                 </div>
                                 @if(auth()->user()->avatar)
-                                <form method="POST" action="{{ route('profile.avatar.delete') }}" class="mt-2 inline-block">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="text-xs text-red-400 hover:text-red-300 transition-colors">🗑 {{ __('messages.remove') }}</button>
-                                </form>
+                                <button type="submit" form="avDelete" class="mt-2 text-xs text-red-400 hover:text-red-300 transition-colors">🗑 {{ __('messages.remove') }}</button>
                                 @endif
                             </div>
                             <div class="flex-1 min-w-0">
@@ -122,6 +137,9 @@
                     </form>
                 </div>
             </div>
+
+            {{-- Eigenes Formular: steckt es im Upload-Formular, löscht jedes neue Bild das alte, statt es zu ersetzen --}}
+            <form method="POST" action="{{ route('profile.avatar.delete') }}" id="avDelete" class="hidden">@csrf @method('DELETE')</form>
 
             {{-- PUBLIC PROFILE --}}
             <div class="scard" id="section-profile">
@@ -303,6 +321,10 @@
                 </div>
             </div>
 
+            @if(auth()->user()->isModerator() && \App\Services\StaffDm::configured())
+                @include('frontend.profile._staff-dm')
+            @endif
+
             {{-- PASSWORD --}}
             <div class="scard" id="section-password">
                 <div class="scard-head">
@@ -400,6 +422,31 @@ function saveNotif(key,val){
     .then(function(d){if(d.ok){var el=document.getElementById('notif-'+key);if(el){el.style.color='#22c55e';setTimeout(function(){el.style.color='';},1500);}}})
     .catch(function(e){console.error('notif error',e);});
 }
-document.querySelectorAll('.snav-item[href^="#"]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();document.querySelectorAll('.snav-item').forEach(function(x){x.classList.remove('active');x.style.color='';});a.classList.add('active');var t=document.querySelector(a.getAttribute('href'));if(t)t.scrollIntoView({behavior:'smooth',block:'start'});});});
+// Seitenleiste: der Abschnitt, den man gerade liest, ist markiert
+(function(){
+    var nav=document.querySelector('.snav'),links=[].slice.call(nav.querySelectorAll('.snav-item[href^="#"]')).filter(function(a){return document.querySelector(a.getAttribute('href'));});
+    var calm=matchMedia('(prefers-reduced-motion: reduce)').matches,hold=0,current=null;
+    function mark(a){
+        if(a===current)return;
+        current=a;
+        links.forEach(function(x){x.classList.toggle('active',x===a);x===a?x.setAttribute('aria-current','true'):x.removeAttribute('aria-current');});
+        if(nav.scrollWidth>nav.clientWidth)nav.scrollTo({left:a.offsetLeft-nav.clientWidth/2+a.offsetWidth/2,behavior:calm?'auto':'smooth'});
+    }
+    function update(){
+        if(Date.now()<hold)return;
+        var line=innerHeight*.35,last=links[0];
+        links.forEach(function(a){if(document.querySelector(a.getAttribute('href')).getBoundingClientRect().top<=line)last=a;});
+        if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)last=links[links.length-1];
+        mark(last);
+    }
+    links.forEach(function(a){a.addEventListener('click',function(e){
+        e.preventDefault();hold=Date.now()+900;mark(a);
+        document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});
+        history.replaceState(null,'',a.getAttribute('href'));
+    });});
+    addEventListener('scroll',update,{passive:true});addEventListener('resize',update);
+    var start=location.hash&&links.filter(function(a){return a.getAttribute('href')===location.hash;})[0];
+    if(start){hold=Date.now()+900;mark(start);}else update();
+})();
 </script>
 </x-layouts.app>

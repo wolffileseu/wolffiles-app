@@ -7,6 +7,22 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.82 – 2027-01-02
+
+### Neu
+- Private Discord-Nachrichten fürs Team: Admins und Moderatoren wählen im Profil, worüber der Bot ihnen schreibt (wartende Uploads, Kommentare, Forum, Demos, Lua, Tutorials und Wiki, Meldungen, Clans, Kontakt, Fehlerberichte, Support-Tickets, Virenfunde). Am Anfang ist alles aus.
+- Kommen viele Ereignisse auf einmal, gibt es eine Zusammenfassung; Importe melden nichts (außer Virenfunden).
+- Kann der Bot jemandem nicht schreiben, steht der Grund in den Einstellungen; mit „Testnachricht senden“ geht es wieder an.
+
+### Geändert
+- Profil-Einstellungen: neue Seitenleiste, die den gelesenen Abschnitt markiert, am Handy als Zeile zum Wischen.
+- Alle Flaggen kommen vom eigenen Server statt von flagcdn.com.
+
+### Behoben
+- Flaggen in Auswahllisten und im Admin-Bereich werden auch unter Windows angezeigt (vorher nur „GB“).
+- Spieler- und Server-Banner zeigen wieder die Flagge; die Bilder dafür fehlten.
+- Ein neues Profilbild ersetzt das alte; vorher wurde nur das alte gelöscht.
+
 ## 2.1.81 – 2027-01-02
 
 ### Sicherheit

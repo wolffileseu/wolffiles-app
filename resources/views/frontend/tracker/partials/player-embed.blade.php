@@ -118,7 +118,7 @@
         <a href="{{ url('/players/'.$d['player']['id']) }}" target="_top">
             <div class="name">
                 @if ($d['player']['country_code'])
-                    <img src="https://flagcdn.com/{{ strtolower($d['player']['country_code']) }}.svg"
+                    <img src="{{ url('/images/flags') }}/{{ strtolower($d['player']['country_code']) }}.svg"
                          class="flag" alt="{{ strtoupper($d['player']['country_code']) }}">
                 @endif
                 <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">

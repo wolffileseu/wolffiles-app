@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Windows zeigt Flaggen-Zeichen nur als Buchstaben ("GB"). Diese Schrift enthält nur Flaggen
+   und wird erst geladen, wenn eine auf der Seite steht. */
+@font-face {
+    font-family: 'Flaggen';
+    src: url('/fonts/TwemojiCountryFlags.woff2') format('woff2');
+    font-display: swap;
+    unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067, U+E006C, U+E006E, U+E0073-E0074, U+E0077, U+E007F;
+}
+
 /* Plyr video player */
 
 /* Prevent FOUC on Alpine.js x-cloak elements */
