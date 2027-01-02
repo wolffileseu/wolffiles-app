@@ -35,6 +35,7 @@ beforeEach(function () {
         Schema::dropIfExists($table);
     }
     createFileTables();
+    Schema::table('files', fn ($t) => [$t->boolean('virus_scanned')->nullable(), $t->boolean('virus_clean')->nullable(), $t->string('virus_scan_result')->nullable()]);
     foreach (['comments'] as $table) {
         Schema::hasTable($table) ?: Schema::create($table, fn ($t) => [$t->id(), $t->softDeletes()]);
     }

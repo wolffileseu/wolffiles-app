@@ -7,6 +7,12 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.90 – 2027-01-02
+
+### Behoben
+- Virenprüfung neuer Uploads: Sie brach oft mit „clamscan stopped without a message“ ab, weil die Arbeitsprozesse zu wenig Speicher haben. Neue Dateien prüft jetzt ein eigener Lauf jede Minute, mehrere auf einmal.
+- Wird eine Datei während der Prüfung ersetzt, bekommt die neue Datei nicht mehr das Ergebnis der alten.
+
 ## 2.1.89 – 2027-01-02
 
 ### Neu

@@ -10,6 +10,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class VirusScanFiles extends Command
 {
@@ -17,6 +18,7 @@ class VirusScanFiles extends Command
         {--dry-run : Show what would be scanned without scanning}
         {--force : Re-scan files that were already scanned}
         {--limit=0 : Limit number of files (0 = all)}
+        {--new : Only new uploads that are waiting for their first scan}
         {--file-id= : Scan a specific file ID}
         {--budget=0 : Stop after this many minutes (0 = no limit)}
         {--part= : Share the work between several runs, e.g. 1/3, 2/3 and 3/3}';
@@ -32,6 +34,11 @@ class VirusScanFiles extends Command
 
     public function handle(): int
     {
+        // Läuft jede Minute: ohne neue Datei sofort fertig
+        if ($this->option('new') && ! File::where('virus_scan_result', ClamAv::WAITING)->exists()) {
+            return 0;
+        }
+
         $this->info('🛡️  Wolffiles Virus Scanner');
         $this->info('==========================');
         $this->warn('Mode: SCAN ONLY — no files will be deleted.');
@@ -58,6 +65,8 @@ class VirusScanFiles extends Command
 
         if ($fileId = $this->option('file-id')) {
             $query->where('id', $fileId);
+        } elseif ($this->option('new')) {
+            $query->where('virus_scan_result', ClamAv::WAITING);
         } elseif (!$this->option('force')) {
             $query->where(function ($q) {
                 $q->where('virus_scanned', false)
@@ -152,7 +161,7 @@ class VirusScanFiles extends Command
                 // Der Name ist nur die Nummer: Dateinamen von Nutzern kommen nie in den Pfad
                 if (!$stream || !file_put_contents("{$dir}/{$file->id}", $stream)) {
                     $this->errors++;
-                    $this->updateFile($file, true, null, 'Scan error: file not readable on S3');
+                    $this->updateFile($file, ! $this->option('new'), null, 'Scan error: file not readable on S3');
                     continue;
                 }
                 $here[] = $file;
@@ -176,12 +185,13 @@ class VirusScanFiles extends Command
                 $this->scanned++;
                 if ($threat !== null) {
                     $this->infected++;
-                    $this->infectedFiles[] = [$file->id, \Illuminate\Support\Str::limit($file->title, 30), $file->file_name, $threat];
+                    $this->infectedFiles[] = [$file->id, Str::limit($file->title, 30), $file->file_name, $threat];
                     $this->updateFile($file, true, false, "INFECTED: {$threat}");
                     Log::warning("VirusScan: INFECTED [{$file->id}] {$file->title}: {$threat}");
                 } elseif ($scan['code'] > 1) {
                     $this->errors++;
-                    $this->updateFile($file, true, null, 'Scan error: ' . mb_substr(ClamAv::error($scan), 0, 200));
+                    // Neue Datei: nicht als geprüft merken, der stündliche Lauf versucht es noch einmal
+                    $this->updateFile($file, ! $this->option('new'), null, 'Scan error: ' . mb_substr(ClamAv::error($scan), 0, 200));
                     Log::error("VirusScan: Error [{$file->id}]: {$scan['output']}");
                 } else {
                     $this->clean++;
@@ -201,6 +211,25 @@ class VirusScanFiles extends Command
 
     private function updateFile(File $file, bool $scanned, ?bool $clean, string $result): void
     {
+        // Inzwischen ersetzt: Das Ergebnis gehört zur alten Datei, die neue ist selbst angemeldet
+        $now = File::find($file->id);
+        if (! $now || $now->file_path !== $file->file_path) {
+            return;
+        }
+
+        // Neue Datei mit Fund: ablehnen (mit Events, darüber geht auch die Nachricht ans Team)
+        if ($clean === false && ($now->status === 'pending' || $now->virus_scan_result === ClamAv::WAITING)) {
+            $now->update([
+                'virus_scanned' => true,
+                'virus_clean' => false,
+                'virus_scan_result' => $result,
+                'status' => 'rejected',
+                'rejection_reason' => 'Virus detected: ' . Str::after($result, 'INFECTED: '),
+            ]);
+
+            return;
+        }
+
         $known = $clean === false && in_array(DB::table('files')->where('id', $file->id)->value('virus_clean'), [0, '0', false], true);
 
         // Ohne Events und ohne updated_at: Die Prüfung ist keine Änderung an der Datei

@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\File;
+
 /**
  * ClamAV mit eigener, aktueller Signatur-Datenbank in storage/app/clamav-db.
  * Der System-Dienst freshclam läuft auf dem Server nicht (braucht Root) – darum
@@ -9,6 +11,22 @@ namespace App\Support;
  */
 class ClamAv
 {
+    /** Steht im Ergebnis, bis `wolffiles:virus-scan --new` (jede Minute) die Datei geprüft hat. */
+    public const WAITING = 'Waiting for the scan';
+
+    /**
+     * Datei zur Prüfung anmelden. Geprüft wird nicht in der Warteschlange: Die Arbeitsprozesse dürfen
+     * nur 512 MB Speicher nutzen, clamscan braucht für die Signaturen etwa 1 GB und wurde dort beendet.
+     */
+    public static function request(File $file): void
+    {
+        $file->update([
+            'virus_scanned' => false,
+            'virus_clean' => null,
+            'virus_scan_result' => config('services.clamav.enabled') ? self::WAITING : null,
+        ]);
+    }
+
     public static function dbDir(): string
     {
         return storage_path('app/clamav-db');

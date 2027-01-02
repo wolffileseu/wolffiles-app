@@ -61,7 +61,7 @@ function dmTable(string $name, array $columns): void
 
 beforeEach(function () {
     createFileTables();
-    Schema::table('files', fn ($t) => [$t->integer('reviewed_by')->nullable(), $t->boolean('virus_scanned')->nullable(), $t->boolean('virus_clean')->nullable(), $t->string('virus_scan_result')->nullable()]);
+    Schema::table('files', fn ($t) => [$t->integer('reviewed_by')->nullable(), $t->boolean('virus_scanned')->nullable(), $t->boolean('virus_clean')->nullable(), $t->string('virus_scan_result')->nullable(), $t->string('rejection_reason')->nullable()]);
     Schema::table('categories', fn ($t) => $t->string('name_translations')->nullable());
     (require database_path('migrations/2026_02_10_122517_create_permission_tables.php'))->up();
     dmTable('users', ['name', 'email', 'discord_id', 'discord_username', 'locale', 'notification_preferences', 'is_active', 'last_activity_at', 'bio', 'website', 'telegram_username', 'clan', 'avatar', 'favorite_games', 'profile_data', 'birthday_day', 'birthday_month', 'remember_token', 'total_uploads', 'is_trusted_uploader']);
