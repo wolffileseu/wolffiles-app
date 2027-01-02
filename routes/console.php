@@ -10,8 +10,8 @@ Artisan::command('inspire', function () {
 // Trending alle 2 Stunden aktualisieren
 Schedule::command('wolffiles:trending')->everyTwoHours();
 
-// Achievements taeglich pruefen
-Schedule::command('wolffiles:achievements')->daily();
+// Abzeichen: sofort prüft CheckUserBadges, nachts kommt dazu, was ohne eigene Aktion wächst (Downloads, Jahre)
+Schedule::command('wolffiles:achievements')->daily()->withoutOverlapping(60);
 
 // Map of the Week
 Schedule::command('wolffiles:map-of-week')->weeklyOn(1, '08:00');

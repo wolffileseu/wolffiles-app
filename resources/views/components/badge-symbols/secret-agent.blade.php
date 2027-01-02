@@ -1,0 +1,1 @@
+<path d="M38 43 41 31.500Q48 35.5 55 31.500L58 43Z"/><path d="M29 43.500Q48 49 67 43.500V47.500Q48 53 29 47.500Z"/><g fill="none" stroke="currentColor" stroke-width="3"><circle cx="40.5" cy="57.5" r="5.5"/><circle cx="55.5" cy="57.5" r="5.5"/><path d="M46 57Q48 55 50 57"/></g>

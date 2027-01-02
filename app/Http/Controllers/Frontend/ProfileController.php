@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Frontend;
 
-use App\Models\Badge;
 use App\Models\Tracker\TrackerPlayer;
 use App\Models\Clan;
 use App\Models\Tracker\TrackerServer;
@@ -11,7 +10,6 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use App\Services\ActivityLogger;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ProfileController extends Controller
@@ -19,12 +17,6 @@ class ProfileController extends Controller
     public function show(User $user)
     {
         $user->load(['badges']);
-        if ($user->badges->isEmpty()) {
-            $badgeIds = DB::table('badge_user')->where('user_id', $user->id)->pluck('badge_id');
-            if ($badgeIds->isNotEmpty()) {
-                $user->setRelation('badges', Badge::whereIn('id', $badgeIds)->get());
-            }
-        }
         $uploadHeatmap = $user->files()->where('status', 'approved')->selectRaw('DATE(created_at) as date, COUNT(*) as count')->groupBy('date')->pluck('count', 'date')->toArray();
         $uploads = $user->files()->where('status', 'approved')->with(['category', 'screenshots'])->orderByDesc('created_at')->paginate(12);
         $luaScripts = $user->luaScripts()->where('status', 'approved')->orderByDesc('created_at')->get();

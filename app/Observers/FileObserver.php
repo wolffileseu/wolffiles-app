@@ -6,7 +6,6 @@ use Log;
 use Exception;
 use Throwable;
 use App\Models\File;
-use App\Models\Badge;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use App\Services\OmnibotWaypointService;
@@ -45,7 +44,7 @@ class FileObserver
     public function updated(File $file): void
     {
         if ($file->isDirty('status') && $file->status === 'approved') {
-            $this->checkBadges($file);
+            $this->countUploads($file);
             $this->scanForWaypoints($file);
             $this->indexEmbedding($file);
         }
@@ -104,35 +103,13 @@ class FileObserver
         }
     }
 
-    protected function checkBadges(File $file): void
+    /** Zahl der Uploads beim Nutzer; Abzeichen prüft der BadgeObserver. */
+    protected function countUploads(File $file): void
     {
         $user = $file->user;
         if (!$user) return;
 
-        $approvedCount  = $user->files()->where('status', 'approved')->count();
-        $totalDownloads = $user->files()->sum('download_count');
-
-        if ($approvedCount === 1) {
-            $badge = Badge::where('slug', 'first-upload')->first();
-            if ($badge && !$user->badges->contains($badge->id)) {
-                $user->badges()->attach($badge->id, ['earned_at' => now()]);
-            }
-        }
-
-        if ($approvedCount >= 10) {
-            $badge = Badge::where('slug', 'prolific-uploader')->first();
-            if ($badge && !$user->badges->contains($badge->id)) {
-                $user->badges()->attach($badge->id, ['earned_at' => now()]);
-            }
-        }
-
-        if ($totalDownloads >= 1000) {
-            $badge = Badge::where('slug', 'popular-files')->first();
-            if ($badge && !$user->badges->contains($badge->id)) {
-                $user->badges()->attach($badge->id, ['earned_at' => now()]);
-            }
-        }
-
+        $approvedCount = $user->files()->where('status', 'approved')->count();
         $user->update([
             'total_uploads' => $approvedCount,
             'is_trusted_uploader' => $approvedCount >= 10 ? 1 : $user->is_trusted_uploader,
