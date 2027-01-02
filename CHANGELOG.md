@@ -7,6 +7,15 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.72 – 2027-01-02
+
+### Neu
+- Dateien zeigen das Erscheinungsdatum der Map oder Mod (geschätzte mit „ca.“) und die Spielziele von Achse und Alliierten. Beides steht auch in der API.
+- `files:apply-details` ergänzt fehlende Autoren, Daten und Spielziele aus einer Liste. Vorhandene Angaben bleiben, alte Werte werden vorher gesichert.
+
+### Behoben
+- Ohne eingetragenen Autor stand auf der Dateiseite und im Telegram-Bot der Hochlader als Autor. Jetzt steht dort „Unbekannt“.
+
 ## 2.1.71 – 2027-01-01
 
 ### Sicherheit

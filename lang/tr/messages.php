@@ -937,4 +937,11 @@ return [
     'credits_hall_and' => 've',
     'credits_in_memoriam' => 'Anısına',
     'credits_hall_visit' => 'Görüntüle',
+    'unknown_author' => 'Bilinmiyor',
+    'released' => 'Yayın tarihi',
+    'released_approx' => 'yakl. :date',
+    'released_approx_hint' => 'Paketteki dosya tarihlerinden tahmin edildi',
+    'objectives' => 'Hedefler',
+    'objectives_axis' => 'Mihver',
+    'objectives_allies' => 'Müttefikler',
 ];

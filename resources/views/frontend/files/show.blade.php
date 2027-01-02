@@ -725,6 +725,25 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
                 {!! $file->description_html ?? nl2br(e($file->description ?? __('messages.no_description'))) !!}
             </div>
 
+            {{-- Spielziele --}}
+            @if($goals = $file->objectivesFor(app()->getLocale()))
+                <div class="bg-gray-800 rounded-lg border border-gray-700 p-6 mb-6">
+                    <h2 class="text-lg font-semibold text-white mb-4">{{ __('messages.objectives') }}</h2>
+                    <div class="grid sm:grid-cols-2 gap-6">
+                        @foreach(['allies', 'axis', 'goals'] as $side)
+                            @isset($goals[$side])
+                                <div>
+                                    @if($side !== 'goals')<h3 class="text-amber-400 font-semibold mb-2">{{ __('messages.objectives_'.$side) }}</h3>@endif
+                                    <ul class="list-disc pl-5 space-y-1 text-sm text-gray-200" style="overflow-wrap: anywhere;">
+                                        @foreach($goals[$side] as $goal)<li>{{ $goal }}</li>@endforeach
+                                    </ul>
+                                </div>
+                            @endisset
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             {{-- Reaktionen --}}
             <div class="-mt-3 mb-6">
                 @include('partials.reactions', ['reactable' => $file])
@@ -926,8 +945,14 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
                     @endif
                     <div class="flex justify-between">
                         <dt class="text-gray-400">{{ __('messages.author') }}</dt>
-                        <dd class="text-gray-200">{{ $file->original_author ?? $file->user?->name }}</dd>
+                        <dd class="text-gray-200 text-right ml-2" style="overflow-wrap: anywhere;">{{ \App\Models\File::authorIsUnknown($file->original_author) ? __('messages.unknown_author') : $file->original_author }}</dd>
                     </div>
+                    @if($released = \App\Models\File::formatReleased($file->released))
+                    <div class="flex justify-between">
+                        <dt class="text-gray-400">{{ __('messages.released') }}</dt>
+                        <dd class="text-gray-200"@if($file->released_approx) title="{{ __('messages.released_approx_hint') }}"@endif>{{ $file->released_approx ? __('messages.released_approx', ['date' => $released]) : $released }}</dd>
+                    </div>
+                    @endif
                     @if($file->user)
                         <div class="flex justify-between items-center">
                             <dt class="text-gray-400">{{ __('messages.uploaded_by') }}</dt>

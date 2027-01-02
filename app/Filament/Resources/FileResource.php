@@ -105,6 +105,13 @@ class FileResource extends Resource
                     TextInput::make('map_name'),
                     TextInput::make('version'),
                     TextInput::make('original_author'),
+                    TextInput::make('released')->label('Erschienen')->placeholder('2004-05-17, 2004-05 oder 2004')
+                        ->maxLength(10)->rule(fn () => function (string $attribute, $value, \Closure $fail) {
+                            if (filled($value) && File::formatReleased($value) === null) {
+                                $fail('Bitte als JJJJ-MM-TT, JJJJ-MM oder JJJJ angeben.');
+                            }
+                        }),
+                    Toggle::make('released_approx')->label('Datum nur geschätzt (ca.)'),
                     Select::make('game')
                         ->options([
                             'ET' => __('Enemy Territory'),

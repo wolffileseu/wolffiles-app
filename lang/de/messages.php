@@ -937,4 +937,11 @@ return [
     'credits_hall_and' => 'und',
     'credits_in_memoriam' => 'In Gedenken',
     'credits_hall_visit' => 'Ansehen',
+    'unknown_author' => 'Unbekannt',
+    'released' => 'Erschienen',
+    'released_approx' => 'ca. :date',
+    'released_approx_hint' => 'Geschätzt aus dem Datum der Dateien im Paket',
+    'objectives' => 'Spielziele',
+    'objectives_axis' => 'Achsenmächte',
+    'objectives_allies' => 'Alliierte',
 ];

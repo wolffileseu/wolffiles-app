@@ -937,4 +937,11 @@ return [
     'credits_hall_and' => 'and',
     'credits_in_memoriam' => 'In memoriam',
     'credits_hall_visit' => 'Visit',
+    'unknown_author' => 'Unknown',
+    'released' => 'Released',
+    'released_approx' => 'approx. :date',
+    'released_approx_hint' => 'Estimated from the file dates inside the package',
+    'objectives' => 'Objectives',
+    'objectives_axis' => 'Axis',
+    'objectives_allies' => 'Allies',
 ];

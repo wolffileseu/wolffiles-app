@@ -937,4 +937,11 @@ return [
     'credits_hall_and' => 'a',
     'credits_in_memoriam' => 'Na památku',
     'credits_hall_visit' => 'Zobrazit',
+    'unknown_author' => 'Neznámý',
+    'released' => 'Vydáno',
+    'released_approx' => 'cca :date',
+    'released_approx_hint' => 'Odhad podle dat souborů v balíčku',
+    'objectives' => 'Cíle',
+    'objectives_axis' => 'Osa',
+    'objectives_allies' => 'Spojenci',
 ];
