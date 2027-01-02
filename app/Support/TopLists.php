@@ -22,11 +22,11 @@ class TopLists
     {
         $counts = Cache::flexible("top:uploaders:{$limit}", self::SECONDS, fn () => DB::table('files')
             ->join('users', 'users.id', '=', 'files.user_id')
-            ->where('files.status', 'approved')->whereNull('users.deleted_at')
+            ->where('files.status', 'approved')->whereNull('users.deleted_at')->where('users.is_active', true)
             ->groupBy('files.user_id')->selectRaw('files.user_id, COUNT(*) AS n')
             ->orderByDesc('n')->orderBy('files.user_id')->limit($limit)->pluck('n', 'user_id')->all());
 
-        return User::whereIn('id', array_keys($counts))->orderBy('id')->get()
+        return User::where('is_active', true)->whereIn('id', array_keys($counts))->orderBy('id')->get()
             ->each(fn (User $user) => $user->setAttribute('approved_uploads_count', (int) $counts[$user->id]))
             ->sortByDesc('approved_uploads_count')->values();
     }

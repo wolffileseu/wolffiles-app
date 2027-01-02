@@ -45,7 +45,7 @@ class Page extends Model
     }
 
     public function getRouteKeyName(): string { return 'slug'; }
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
+    public function user(): BelongsTo { return $this->belongsTo(User::class)->withTrashed(); }
     public function scopePublished($query) { return $query->where('is_published', true); }
 
     public function getTranslatedTitle(?string $locale = null): string

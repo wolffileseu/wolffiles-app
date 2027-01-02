@@ -100,7 +100,7 @@
                         </div>
                         <div class="text-xs text-gray-400 whitespace-nowrap text-right">
                             @if($task->assignee)
-                                <div>👤 {{ $task->assignee->name }}</div>
+                                <div>👤 {{ $task->assignee->display_name }}</div>
                             @endif
                             <div>{{ $task->last_activity_at?->diffForHumans() }}</div>
                         </div>

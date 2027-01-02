@@ -78,7 +78,7 @@
                                  style="padding: 0.75rem 1rem; border-bottom: 1px solid var(--wiki-border-soft); {{ $msg->reply_to_id ? 'margin-left: 2rem; background: rgba(0,0,0,0.1);' : '' }}">
                                 <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.4rem; font-size: 12px;">
                                     <div>
-                                        <strong style="color: var(--wiki-link);">{{ $msg->user?->name ?? __('site.unknown_lower') }}</strong>
+                                        <strong style="color: var(--wiki-link);">{{ $msg->user?->display_name ?? __('site.unknown_lower') }}</strong>
                                         <span style="color: var(--wiki-text-muted); margin-left: 0.5rem;">{{ $msg->created_at->diffForHumans() }}</span>
                                     </div>
                                     @auth

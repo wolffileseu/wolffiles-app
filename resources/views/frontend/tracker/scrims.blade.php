@@ -29,7 +29,7 @@
                     <div class="flex flex-wrap gap-4 mt-3 text-sm text-gray-500">
                         @if($scrim->clan)<span><a href="{{ route('tracker.clan.show', $scrim->clan) }}" class="text-amber-400 hover:text-amber-300">[{{ $scrim->clan->tag_clean }}]</a></span>@endif
                         @if($scrim->map_preference)<span>{{ __('site.map_map', ['map' => $scrim->map_preference]) }}</span>@endif
-                        <span>{{ $scrim->createdBy->name ?? __('site.unknown') }}</span>
+                        <span>{{ $scrim->createdBy?->display_name ?? __('site.unknown') }}</span>
                         <span>{{ $scrim->created_at->diffForHumans() }}</span>
                     </div>
                 </div>

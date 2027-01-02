@@ -104,7 +104,7 @@ afterEach(function () {
 
 beforeEach(function () {
     (require database_path('migrations/2026_02_10_122517_create_permission_tables.php'))->up();
-    pmTable('users', ['name', 'email', 'discord_id', 'locale', 'notification_preferences', 'is_active', 'last_activity_at', 'avatar', 'remember_token']);
+    pmTable('users', ['name', 'email', 'discord_id', 'locale', 'notification_preferences', 'is_active', 'deleted_by', 'last_activity_at', 'avatar', 'remember_token']);
     foreach (glob(database_path('migrations/2026_05_10_13*.php')) as $file) {
         (require $file)->up();
     }

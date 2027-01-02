@@ -33,6 +33,10 @@ class PmPolicyService
             return ["ok" => false, "reason" => "self_message"];
         }
 
+        if ($recipient->isGone()) {
+            return ['ok' => false, 'reason' => 'recipient_gone'];
+        }
+
         // Admins bypass user-level restrictions, but never bypass
         // self-message check above.
         if ($sender->hasRole("admin")) {

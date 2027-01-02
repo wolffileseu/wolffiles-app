@@ -437,7 +437,7 @@ class TelegramBotService
 
         foreach ($files as $file) {
             $text .= "📄 <b>[{$file->id}]</b> {$this->h($file->title)}\n"
-                . "   👤 " . $this->h($file->user->name ?? 'Unknown') . " | 📁 " . $this->h($file->category->name ?? 'N/A') . "\n\n";
+                . "   👤 " . $this->h($file->user->display_name ?? 'Unknown') . " | 📁 " . $this->h($file->category->name ?? 'N/A') . "\n\n";
 
             $buttons[] = [
                 ['text' => "✅ Approve #{$file->id}", 'callback_data' => "approve_{$file->id}"],

@@ -28,13 +28,13 @@ class Donation extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     public function getDisplayNameAttribute(): string
     {
         if ($this->is_anonymous) return __('site.anonymous');
-        if ($this->user) return $this->user->name;
+        if ($this->user) return $this->user->display_name;
         return $this->donor_name ?: __('site.anonymous');
     }
 

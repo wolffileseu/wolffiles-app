@@ -18,6 +18,7 @@ class ProfileController extends Controller
 {
     public function show(User $user)
     {
+        abort_if($user->isGone() && ! auth()->user()?->isModerator(), 404);
         $user->load(['badges']);
         $uploadHeatmap = $user->files()->where('status', 'approved')->selectRaw('DATE(created_at) as date, COUNT(*) as count')->groupBy('date')->pluck('count', 'date')->toArray();
         $uploads = $user->files()->where('status', 'approved')->with(['category', 'screenshots'])->orderByDesc('created_at')->paginate(12);

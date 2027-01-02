@@ -255,7 +255,7 @@ class File extends Model
     }
 
     // Relationships
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
+    public function user(): BelongsTo { return $this->belongsTo(User::class)->withTrashed(); }
     public function category(): BelongsTo { return $this->belongsTo(Category::class); }
 
     /** Spiel für den Testserver: 'et' (ET-Maps), 'rtcw' (RtCW-Multiplayer-Maps) oder null. */

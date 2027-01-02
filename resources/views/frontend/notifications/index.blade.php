@@ -43,6 +43,7 @@
             elseif($isU){$actor=$data['uploader_name']??'?';$subject=$data['file_title']??'';$preview='';}
             elseif($type==='BadgeEarned'){$actor=$data['actor_name']??config('app.name');$subject='';$preview=App\Notifications\BadgeEarned::text($data);}
             else{$actor=$data['actor_name']??$data['uploader_name']??$data['commenter_name']??'?';$subject=$data['file_title']??$data['commentable_title']??'';$preview=$data['body']??$data['message']??'';}
+            $actor=App\Models\User::actorName($data,(string)$actor);
             $ini=strtoupper(mb_substr(strip_tags($actor),0,2));
             $cls=['bg-blue-600','bg-emerald-600','bg-violet-600','bg-rose-600','bg-amber-600','bg-cyan-600','bg-pink-600'];
             $ac=$cls[abs(crc32($actor))%count($cls)];

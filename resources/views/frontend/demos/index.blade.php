@@ -117,7 +117,7 @@
                         @else
                             <span>{{ $demo->created_at->format('d.m.Y') }}</span>
                         @endif
-                        <span>{{ __('site.by_name', ['name' => $demo->user?->name ?? __('site.unknown')]) }}</span>
+                        <span>{{ __('site.by_name', ['name' => $demo->user?->display_name ?? __('site.unknown')]) }}</span>
                     </div>
                 </a>
             @empty

@@ -11,7 +11,7 @@ class ClanManager extends Model
     protected $fillable = ['clan_id','user_id','role','invited_by_user_id'];
 
     public function clan(): BelongsTo { return $this->belongsTo(Clan::class); }
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
+    public function user(): BelongsTo { return $this->belongsTo(User::class)->withTrashed(); }
     public function invitedBy(): BelongsTo { return $this->belongsTo(User::class, 'invited_by_user_id'); }
 
     public function canEditContent(): bool { return in_array($this->role, [self::ROLE_LEADER, self::ROLE_OWNER]); }

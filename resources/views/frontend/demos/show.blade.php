@@ -128,7 +128,7 @@
                         <div class="flex space-x-3 mb-4 pb-4 border-b border-gray-700 last:border-0">
                             <div class="flex-1">
                                 <div class="flex items-center space-x-2 mb-1">
-                                    <span class="text-amber-400 font-medium text-sm">{{ $comment->user?->name ?? __('site.unknown') }}</span><x-birthday-cake :user="$comment->user" />
+                                    <span class="text-amber-400 font-medium text-sm">{{ $comment->user?->display_name ?? __('site.unknown') }}</span><x-birthday-cake :user="$comment->user" />
                                     <x-dm-button :user="$comment->user" />
                                     <span class="text-gray-500 text-xs">{{ $comment->created_at->diffForHumans() }}</span>
                                 </div>
@@ -260,7 +260,7 @@
                         </div>
                         <div class="flex justify-between">
                             <dt class="text-gray-400">{{ __('site.uploader') }}</dt>
-                            <dd><a href="{{ route('profile.show', $demo->user) }}" class="text-amber-400 hover:underline">{{ $demo->user?->name }}</a></dd>
+                            <dd><x-user-name :user="$demo->user" /></dd>
                         </div>
                     </dl>
                 </div>

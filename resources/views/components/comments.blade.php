@@ -4,7 +4,7 @@
 @php
     $comments = $commentable->comments()
         ->where('is_approved', true)
-        ->with(['user', 'reactions.user:id,name'])
+        ->with(['user', 'reactions.user:'.App\Models\User::NAME_COLUMNS])
         ->orderBy('created_at', 'desc')
         ->get();
 @endphp
@@ -37,12 +37,10 @@
     @forelse($comments as $comment)
         <div class="border-t border-gray-700 py-4 {{ !$loop->first ? '' : 'border-t-0' }}">
             <div class="flex items-start space-x-3">
-                <img width="32" height="32" loading="lazy" src="{{ $comment->user?->avatar_url ?? 'https://ui-avatars.com/api/?name=User&background=random' }}" class="w-8 h-8 rounded-full flex-shrink-0" alt="{{ __('site.avatar_of_name', ['name' => $comment->user?->name ?? __('site.user')]) }}">
+                <img width="32" height="32" loading="lazy" src="{{ $comment->user?->avatar_url ?? 'https://ui-avatars.com/api/?name=User&background=random' }}" class="w-8 h-8 rounded-full flex-shrink-0" alt="{{ __('site.avatar_of_name', ['name' => $comment->user?->display_name ?? __('site.user')]) }}">
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center space-x-2 mb-1">
-                        <a href="{{ route('profile.show', $comment->user ?? 1) }}" class="text-amber-400 text-sm font-medium hover:underline">
-                            {{ $comment->user?->name ?? __('messages.forum_deleted_user') }}
-                        </a><x-birthday-cake :user="$comment->user" />
+                        <x-user-name :user="$comment->user" class="text-sm font-medium" /><x-birthday-cake :user="$comment->user" />
                         <span class="text-gray-500 text-xs">{{ $comment->created_at->diffForHumans() }}</span>
                     </div>
                     <p class="text-gray-300 text-sm">{{ $comment->body }}</p>

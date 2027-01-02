@@ -34,7 +34,7 @@
                     <div class="flex justify-between text-xs text-gray-500">
                         <span>v{{ $script->version ?? '1.0' }}</span>
                         <span>↓ {{ $script->download_count }}</span>
-                        <span>{{ __('site.by_name', ['name' => $script->user?->name]) }}</span>
+                        <span>{{ __('site.by_name', ['name' => $script->user?->display_name]) }}</span>
                     </div>
                 </a>
             @empty

@@ -69,7 +69,7 @@ class FileList extends Model
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     /** @return HasMany<FileListItem, $this> */
@@ -104,10 +104,10 @@ class FileList extends Model
         return $lists->isNotEmpty() && self::blocked($owner, $viewer) ? new Collection : $lists;
     }
 
-    /** Gesperrte und gelöschte Konten zeigen keine Listen. */
+    /** Listen von Gesperrten sind weg; wer das eigene Konto gelöscht hat, lässt sie stehen. */
     private static function ownerShows(?User $owner): bool
     {
-        return $owner !== null && ! $owner->trashed() && $owner->is_active !== false;
+        return $owner !== null && (! $owner->isGone() || ($owner->trashed() && $owner->deleted_by !== 'admin'));
     }
 
     /** Hat einer der beiden den anderen blockiert? */

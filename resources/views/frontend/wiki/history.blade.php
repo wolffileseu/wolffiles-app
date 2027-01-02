@@ -37,7 +37,7 @@
                             </td>
                             <td><strong>#{{ $rev->revision_number }}</strong> @if($rev->locale)<small>{{ strtoupper($rev->locale) }}</small>@endif</td>
                             <td>{{ $rev->created_at->format('d.m.Y H:i') }}</td>
-                            <td>{{ $rev->user?->name ?? __('site.unknown_lower') }}</td>
+                            <td>{{ $rev->user?->display_name ?? __('site.unknown_lower') }}</td>
                             <td>
                                 @if($rev->change_summary)
                                     <em>{{ $rev->change_summary }}</em>

@@ -159,7 +159,7 @@
                                     <p class="text-gray-400 text-xs mb-2 line-clamp-2">{{ $cleanContent }}</p>
                                     <div class="flex items-center gap-3 text-xs text-gray-500">
                                         <span>{{ $post->published_at?->format('d.m.Y') }}</span>
-                                        <span>{{ $post->user?->name }}</span>
+                                        <span>{{ $post->user?->display_name }}</span>
                                         <a href="{{ route('posts.show', $post) }}" class="text-amber-400 hover:underline ml-auto">{{ __('messages.read_more') }} →</a>
                                     </div>
                                 </div>

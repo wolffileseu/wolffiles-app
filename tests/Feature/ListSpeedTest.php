@@ -15,7 +15,7 @@ beforeEach(function () {
     createFileRelationTables();
     Schema::table('files', fn ($t) => $t->integer('view_count')->default(0));
     Schema::create('settings', fn ($t) => [$t->id(), $t->string('group')->nullable(), $t->string('key'), $t->text('value')->nullable(), $t->string('type')->nullable(), $t->timestamps()]);
-    Schema::create('users', fn ($t) => [$t->id(), $t->string('name')->nullable(), $t->timestamps(), $t->softDeletes()]);
+    Schema::create('users', fn ($t) => [$t->id(), $t->string('name')->nullable(), $t->boolean('is_active')->default(true), $t->timestamps(), $t->softDeletes()]);
     DB::table('categories')->insert(['id' => 2, 'slug' => 'maps', 'name' => 'Maps']);
     DB::table('users')->insert([['id' => 1, 'name' => 'a'], ['id' => 2, 'name' => 'b'], ['id' => 3, 'name' => 'c']]);
     foreach (range(1, 6) as $id) {
@@ -56,6 +56,8 @@ it('drops blocked files and deleted members from cached lists at once', function
     DB::table('files')->where('id', 5)->update(['status' => 'rejected']);
     DB::table('users')->where('id', 2)->update(['deleted_at' => now()]);
     expect($top())->toBe([6, 4])->and($uploaders())->toBe([[1, 3]]);
+    DB::table('users')->where('id', 1)->update(['is_active' => false]);
+    expect($uploaders())->toBe([]); // gesperrt
 
     Cache::flush();
     expect($top())->toBe([6, 4, 3]);

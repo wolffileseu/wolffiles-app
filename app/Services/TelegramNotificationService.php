@@ -119,7 +119,7 @@ class TelegramNotificationService
         $this->send(
             "📦 <b>New File Uploaded</b>\n\n"
             . "📄 <b>{$this->h($file->title)}</b>\n"
-            . "👤 By: " . $this->h($file->user->name ?? 'Unknown') . "\n"
+            . "👤 By: " . $this->h($file->user?->display_name ?? 'Unknown') . "\n"
             . "📁 Category: " . $this->h($file->category->name ?? 'N/A') . "\n"
             . "💾 Size: " . $this->h($file->file_size_formatted ?? 'N/A') . "\n\n"
             . "🔗 <a href=\"" . \App\Support\AdminUrl::to("files/{$file->id}/edit") . "\">Review in Admin</a>"
@@ -134,7 +134,7 @@ class TelegramNotificationService
             "✅ <b>File Approved</b>\n\n"
             . "📄 <b>{$this->h($file->title)}</b>\n"
             . "📁 " . $this->h($file->category->name ?? 'N/A') . "\n"
-            . "👤 By: " . $this->h($file->user->name ?? 'Unknown') . "\n\n"
+            . "👤 By: " . $this->h($file->user?->display_name ?? 'Unknown') . "\n\n"
             . "🔗 <a href=\"" . route('files.show', $file) . "\">View on Site</a>"
         );
     }
@@ -215,7 +215,7 @@ class TelegramNotificationService
         $this->send(
             "📰 <b>News Published</b>\n\n"
             . "📄 <b>{$this->h($post->title)}</b>\n"
-            . "✍️ By: " . $this->h($post->user->name ?? 'Admin') . "\n\n"
+            . "✍️ By: " . $this->h($post->user?->display_name ?? 'Admin') . "\n\n"
             . "🔗 <a href=\"" . route('posts.show', $post) . "\">Read on Site</a>"
         );
     }

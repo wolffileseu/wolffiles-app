@@ -150,7 +150,7 @@ class StructuredData
 
     public static function wiki(WikiArticle $article, WikiArticleTranslation $text, string $description, string $url): array
     {
-        return self::article('Article', $text->title, $description, $url, $article->published_at, $text->updated_at ?? $article->updated_at, $article->user?->name, $text->locale);
+        return self::article('Article', $text->title, $description, $url, $article->published_at, $text->updated_at ?? $article->updated_at, $article->user?->display_name, $text->locale);
     }
 
     /** @param iterable<ForumPost> $posts Beiträge der gezeigten Seite, auf der ersten Seite beginnt das Thema selbst */
@@ -190,8 +190,8 @@ class StructuredData
 
     private static function member(?User $user): array
     {
-        return $user
+        return $user && ! $user->isGone()
             ? ['@type' => 'Person', 'name' => $user->name, 'url' => SeoService::absolute(route('profile.show', $user))]
-            : ['@type' => 'Person', 'name' => __('messages.forum_deleted_user')];
+            : ['@type' => 'Person', 'name' => User::label($user)];
     }
 }

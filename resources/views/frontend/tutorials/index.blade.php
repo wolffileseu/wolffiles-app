@@ -80,7 +80,7 @@
                         {{-- Meta --}}
                         <div class="flex items-center justify-between text-xs text-gray-500 mt-auto pt-3 border-t border-gray-700">
                             <div class="flex items-center gap-3">
-                                <span>{{ $tutorial->user?->name }}</span>
+                                <span>{{ $tutorial->user?->display_name }}</span>
                                 @if($tutorial->estimated_minutes)
                                     <span>⏱ {{ __('site.minutes_short', ['n' => $tutorial->estimated_minutes]) }}</span>
                                 @endif
