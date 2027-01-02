@@ -965,4 +965,13 @@ return [
     'sort_relevance' => 'Parhaat osumat',
     'sort_released_new' => 'Julkaisu: uusimmat ensin',
     'sort_released_old' => 'Julkaisu: vanhimmat ensin',
+    'versions' => 'Versiot',
+    'versions_count' => ':count versio|:count versiota',
+    'version_newest' => 'Uusin',
+    'version_current' => 'Tämä sivu',
+    'version_older_hint' => 'Tästä tiedostosta on uudempi versio:',
+    'version_released' => 'Julkaistu: :date',
+    'version_uploaded' => 'Lisätty: :date',
+    'version_downloads' => ':count lataus|:count latausta',
+    'version_download' => 'Lataa :title',
 ];

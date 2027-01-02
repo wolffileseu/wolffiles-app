@@ -2377,5 +2377,15 @@
     "Added to archive": "Ajouté à l’archive",
     "Ignore": "Ignorer",
     "Website category": "Catégorie du site",
-    "Helligkeit": "Luminosité"
+    "Helligkeit": "Luminosité",
+    "Versions": "Versions",
+    "Newest": "La plus récente",
+    "Separate version": "Détacher la version",
+    "The file gets its own card in the lists again. Nothing is deleted.": "Le fichier retrouve sa propre carte dans les listes. Rien n’est supprimé.",
+    "Version separated.": "Version détachée.",
+    "Join as versions": "Regrouper comme versions",
+    "The lists then show only the newest version, its page shows all downloads. Every file keeps its page, comments and ratings.": "Les listes n’affichent alors que la version la plus récente, sa page montre tous les téléchargements. Chaque fichier garde sa page, ses commentaires et ses notes.",
+    "Which one is the newest version?": "Quelle est la version la plus récente ?",
+    ":count versions joined.": ":count versions regroupées.",
+    "Please select at least two files.": "Veuillez sélectionner au moins deux fichiers."
 }

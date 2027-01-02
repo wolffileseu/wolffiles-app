@@ -179,6 +179,24 @@ class FileApiController extends Controller
         $data['tags'] = $file->tags->pluck('name');
         $data['screenshots'] = $file->screenshots->map(fn ($s) => $s->url);
 
+        // Alle Versionen derselben Map, neueste zuerst; family_id ist die Nummer der neuesten
+        $versions = $file->familyVersions();
+        $data['family_id'] = $versions->first()?->id;
+        $data['versions'] = $versions->values()->map(fn (File $v, int $i) => [
+            'id' => $v->id,
+            'title' => $v->title,
+            'slug' => $v->slug,
+            'version' => $v->version,
+            'is_newest' => $i === 0,
+            'released' => $v->released,
+            'released_approx' => $v->released_approx,
+            'published_at' => $v->published_at?->toIso8601String(),
+            'file_size' => $v->file_size_formatted,
+            'download_count' => $v->download_count,
+            'url' => route('files.show', $v),
+            'download_url' => route('files.download', $v),
+        ]);
+
         return response()->json($data);
     }
 

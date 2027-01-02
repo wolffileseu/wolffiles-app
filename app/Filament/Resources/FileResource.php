@@ -6,6 +6,7 @@ use Filament\Schemas\Schema;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\RichEditor;
@@ -33,6 +34,7 @@ use App\Models\File;
 use App\Models\Tag;
 use App\Services\DiscordWebhookService;
 use App\Services\SocialMedia\SocialMediaService;
+use App\Support\FileFamily;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -246,6 +248,9 @@ class FileResource extends Resource
                     }),
                 IconColumn::make('virus_clean')->boolean(),
                 TextColumn::make('download_count')->sortable(),
+                TextColumn::make('family_id')->label(__('Versions'))->badge()->sortable()
+                    ->formatStateUsing(fn ($state, File $record) => (int) $state === $record->id ? __('Newest') : '→ #'.$state)
+                    ->toggleable(),
                 TextColumn::make('created_at')->dateTime('d.m.Y H:i')->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
@@ -315,9 +320,43 @@ class FileResource extends Resource
                         ]);
                         Notification::make()->title(__('File rejected.'))->warning()->send();
                     }),
+
+                Action::make('leave_family')
+                    ->label(__('Separate version'))
+                    ->icon('heroicon-o-scissors')
+                    ->color('gray')
+                    ->visible(fn (File $record) => $record->family_id !== null)
+                    ->authorize('update')
+                    ->requiresConfirmation()
+                    ->modalDescription(__('The file gets its own card in the lists again. Nothing is deleted.'))
+                    ->action(function (File $record) {
+                        FileFamily::leave($record->id);
+                        Notification::make()->title(__('Version separated.'))->success()->send();
+                    }),
             ])
             ->toolbarActions([
                 DeleteBulkAction::make(),
+
+                // Versionen derselben Map: eine Karte in den Listen, alle Downloads auf einer Seite
+                BulkAction::make('join_versions')
+                    ->label(__('Join as versions'))
+                    ->icon('heroicon-o-square-3-stack-3d')
+                    ->color('primary')
+                    ->authorizeIndividualRecords('update')
+                    ->modalDescription(__('The lists then show only the newest version, its page shows all downloads. Every file keeps its page, comments and ratings.'))
+                    ->schema(fn (Collection $records) => [
+                        Radio::make('newest')
+                            ->label(__('Which one is the newest version?'))
+                            ->options($records->mapWithKeys(fn (File $f) => [$f->id => "#{$f->id} {$f->display_title} ({$f->file_name})"])->all())
+                            ->required(),
+                    ])
+                    ->deselectRecordsAfterCompletion()
+                    ->action(function (Collection $records, array $data) {
+                        $count = $records->contains('id', (int) $data['newest']) ? FileFamily::join((int) $data['newest'], $records->modelKeys()) : 0;
+                        $count
+                            ? Notification::make()->title(__(':count versions joined.', ['count' => $count]))->success()->send()
+                            : Notification::make()->title(__('Please select at least two files.'))->warning()->send();
+                    }),
 
                 BulkAction::make('bulk_approve')
                     ->label(__('Approve Selected'))

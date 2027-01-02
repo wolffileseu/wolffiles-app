@@ -70,6 +70,8 @@
                 @endauth
             </div>
 
+            @include('frontend.files.partials._newer_version')
+
             <livewire:frontend.map-server-activity :file="$file" />
 
             {{-- 3D Map Preview Button --}}
@@ -903,6 +905,9 @@ $bspShaderUrls = \Illuminate\Support\Facades\Cache::remember('bsp-shader-list:'.
                     </div>
                 @endauth
             </div>
+
+            {{-- Alle Versionen dieser Map --}}
+            @include('frontend.files.partials._versions')
 
             {{-- Live Server Stats (Issue #5) --}}
             <x-map-live-stats :stats="$mapLiveStats" />

@@ -11,6 +11,7 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
         config(['database.connections.probe' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''],
-            'database.default' => 'probe', 'cache.default' => 'array', 'logging.default' => 'null']);
+            'database.default' => 'probe', 'cache.default' => 'array', 'logging.default' => 'null',
+            'app.key' => 'base64:'.base64_encode(str_repeat('t', 32))]); // läuft auch ohne .env
     }
 }

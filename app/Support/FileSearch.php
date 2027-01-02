@@ -52,10 +52,22 @@ class FileSearch
         return $query;
     }
 
-    /** Ohne gewählte Sortierung: bei einer Suche die besten Treffer, sonst die neuesten Dateien. */
-    public static function sort(Builder $query, mixed $sort, ?string $text = null): Builder
+    /**
+     * Macht aus Treffern die Liste: je Map eine Karte, immer die neueste Version, auch wenn nur eine ältere passt.
+     * Ohne gewählte Sortierung: bei einer Suche die besten Treffer, sonst die neuesten Dateien.
+     */
+    public static function families(Builder $hits, mixed $sort = null, ?string $text = null): Builder
     {
         $text = trim((string) $text);
+        [$rank, $values] = $text === '' ? ['0', []] : self::rank($text);
+        $hits = $hits->toBase()->reorder()
+            ->selectRaw(File::FAMILY_KEY.' AS family_key')
+            ->selectRaw("MIN({$rank}) AS family_rank", $values)
+            ->groupBy('family_key');
+
+        $query = File::query()->select('files.*')->familyHeads()
+            ->joinSub($hits, 'hits', fn ($join) => $join->whereRaw('hits.family_key = '.File::FAMILY_KEY));
+
         $query = match ($sort) {
             'newest' => $query->orderByDesc('created_at'),
             'oldest' => $query->orderBy('created_at'),
@@ -67,35 +79,36 @@ class FileSearch
             'size_asc' => $query->orderBy('file_size'),
             'released_desc' => $query->orderByRaw('released IS NULL')->orderByDesc('released'),
             'released_asc' => $query->orderByRaw('released IS NULL')->orderBy('released'),
-            default => $text === '' ? $query->orderByDesc('created_at') : self::best($query, $text),
+            default => $text === '' ? $query->orderByDesc('created_at') : $query->orderBy('hits.family_rank')->orderByDesc('download_count'),
         };
 
         return $query->orderByDesc('files.id');
     }
 
-    private static function best(Builder $query, string $text): Builder
+    /** Wie gut eine Datei passt (0 = genau), als SQL mit Werten. */
+    private static function rank(string $text): array
     {
         $t = self::escape(mb_strtolower($text));
         $u = self::escape(preg_replace('/\s+/u', '_', mb_strtolower($text))); // "mp beach" meint mp_beach
         $in = "'!'";
 
-        return $query->orderByRaw(
+        return [
             "CASE WHEN title LIKE ? ESCAPE {$in} OR map_name LIKE ? ESCAPE {$in} OR map_name LIKE ? ESCAPE {$in} THEN 0
                   WHEN title LIKE ? ESCAPE {$in} OR map_name LIKE ? ESCAPE {$in} THEN 1
                   WHEN title LIKE ? ESCAPE {$in} OR map_name LIKE ? ESCAPE {$in} THEN 2
                   WHEN file_name LIKE ? ESCAPE {$in} OR original_author LIKE ? ESCAPE {$in} THEN 3 ELSE 4 END",
-            [$t, $t, $u, "{$t}%", "{$u}%", "%{$t}%", "%{$u}%", "%{$u}%", "%{$t}%"]
-        )->orderByDesc('download_count');
+            [$t, $t, $u, "{$t}%", "{$u}%", "%{$t}%", "%{$u}%", "%{$u}%", "%{$t}%"],
+        ];
     }
 
-    /** Spielarten mit Anzahl, häufigste zuerst. Ohne Kategorie über alle Dateien. */
+    /** Spielarten mit Anzahl (Versionen zählen einmal), häufigste zuerst. Ohne Kategorie über alle Dateien. */
     public static function typeCounts(?Category $category = null): array
     {
         $query = File::where('status', 'approved')->whereNotNull('map_type');
         if ($category) {
             $query->whereIn('category_id', $category->children()->pluck('id')->push($category->id));
         }
-        $counts = $query->selectRaw('map_type, COUNT(*) AS n')->groupBy('map_type')->orderByDesc('n')->pluck('n', 'map_type')->all();
+        $counts = $query->selectRaw('map_type, COUNT(DISTINCT '.File::FAMILY_KEY.') AS n')->groupBy('map_type')->orderByDesc('n')->pluck('n', 'map_type')->all();
 
         return array_intersect_key($counts, File::MAP_TYPES);
     }

@@ -61,6 +61,12 @@ return [
         ],
     ],
 
+    // YouTube Data API v3 für youtube:sync; ohne Schlüssel bleibt der Abgleich aus
+    'youtube' => [
+        'key' => env('YOUTUBE_API_KEY'),
+        'channel' => env('YOUTUBE_CHANNEL_ID', 'UCmX3e0Jd2afnQIg4i-zDKpQ'),
+    ],
+
     'telegram' => [
         'bot_token' => env('TELEGRAM_BOT_TOKEN', ''),
         'chat_id' => env('TELEGRAM_CHAT_ID', ''),

@@ -966,4 +966,13 @@ return [
     'sort_relevance' => 'En iyi sonuçlar',
     'sort_released_new' => 'Yayın: önce yeniler',
     'sort_released_old' => 'Yayın: önce eskiler',
+    'versions' => 'Sürümler',
+    'versions_count' => ':count sürüm',
+    'version_newest' => 'En yeni',
+    'version_current' => 'Bu sayfa',
+    'version_older_hint' => 'Bu dosyanın daha yeni bir sürümü var:',
+    'version_released' => 'Yayın tarihi: :date',
+    'version_uploaded' => 'Yüklenme tarihi: :date',
+    'version_downloads' => ':count indirme',
+    'version_download' => ':title indir',
 ];

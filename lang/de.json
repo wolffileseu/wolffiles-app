@@ -1945,5 +1945,15 @@
     "Added to archive": "Ins Archiv aufgenommen",
     "Ignore": "Ignorieren",
     "Status": "Status",
-    "Website category": "Website-Kategorie"
+    "Website category": "Website-Kategorie",
+    "Versions": "Versionen",
+    "Newest": "Neueste",
+    "Separate version": "Aus Versionen lösen",
+    "The file gets its own card in the lists again. Nothing is deleted.": "Die Datei bekommt in den Listen wieder eine eigene Karte. Es wird nichts gelöscht.",
+    "Version separated.": "Version gelöst.",
+    "Join as versions": "Als Versionen zusammenfassen",
+    "The lists then show only the newest version, its page shows all downloads. Every file keeps its page, comments and ratings.": "In den Listen steht dann nur die neueste Version, auf ihrer Seite stehen alle Downloads. Jede Datei behält ihre Seite, Kommentare und Bewertungen.",
+    "Which one is the newest version?": "Welche ist die neueste Version?",
+    ":count versions joined.": ":count Versionen zusammengefasst.",
+    "Please select at least two files.": "Bitte mindestens zwei Dateien auswählen."
 }

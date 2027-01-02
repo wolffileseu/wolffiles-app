@@ -150,3 +150,5 @@ Schedule::command('wayback:scan --budget=50')->everyFiveMinutes()->runInBackgrou
 Schedule::command('clamav:update')->dailyAt('04:40')->runInBackground()->withoutOverlapping(60);
 // Was noch nicht geprüft ist, nachholen (neue Uploads prüft sofort ScanFileForViruses)
 Schedule::command('wolffiles:virus-scan --budget=50')->hourlyAt(20)->runInBackground()->withoutOverlapping(180);
+// Neue Map-Videos des YouTube-Kanals bei den Dateien eintragen (nur mit YOUTUBE_API_KEY)
+Schedule::command('youtube:sync')->hourlyAt(35)->when(fn () => filled(config('services.youtube.key')))->runInBackground()->withoutOverlapping(30);

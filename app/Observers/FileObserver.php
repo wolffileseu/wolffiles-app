@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use App\Services\OmnibotWaypointService;
 use App\Services\EmbeddingService;
 use App\Services\FileRelationMatcher;
+use App\Support\FileFamily;
 
 class FileObserver
 {
@@ -83,6 +84,9 @@ class FileObserver
 
         // Delete screenshot records
         $file->screenshots()->delete();
+
+        // Übrige Versionen der Map brauchen eine neue Spitze
+        FileFamily::leave($file->id);
 
         // Delete related records
         $file->comments()->delete();

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -70,6 +71,18 @@ class Category extends Model
     public function approvedFiles(): HasMany
     {
         return $this->files()->where('status', 'approved');
+    }
+
+    /** approved_files_count: freigegebene Dateien, Versionen derselben Map zählen einmal (wie in der Liste der Kategorie). */
+    public function scopeWithFamilyCount($query)
+    {
+        return $query->withAggregate(['files as approved_files_count' => fn ($q) => $q->where('status', 'approved')], DB::raw('DISTINCT '.File::FAMILY_KEY), 'count');
+    }
+
+    /** Dasselbe über mehrere Kategorien zusammen. */
+    public static function familyCount(iterable $ids): int
+    {
+        return File::approved()->whereIn('category_id', $ids)->distinct()->count(DB::raw(File::FAMILY_KEY));
     }
 
     public function scopeActive($query)

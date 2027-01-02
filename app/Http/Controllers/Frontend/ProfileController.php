@@ -51,7 +51,7 @@ class ProfileController extends Controller
 
     public function favorites()
     {
-        $favorites = auth()->user()->favorites()->with(['file.category', 'file.screenshots'])->latest()->paginate(24);
+        $favorites = auth()->user()->favorites()->with(['file.category', 'file.screenshots', 'file.familyMembers:id,family_id'])->latest()->paginate(24);
         return view('frontend.profile.favorites', compact('favorites'));
     }
 
