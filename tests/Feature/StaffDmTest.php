@@ -38,6 +38,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -524,3 +525,19 @@ it('writes a complete message in every language', function (string $locale) {
     }
     expect(json_encode(StaffDmMessage::test()))->not->toContain('staff_dm.');
 })->with(['en', 'de', 'fr', 'nl', 'pl', 'cs', 'fi', 'tr']);
+
+it('keeps removing the profile picture out of the upload form and lists every section in the sidebar', function () {
+    Storage::fake('s3');
+    DB::table('users')->where('id', $this->anna->id)->update(['avatar' => 'avatars/a.jpg']);
+    $html = $this->actingAs($this->anna->fresh())->get('/my/settings')->assertOk()->getContent();
+    $upload = Illuminate\Support\Str::before(Illuminate\Support\Str::after($html, 'id="avForm"'), '</form>');
+
+    // Ein Formular im Formular gibt es in HTML nicht: das DELETE galt dann für das Hochladen
+    expect($upload)->toContain('name="avatar"')->not->toContain('_method')->not->toContain('<form')
+        ->and($html)->toContain('form="avDelete"')->toContain('id="avDelete"');
+    preg_match_all('/href="#(section-[a-z-]+)" class="snav-item/', $html, $links);
+    expect($links[1])->toContain('section-staff-dm')->toHaveCount(7);
+    foreach ($links[1] as $id) {
+        expect($html)->toContain('id="'.$id.'"');
+    }
+});

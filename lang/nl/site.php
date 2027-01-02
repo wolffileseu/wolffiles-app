@@ -725,6 +725,8 @@ return [
     'no_wiki_articles_yet' => 'Nog geen wikiartikelen.',
     'none' => '— Geen —',
     'north_america' => 'Noord-Amerika',
+    'settings_view_profile' => 'Profiel bekijken',
+    'settings_connected' => 'Verbonden',
     'not_connected' => 'Niet verbonden',
     'not_enough_data_yet' => 'Nog te weinig gegevens',
     'not_enough_shots_yet' => 'Nog te weinig schoten.',

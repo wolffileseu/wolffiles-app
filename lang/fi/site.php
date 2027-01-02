@@ -725,6 +725,8 @@ return [
     'no_wiki_articles_yet' => 'Ei vielä wikiartikkeleita.',
     'none' => '— Ei mitään —',
     'north_america' => 'Pohjois-Amerikka',
+    'settings_view_profile' => 'Näytä profiili',
+    'settings_connected' => 'Yhdistetty',
     'not_connected' => 'Ei yhteydessä',
     'not_enough_data_yet' => 'Tietoja ei ole vielä tarpeeksi',
     'not_enough_shots_yet' => 'Laukauksia ei ole vielä tarpeeksi.',

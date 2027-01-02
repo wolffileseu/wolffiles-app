@@ -725,6 +725,8 @@ return [
     'no_wiki_articles_yet' => 'Zatím žádné články wiki.',
     'none' => '— Žádná —',
     'north_america' => 'Severní Amerika',
+    'settings_view_profile' => 'Zobrazit profil',
+    'settings_connected' => 'Propojeno',
     'not_connected' => 'Nepřipojen',
     'not_enough_data_yet' => 'Zatím málo dat',
     'not_enough_shots_yet' => 'Zatím málo výstřelů.',
