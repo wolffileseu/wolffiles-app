@@ -655,6 +655,7 @@ it('tells only the receiver about a private message, once per conversation, with
     discordFake();
     Schema::table('pm_conversations', fn ($t) => [$t->text('subject')->nullable(), $t->integer('message_count')->default(0)]);
     dmTable('pm_messages', ['conversation_id', 'sender_id', 'body', 'body_format', 'body_purged_at', 'edited_at']);
+    dmTable('pm_message_attachments', ['message_id', 'original_filename', 'purged_at']);
     $max = dmUser('Max', ['pm'], 'moderator');
     dmUser('Fremd', ['pm']);
     $this->anna->forceFill(['notification_preferences' => ['discord_dm' => ['kinds' => ['pm'], 'error' => null]]])->save();

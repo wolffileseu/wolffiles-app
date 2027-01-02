@@ -8,7 +8,8 @@
 
         <h1 class="text-3xl font-bold text-white mb-6">&#9999;&#65039; {{ __('messages.dm_new') }}</h1>
 
-        <form action="{{ route('dm.store') }}" method="POST" class="space-y-4" x-data="{ body: @js(old('body', '')), preview: false }">
+        <form action="{{ route('dm.store') }}" method="POST" class="space-y-4" enctype="multipart/form-data" x-data="dmForm(@js($upload), @js(old('body', '') ?? ''))"
+              @submit="submit($event)" @paste="paste($event)" @dragover="dragOver($event)" @dragleave="dragLeave($event)" @drop="drop($event)">
             @csrf
 
             <div class="bg-gray-800 rounded-lg border border-gray-700 p-6 space-y-4">
@@ -50,26 +51,25 @@
                 <div>
                     <div class="flex items-center justify-between mb-2">
                         <label class="block text-gray-300 text-sm font-medium">
-                            {{ __('messages.dm_message') }} *
+                            {{ __('messages.dm_message') }}
                         </label>
                         <button type="button" @click="preview = !preview"
                                 class="text-xs text-amber-400 hover:text-amber-300"
-                                x-text="preview ? '{{ __('messages.dm_edit') }}' : '{{ __('messages.dm_preview') }}'"></button>
+                                x-text="preview ? @js(__('messages.dm_edit')) : @js(__('messages.dm_preview'))"></button>
                     </div>
 
                     {{-- Edit mode --}}
-                    <textarea x-show="!preview" x-model="body"
+                    <textarea x-show="!preview" x-model="body" aria-label="{{ __('messages.dm_message') }}"
                               name="body"
                               rows="10"
                               maxlength="{{ config('pm.max_body_length', 10000) }}"
                               class="w-full bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-2 font-mono text-sm"
-                              placeholder="{{ __('messages.dm_message_placeholder') }}"
-                              required>{{ old('body') }}</textarea>
+                              placeholder="{{ __('messages.dm_message_placeholder') }}">{{ old('body') }}</textarea>
 
                     {{-- Preview mode (server-side render needed; we do a simple client-only escape preview) --}}
                     <div x-show="preview" x-cloak
                          class="min-h-[240px] bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 prose prose-invert prose-sm max-w-none whitespace-pre-wrap"
-                         x-text="body || '{{ __('messages.dm_preview_empty') }}'"></div>
+                         x-text="body || @js(__('messages.dm_preview_empty'))"></div>
 
                     <p class="text-xs text-gray-500 mt-1">
                         {{ __('messages.dm_markdown_supported') }}
@@ -77,6 +77,8 @@
                         <span x-text="body.length"></span> / {{ config('pm.max_body_length', 10000) }}
                     </p>
                 </div>
+
+                @include('frontend.dm._files')
             </div>
 
             {{-- Errors --}}
@@ -87,6 +89,7 @@
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
+                    <noscript><p class="text-red-300 text-sm mt-2">{{ __('messages.dm_files_again') }}</p></noscript>
                 </div>
             @endif
 
@@ -94,8 +97,8 @@
                 <a href="{{ route('dm.inbox') }}" class="text-sm text-gray-400 hover:text-gray-300">
                     {{ __('messages.cancel') }}
                 </a>
-                <button type="submit"
-                        class="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors">
+                <button type="submit" :disabled="progress !== null"
+                        class="bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors">
                     {{ __('messages.dm_send') }} &rarr;
                 </button>
             </div>

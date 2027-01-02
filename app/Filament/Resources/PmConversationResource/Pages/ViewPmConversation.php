@@ -121,7 +121,7 @@ class ViewPmConversation extends ViewRecord
                             "left_at"      => $p->left_at?->toIso8601String(),
                             "last_read_at" => $p->last_read_at?->toIso8601String(),
                         ])->values()->all(),
-                        "messages" => $this->record->messages->map(fn ($m) => [
+                        "messages" => $this->record->loadMissing(["messages.sender", "messages.attachments"])->messages->map(fn ($m) => [
                             "id"             => $m->id,
                             "sender_id"      => $m->sender_id,
                             "sender_name"    => $m->sender?->name,
@@ -132,6 +132,7 @@ class ViewPmConversation extends ViewRecord
                             "ip_address"     => $m->ip_address,
                             "user_agent"     => $m->user_agent,
                             "created_at"     => $m->created_at?->toIso8601String(),
+                            "attachments"    => $m->attachments->map->evidence()->all(),
                         ])->values()->all(),
                     ];
 

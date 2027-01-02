@@ -77,6 +77,7 @@ use App\Http\Controllers\Api\EasterEggController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Frontend\WikiController;
 use App\Http\Controllers\Admin\WikiMediaController;
+use App\Http\Controllers\Frontend\PmAttachmentController;
 use App\Http\Controllers\Frontend\TutorialController;
 use App\Http\Controllers\Frontend\CampaignCreatorController;
 
@@ -121,6 +122,9 @@ Route::middleware(['auth'])->prefix('admin-tools/files/{file:id}')->name('admin.
     Route::get('/replace', [\App\Http\Controllers\Admin\FileReplaceController::class, 'show'])->name('show');
     Route::post('/replace', [\App\Http\Controllers\Admin\FileReplaceController::class, 'store'])->name('store');
 });
+
+// Admin: Anhang einer privaten Nachricht, wird protokolliert
+Route::middleware(['auth'])->get('admin-tools/pm-attachments/{attachment}', [PmAttachmentController::class, 'adminDownload'])->whereNumber('attachment')->name('admin.pm-attachment');
 
 Route::middleware(['auth'])->prefix('admin/wiki-media')->name('admin.wiki-media.')->group(function () {
     Route::post('/upload',    [WikiMediaController::class, 'upload'])->name('upload');
@@ -669,6 +673,8 @@ Route::middleware("auth")->prefix("dm")->name("dm.")->group(function () {
     Route::delete("/blocks/{block}",       [DmController::class, "unblockUser"])->name("blocks.destroy")->whereNumber("block");
     Route::get("/{conversation}",          [DmController::class, "show"])->name("show")->whereNumber("conversation");
     Route::post("/{conversation}/reply",   [DmController::class, "reply"])->name("reply")->whereNumber("conversation");
+    Route::get("/files/{attachment}",         [PmAttachmentController::class, "download"])->name("files.download")->whereNumber("attachment");
+    Route::get("/files/{attachment}/preview", [PmAttachmentController::class, "preview"])->name("files.preview")->whereNumber("attachment");
     Route::delete("/{conversation}",       [DmController::class, "softDelete"])->name("delete")->whereNumber("conversation");
 });
 

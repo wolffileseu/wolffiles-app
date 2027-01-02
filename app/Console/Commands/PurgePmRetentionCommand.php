@@ -11,7 +11,6 @@ use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * PM Retention purge.
@@ -87,11 +86,6 @@ class PurgePmRetentionCommand extends Command
         $totalCandidates = (clone $candidates)->count();
         $this->info("Candidate messages: {$totalCandidates}");
 
-        if ($totalCandidates === 0) {
-            $this->info("Nothing to purge.");
-            return Command::SUCCESS;
-        }
-
         // -----------------------------------------------------------------
         // Process in chunks
         // -----------------------------------------------------------------
@@ -99,33 +93,31 @@ class PurgePmRetentionCommand extends Command
         $purgedAttachments = 0;
         $errors = 0;
 
-        $candidates->chunkById(500, function ($messages) use (
+        $purge = function (PmAttachment $att) use ($dryRun, &$purgedAttachments, &$errors) {
+            try {
+                $dryRun || $att->purge();
+                $purgedAttachments++;
+            } catch (Throwable $e) {
+                // Do not fail the whole run on a single attachment error
+                Log::warning("PM retention: failed to purge attachment", [
+                    "attachment_id" => $att->id,
+                    "error"         => $e->getMessage(),
+                ]);
+                $errors++;
+            }
+        };
+
+        $candidates->with(["attachments" => fn ($q) => $q->whereNull("purged_at")])->chunkById(500, function ($messages) use (
             $dryRun,
+            $purge,
             &$purgedMessages,
-            &$purgedAttachments,
             &$errors,
         ) {
             foreach ($messages as $message) {
                 try {
-                    // Purge attachments first (S3 cleanup)
-                    foreach ($message->attachments()->whereNull("purged_at")->get() as $att) {
-                        try {
-                            if (! $dryRun) {
-                                Storage::disk($att->storage_disk)->delete($att->storage_path);
-                                if ($att->thumbnail_path) {
-                                    Storage::disk($att->storage_disk)->delete($att->thumbnail_path);
-                                }
-                                $att->update(["purged_at" => now()]);
-                            }
-                            $purgedAttachments++;
-                        } catch (Throwable $e) {
-                            // Do not fail the whole run on a single attachment error
-                            Log::warning("PM retention: failed to purge attachment", [
-                                "attachment_id" => $att->id,
-                                "error"         => $e->getMessage(),
-                            ]);
-                            $errors++;
-                        }
+                    // Purge attachments first
+                    foreach ($message->attachments as $file) {
+                        $purge($file);
                     }
 
                     // Null the body
@@ -145,6 +137,16 @@ class PurgePmRetentionCommand extends Command
                 }
             }
         });
+
+        // Dateien, die ein früherer Lauf nicht löschen konnte: ihr Text ist schon weg
+        PmAttachment::query()->whereNull("purged_at")
+            ->whereHas("message", fn ($q) => $q->whereNotNull("body_purged_at")
+                ->when($skipConvIds->isNotEmpty(), fn ($q) => $q->whereNotIn("conversation_id", $skipConvIds)))
+            ->chunkById(500, function ($files) use ($purge) {
+                foreach ($files as $file) {
+                    $purge($file);
+                }
+            });
 
         // -----------------------------------------------------------------
         // Summary

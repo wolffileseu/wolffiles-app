@@ -10,6 +10,7 @@ use App\Models\Pm\PmMessageEdit;
 use App\Models\Pm\PmParticipant;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -24,6 +25,7 @@ class PmConversationService
     public function __construct(
         private PmPolicyService $policy,
         private PmRateLimiter $rateLimiter,
+        private PmAttachmentService $attachments,
     ) {}
 
     // -----------------------------------------------------------------------
@@ -161,6 +163,8 @@ class PmConversationService
      *
      * Verifies sender is a participant, conversation not locked, rate limit OK.
      * Persists IP and User-Agent for audit purposes.
+     *
+     * @param list<UploadedFile> $files Mit Dateien darf der Text leer sein.
      */
     public function sendMessage(
         User $sender,
@@ -168,7 +172,8 @@ class PmConversationService
         string $body,
         string $format = "markdown",
         ?string $ipAddress = null,
-        ?string $userAgent = null
+        ?string $userAgent = null,
+        array $files = []
     ): PmMessage {
         // Policy check
         $policyResult = $this->policy->canSendToConversation($sender, $conv);
@@ -193,7 +198,7 @@ class PmConversationService
 
         // Validate body
         $body = trim($body);
-        if ($body === "") {
+        if ($body === "" && ! $files) {
             throw new PmServiceException("empty_body", "Message body cannot be empty.");
         }
         $maxLen = (int) config("pm.max_body_length", 10000);
@@ -205,11 +210,13 @@ class PmConversationService
             $format = "markdown";
         }
 
+        $checked = $this->attachments->check($sender, $files);
+
         // Rate limit
         $this->rateLimiter->hit($sender, "send_message");
 
-        // Persist
-        return PmMessage::create([
+        // Persist. Ohne Text steht "" in body: NULL heißt "nach Ablauf gelöscht".
+        $create = fn () => PmMessage::create([
             "conversation_id" => $conv->id,
             "sender_id"       => $sender->id,
             "body"            => $body,
@@ -217,6 +224,8 @@ class PmConversationService
             "ip_address"      => $ipAddress,
             "user_agent"      => $userAgent ? mb_substr($userAgent, 0, 500) : null,
         ]);
+
+        return $checked ? $this->attachments->store($sender, $checked, $create) : $create();
     }
 
     // -----------------------------------------------------------------------

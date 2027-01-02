@@ -11,6 +11,7 @@ use App\Models\Demo;
 use App\Models\File;
 use App\Models\ForumPost;
 use App\Models\LuaScript;
+use App\Models\Pm\PmAttachment;
 use App\Models\Pm\PmMessage;
 use App\Models\Post;
 use App\Models\Report;
@@ -191,12 +192,15 @@ class StaffDmMessage
     private static function pm(PmMessage $m, User $to): ?array
     {
         $me = $m->conversation?->participants()->where('user_id', $to->id)->whereNull('left_at')->where('muted', false)->first();
-        $unread = $me ? $m->conversation->messages()->where('sender_id', '!=', $to->id)
-            ->when($me->last_read_at, fn ($q, $read) => $q->where('created_at', '>', $read))->count() : 0;
+        $new = $me ? $m->conversation->messages()->where('sender_id', '!=', $to->id)
+            ->when($me->last_read_at, fn ($q, $read) => $q->where('created_at', '>', $read)) : null;
+        $unread = $new?->count() ?? 0;
+        // Nur die Anzahl: auch Dateinamen sind privat
+        $files = $unread ? PmAttachment::whereIn('message_id', $new->select('id'))->whereNull('purged_at')->count() : 0;
 
         return $unread ? [
             'title' => $m->sender?->name, 'who' => $m->sender?->name,
-            'fields' => [__('staff_dm.unread') => (string) $unread],
+            'fields' => [__('staff_dm.unread') => (string) $unread, __('staff_dm.files') => $files ? (string) $files : null],
             'site' => self::site('dm.show', $m->conversation_id),
         ] : null;
     }

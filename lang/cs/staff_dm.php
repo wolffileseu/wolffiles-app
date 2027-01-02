@@ -52,6 +52,7 @@ return [
     'new_viruses' => 'Nalezen virus',
     'by' => 'Od',
     'unread' => 'Nepřečtené',
+    'files' => 'Soubory',
     'category' => 'Kategorie',
     'size' => 'Velikost',
     'virus_scan' => 'Antivirová kontrola',

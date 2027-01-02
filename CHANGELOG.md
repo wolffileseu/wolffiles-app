@@ -7,6 +7,15 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.91 – 2027-01-02
+
+### Neu
+- Dateien in privaten Nachrichten: per Knopf, Ziehen oder Einfügen, bis 10 Dateien, 60 MB je Datei und 95 MB je Nachricht. Erlaubt sind Bilder, Dokumente, Archive und Spieldateien.
+- Die Dateien liegen nicht öffentlich: Laden können sie nur die Teilnehmer, der Empfänger erst nach der Virenprüfung.
+
+### Behoben
+- Nachrichten-Seiten stürzen nicht mehr ab, wenn das Konto des Absenders gelöscht ist.
+
 ## 2.1.90 – 2027-01-02
 
 ### Behoben
