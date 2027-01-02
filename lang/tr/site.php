@@ -348,6 +348,8 @@ return [
     'direct_message' => 'Özel mesaj',
     'disabled' => 'Devre dışı',
     'disconnect' => 'Bağlantıyı kes',
+    'discord_used_by_other_account' => 'Bu Discord hesabı zaten başka bir Wolffiles hesabına bağlı. Önce oradaki bağlantıyı kaldırın.',
+    'discord_login_link_first' => 'Bu e-posta adresiyle bir hesap zaten var. Parolanızla giriş yapın ve Discord\'u profilinizden bağlayın.',
     'discord_account_connected' => 'Discord hesabı bağlandı!',
     'discord_account_disconnected' => 'Discord hesabının bağlantısı kaldırıldı.',
     'discord_account_has_no_email_please_register' => 'Discord hesabınızda e-posta yok. Önce e-postayla kayıt olun, sonra Discord\'u bağlayın.',
