@@ -1,28 +1,28 @@
-<x-layouts.wiki :title="'Letzte Änderungen'" :article="null" page-type="article">
-    <h1 class="wiki-firstheading">Letzte Änderungen</h1>
-    <div class="wiki-subtitle">Alle Bearbeitungen der letzten {{ $days }} Tage</div>
+<x-layouts.wiki :title="__('site.recent_changes')" :article="null" page-type="article">
+    <h1 class="wiki-firstheading">{{ __('site.recent_changes') }}</h1>
+    <div class="wiki-subtitle">{{ __('site.all_edits_of_the_last_n_days', ['n' => $days]) }}</div>
 
     <div class="wiki-bodycontent">
         <form method="GET" style="margin-bottom: 1rem;">
-            <label>Zeitraum:
+            <label>{{ __('site.period') }}
                 <select name="days" onchange="this.form.submit()">
                     @foreach([7, 14, 30, 60, 90, 365] as $d)
-                        <option value="{{ $d }}" {{ $days == $d ? 'selected' : '' }}>{{ $d }} Tage</option>
+                        <option value="{{ $d }}" {{ $days == $d ? 'selected' : '' }}>{{ __('site.n_days', ['n' => $d]) }}</option>
                     @endforeach
                 </select>
             </label>
         </form>
 
         @if($revisions->isEmpty())
-            <p>Keine Änderungen im gewählten Zeitraum.</p>
+            <p>{{ __('site.no_changes_in_the_chosen_period') }}</p>
         @else
             <table class="wiki-table" style="width: 100%;">
                 <thead>
                     <tr>
-                        <th style="width: 8rem;">Datum</th>
-                        <th>Artikel</th>
-                        <th>Bearbeiter</th>
-                        <th>Zusammenfassung</th>
+                        <th style="width: 8rem;">{{ __('site.date') }}</th>
+                        <th>{{ __('site.article') }}</th>
+                        <th>{{ __('site.editor') }}</th>
+                        <th>{{ __('site.summary_of_the_change') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -34,9 +34,9 @@
                             <td>
                                 @if($rev->article)
                                     <a href="{{ route('wiki.show', $rev->article->slug) }}">{{ $rev->title }}</a>
-                                    <small>(Rev #{{ $rev->revision_number }})</small>
+                                    <small>{{ __('site.rev_n', ['n' => $rev->revision_number]) }}</small>
                                 @else
-                                    <em>{{ $rev->title }} (gelöscht)</em>
+                                    <em>{{ __('site.title_deleted', ['title' => $rev->title]) }}</em>
                                 @endif
                             </td>
                             <td>{{ $rev->user?->name ?? '?' }}</td>

@@ -1,14 +1,13 @@
-<x-layouts.wiki :title="'Was linkt auf '.$article->title" :article="$article" page-type="article">
-    <h1 class="wiki-firstheading">Was verlinkt auf "{{ $article->title }}"?</h1>
+<x-layouts.wiki :title="__('site.what_links_to_title', ['title' => $article->title])" :article="$article" page-type="article">
+    <h1 class="wiki-firstheading">{{ __('site.what_links_to_title', ['title' => $article->title]) }}</h1>
     <div class="wiki-subtitle">
-        Alle Wiki-Seiten die auf
+        {{ __('site.wiki_pages_linking_to') }}
         <a href="{{ route('wiki.show', $article->slug) }}">{{ $article->title }}</a>
-        verweisen
     </div>
 
     <div class="wiki-bodycontent">
         @if($redirects->isNotEmpty())
-            <h3 class="wiki-heading">Redirects auf diese Seite</h3>
+            <h3 class="wiki-heading">{{ __('site.redirects_to_this_page') }}</h3>
             <ul class="wiki-list">
                 @foreach($redirects as $r)
                     <li><code>{{ $r->namespace }}:{{ $r->from_slug }}</code></li>
@@ -16,12 +15,11 @@
             </ul>
         @endif
 
-        <h3 class="wiki-heading">Eingehende Links</h3>
+        <h3 class="wiki-heading">{{ __('site.incoming_links') }}</h3>
         @if($incoming->isEmpty())
-            <p>Bisher verlinkt keine Seite auf diesen Artikel.</p>
+            <p>{{ __('site.no_page_links_to_this_article_yet') }}</p>
             <p style="font-size: 12px; color: var(--wiki-text-muted);">
-                <em>Hinweis: Die Link-Tabelle wird beim Speichern eines Artikels gefüllt.
-                Bestehende Artikel müssen einmal neu gespeichert werden, damit ihre Links indexiert werden.</em>
+                <em>{{ __('site.note_links_are_indexed_when_an_article_is_saved') }}</em>
             </p>
         @else
             <ul class="wiki-list">

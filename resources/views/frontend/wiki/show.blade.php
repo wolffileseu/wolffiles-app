@@ -21,12 +21,12 @@
 <x-layouts.wiki :title="$title" :article="$article" active-tab="read" page-type="article">
     <h1 class="wiki-firstheading">{{ $title }}</h1>
     <div class="wiki-subtitle">
-        Aus Wolffiles Wiki — der freien Datenbank für Wolfenstein:ET &amp; RtCW
+        {{ __('site.from_the_wolffiles_wiki_the_free_database_for') }}
     </div>
 
     @if($parsed->redirectTo)
         <div class="wiki-redirect-notice">
-            ↪ Redirect: <strong>{{ $parsed->redirectTo }}</strong>
+            ↪ {{ __('site.redirect') }} <strong>{{ $parsed->redirectTo }}</strong>
         </div>
     @endif
 
@@ -37,7 +37,7 @@
     {{-- Categories Footer --}}
     @if(!empty($parsed->categories) || $article->categoriesM2M->isNotEmpty())
         <div class="wiki-catfoot">
-            <strong>Kategorien:</strong>
+            <strong>{{ __('site.categories') }}</strong>
             @foreach($article->categoriesM2M as $cat)
                 <a href="{{ route('wiki.index', ['category' => $cat->slug]) }}">{{ $cat->name }}</a>
             @endforeach
@@ -51,9 +51,7 @@
 
     {{-- Last edited footer --}}
     <div style="margin-top: 1rem; font-size: 12px; color: var(--wiki-text-muted);">
-        Diese Seite wurde zuletzt am {{ $article->updated_at->format('d. F Y') }}
-        um {{ $article->updated_at->format('H:i') }} Uhr von
-        <strong>{{ $article->user?->name ?? 'unbekannt' }}</strong> bearbeitet.
-        ({{ $article->view_count }} Aufrufe, {{ $article->revision_count }} Revisionen)
+        {{ __('site.wiki_last_edited', ['date' => $article->updated_at->translatedFormat('d. F Y'), 'time' => $article->updated_at->format('H:i')]) }}
+        <strong>{{ $article->user?->name ?? __('site.unknown_lower') }}</strong> {{ __('site.wiki_views_revisions', ['views' => $article->view_count, 'revisions' => $article->revision_count]) }}
     </div>
 </x-layouts.wiki>

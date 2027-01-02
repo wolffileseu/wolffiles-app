@@ -104,7 +104,7 @@ class TutorialController extends Controller
         ]);
 
         return redirect()->route('tutorials.index')
-            ->with('success', __('messages.tutorial_submitted') ?: 'Tutorial submitted for review!');
+            ->with('success', __('messages.tutorial_submitted') ?: __('site.tutorial_submitted_for_review'));
     }
 
     public function vote(Request $request, Tutorial $tutorial)
@@ -122,6 +122,6 @@ class TutorialController extends Controller
             'not_helpful_count' => $tutorial->votes()->where('is_helpful', false)->count(),
         ]);
 
-        return back()->with('success', 'Thanks for your feedback!');
+        return back()->with('success', __('site.thanks_for_your_feedback'));
     }
 }

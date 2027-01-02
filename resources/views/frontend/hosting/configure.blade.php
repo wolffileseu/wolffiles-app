@@ -141,7 +141,7 @@
                             <span class="text-white" x-text="resources.memory_mb + ' MB'"></span>
                         </div>
                         <div class="flex justify-between">
-                            <span class="text-gray-400">Disk</span>
+                            <span class="text-gray-400">{{ __('site.disk') }}</span>
                             <span class="text-white" x-text="(resources.disk_mb / 1024).toFixed(1) + ' GB'"></span>
                         </div>
                     </div>

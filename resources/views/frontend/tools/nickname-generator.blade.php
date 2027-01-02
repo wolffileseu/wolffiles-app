@@ -33,7 +33,7 @@
                 <span class="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-xs">👁</span>
                 {{ __('messages.ng_live_preview') }}
             </h2>
-            <span class="text-[10px] font-mono text-gray-500" x-text="nickname.length + '/36 chars'"></span>
+            <span class="text-[10px] font-mono text-gray-500" x-text="@js(__('site.chars_of_36', ['n' => '#N#'])).replace('#N#', nickname.length)"></span>
         </div>
         <div class="bg-gray-950 border border-gray-700 rounded-lg p-5 flex items-center justify-center min-h-[80px]">
             <div class="et-preview" x-html="renderedPreview"></div>
@@ -211,25 +211,25 @@ function nicknameGenerator(){return{
 nickname:'',renderedPreview:'<span class="text-gray-600">{{ __('messages.ng_preview_placeholder') }}</span>',
 copied:false,toast:false,toastMsg:'',showGradient:false,gradientStart:'1',gradientEnd:'4',gradientText:'',
 standardColors:[
-{code:'0',hex:'#000000',name:'Black',dark:true},{code:'1',hex:'#FF0000',name:'Red',dark:false},
-{code:'2',hex:'#00FF00',name:'Green',dark:false},{code:'3',hex:'#FFFF00',name:'Yellow',dark:false},
-{code:'4',hex:'#0000FF',name:'Blue',dark:true},{code:'5',hex:'#00FFFF',name:'Cyan',dark:false},
-{code:'6',hex:'#FF00FF',name:'Magenta',dark:false},{code:'7',hex:'#FFFFFF',name:'White',dark:false},
-{code:'8',hex:'#FF7F00',name:'Orange',dark:false},{code:'9',hex:'#808080',name:'Gray',dark:true}],
+{code:'0',hex:'#000000',name:@js(__('site.black')),dark:true},{code:'1',hex:'#FF0000',name:@js(__('site.red')),dark:false},
+{code:'2',hex:'#00FF00',name:@js(__('site.green')),dark:false},{code:'3',hex:'#FFFF00',name:@js(__('site.yellow')),dark:false},
+{code:'4',hex:'#0000FF',name:@js(__('site.blue')),dark:true},{code:'5',hex:'#00FFFF',name:@js(__('site.cyan')),dark:false},
+{code:'6',hex:'#FF00FF',name:@js(__('site.magenta')),dark:false},{code:'7',hex:'#FFFFFF',name:@js(__('site.white')),dark:false},
+{code:'8',hex:'#FF7F00',name:@js(__('site.orange')),dark:false},{code:'9',hex:'#808080',name:@js(__('site.gray')),dark:true}],
 extendedColors:[
-{code:'a',hex:'#BFBFBF',name:'Light Gray',dark:false},{code:'b',hex:'#BFBFBF',name:'Light Gray 2',dark:false},
-{code:'c',hex:'#007F00',name:'Dark Green',dark:true},{code:'d',hex:'#7F7F00',name:'Dark Yellow',dark:true},
-{code:'e',hex:'#00007F',name:'Dark Blue',dark:true},{code:'f',hex:'#7F0000',name:'Dark Red',dark:true},
-{code:'g',hex:'#7F3F00',name:'Brown',dark:true},{code:'h',hex:'#FF9933',name:'Light Orange',dark:false},
-{code:'i',hex:'#007F7F',name:'Teal',dark:true},{code:'j',hex:'#7F007F',name:'Purple',dark:true},
-{code:'k',hex:'#007FFF',name:'Sky Blue',dark:false},{code:'l',hex:'#7F00FF',name:'Violet',dark:true},
-{code:'m',hex:'#3399CC',name:'Steel Blue',dark:false},{code:'n',hex:'#CCFFCC',name:'Mint',dark:false},
-{code:'o',hex:'#006633',name:'Forest',dark:true},{code:'p',hex:'#FF0033',name:'Crimson',dark:false},
-{code:'q',hex:'#B21919',name:'Maroon',dark:true},{code:'r',hex:'#993300',name:'Rust',dark:true},
-{code:'s',hex:'#CC9933',name:'Gold',dark:false},{code:'t',hex:'#999933',name:'Olive',dark:true},
-{code:'u',hex:'#FFFFBF',name:'Light Yellow',dark:false},{code:'v',hex:'#FFFF7F',name:'Pale Yellow',dark:false},
-{code:'w',hex:'#BFBFBF',name:'Silver',dark:false},{code:'x',hex:'#7F7F7F',name:'Medium Gray',dark:true},
-{code:'y',hex:'#3F3F3F',name:'Dark Gray',dark:true},{code:'z',hex:'#000000',name:'Black 2',dark:true}],
+{code:'a',hex:'#BFBFBF',name:@js(__('site.light_gray')),dark:false},{code:'b',hex:'#BFBFBF',name:@js(__('site.light_gray_2')),dark:false},
+{code:'c',hex:'#007F00',name:@js(__('site.dark_green')),dark:true},{code:'d',hex:'#7F7F00',name:@js(__('site.dark_yellow')),dark:true},
+{code:'e',hex:'#00007F',name:@js(__('site.dark_blue')),dark:true},{code:'f',hex:'#7F0000',name:@js(__('site.dark_red')),dark:true},
+{code:'g',hex:'#7F3F00',name:@js(__('site.brown')),dark:true},{code:'h',hex:'#FF9933',name:@js(__('site.light_orange')),dark:false},
+{code:'i',hex:'#007F7F',name:@js(__('site.teal')),dark:true},{code:'j',hex:'#7F007F',name:@js(__('site.purple')),dark:true},
+{code:'k',hex:'#007FFF',name:@js(__('site.sky_blue')),dark:false},{code:'l',hex:'#7F00FF',name:@js(__('site.violet')),dark:true},
+{code:'m',hex:'#3399CC',name:@js(__('site.steel_blue')),dark:false},{code:'n',hex:'#CCFFCC',name:@js(__('site.mint')),dark:false},
+{code:'o',hex:'#006633',name:@js(__('site.color_forest')),dark:true},{code:'p',hex:'#FF0033',name:@js(__('site.crimson')),dark:false},
+{code:'q',hex:'#B21919',name:@js(__('site.maroon')),dark:true},{code:'r',hex:'#993300',name:@js(__('site.rust')),dark:true},
+{code:'s',hex:'#CC9933',name:@js(__('site.gold')),dark:false},{code:'t',hex:'#999933',name:@js(__('site.olive')),dark:true},
+{code:'u',hex:'#FFFFBF',name:@js(__('site.light_yellow')),dark:false},{code:'v',hex:'#FFFF7F',name:@js(__('site.pale_yellow')),dark:false},
+{code:'w',hex:'#BFBFBF',name:@js(__('site.silver')),dark:false},{code:'x',hex:'#7F7F7F',name:@js(__('site.medium_gray')),dark:true},
+{code:'y',hex:'#3F3F3F',name:@js(__('site.dark_gray')),dark:true},{code:'z',hex:'#000000',name:@js(__('site.black_2')),dark:true}],
 presets:[
 {code:'^1W^3o^2l^5f^4f^6i^1l^3e^2s'},{code:'^1►^7 Pro ^1G^3a^2m^5e^4r'},
 {code:'^4[^7WF^4] ^3Player'},{code:'^8::^1F^7r^4a^1g^7g^4e^1r^8::'},

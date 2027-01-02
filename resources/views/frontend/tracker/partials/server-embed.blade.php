@@ -144,11 +144,11 @@
     {{-- Server basics --}}
     <div class="kvblock">
         <div class="kv"><span class="k">IP</span><span class="v">{{ $d['server']['ip'] }}:{{ $d['server']['port'] }}</span></div>
-        <div class="kv"><span class="k">Status</span><span class="v {{ $d['server']['is_online'] ? 'online' : 'offline' }}">{{ $d['server']['is_online'] ? 'Online' : 'Offline' }}</span></div>
-        <div class="kv"><span class="k">Players</span><span class="v">{{ $d['server']['current_players'] }} / {{ $d['server']['max_players'] }}</span></div>
-        <div class="kv"><span class="k">Map</span><span class="v">{{ $d['server']['current_map'] ?: '—' }}</span></div>
+        <div class="kv"><span class="k">{{ __('site.status') }}</span><span class="v {{ $d['server']['is_online'] ? 'online' : 'offline' }}">{{ $d['server']['is_online'] ? __('messages.online') : __('messages.offline') }}</span></div>
+        <div class="kv"><span class="k">{{ __('messages.players') }}</span><span class="v">{{ $d['server']['current_players'] }} / {{ $d['server']['max_players'] }}</span></div>
+        <div class="kv"><span class="k">{{ __('messages.map') }}</span><span class="v">{{ $d['server']['current_map'] ?: '—' }}</span></div>
         @if ($d['rank']['position'])
-            <div class="kv"><span class="k">Rank</span><span class="v">#{{ $d['rank']['position'] }} <span style="color:#666;">/ {{ $d['rank']['total'] }}</span></span></div>
+            <div class="kv"><span class="k">{{ __('site.rank') }}</span><span class="v">#{{ $d['rank']['position'] }} <span style="color:#666;">/ {{ $d['rank']['total'] }}</span></span></div>
         @endif
     </div>
 
@@ -199,8 +199,8 @@
         @endphp
         <div class="sparkline-wrap">
             <div class="sparkline-caption">
-                <span>Last 24h</span>
-                <span>peak {{ $max }}</span>
+                <span>{{ __('site.last_24h') }}</span>
+                <span>{{ __('site.peak_value', ['n' => $max]) }}</span>
             </div>
             <svg class="sparkline" viewBox="0 0 {{ $w }} {{ $svgH }}" preserveAspectRatio="none">
                 <defs>
@@ -218,7 +218,7 @@
 
     {{-- Online players (sorted by session duration, longest first) --}}
     @if ($opts['show_current'])
-        <div class="section-title">Online players</div>
+        <div class="section-title">{{ __('site.online_players') }}</div>
         <div class="players">
             @if (count($d['current_players']))
                 <ol>
@@ -229,14 +229,14 @@
                     @endforeach
                 </ol>
             @else
-                <div class="empty">Server is empty</div>
+                <div class="empty">{{ __('site.server_is_empty') }}</div>
             @endif
         </div>
     @endif
 
     {{-- Top players all-time --}}
     @if ($opts['show_top'])
-        <div class="section-title">Top 8 players</div>
+        <div class="section-title">{{ __('site.top_8_players') }}</div>
         <div class="players">
             @if (count($d['top_players']))
                 <ol>
@@ -256,7 +256,7 @@
                     @endforeach
                 </ol>
             @else
-                <div class="empty">No data yet</div>
+                <div class="empty">{{ __('site.no_data_yet_2') }}</div>
             @endif
         </div>
     @endif

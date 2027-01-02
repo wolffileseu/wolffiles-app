@@ -4,8 +4,8 @@
         @isset(\App\Models\File::MAP_TYPES[$file->map_type])
             <span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded text-xs text-white" style="background: rgba(0, 0, 0, 0.7);"><span aria-hidden="true">{{ \App\Models\File::MAP_TYPES[$file->map_type] }}</span> {{ __('messages.map_type_'.$file->map_type) }}</span>
         @endisset
-        @if($file->youtube_id)
-            <span class="absolute top-2 right-2 z-10 px-2 py-0.5 rounded text-xs text-white" style="background: #dc2626;" title="{{ __('messages.with_video') }}">▶ Video</span>
+        @if($file->videoFile())
+            <span class="absolute top-2 right-2 z-10 px-2 py-0.5 rounded text-xs text-white" style="background: #dc2626;" title="{{ __('messages.with_video') }}">▶ {{ __('messages.video') }}</span>
         @endif
         @if(($versionCount = $file->familyVersions()->count()) > 1)
             <span class="absolute bottom-2 left-2 z-10 px-2 py-0.5 rounded text-xs text-white" style="background: rgba(0, 0, 0, 0.7);">{{ trans_choice('messages.versions_count', $versionCount) }}</span>

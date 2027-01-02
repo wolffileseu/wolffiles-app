@@ -35,8 +35,8 @@ class RegisteredUserController extends Controller
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Password::defaults()],
         ], [
-            'name.regex' => __('Name may not contain links or @ handles.'),
-            'name.not_regex' => __('Name contains forbidden words.'),
+            'name.regex' => __('site.name_may_not_contain_links_or_handles'),
+            'name.not_regex' => __('site.name_contains_forbidden_words'),
         ]);
 
         // Spam-Prüfung (stopforumspam.com): bekannte Spam-IP/-E-Mail → keine Registrierung
@@ -51,7 +51,7 @@ class RegisteredUserController extends Controller
                 ]);
 
                 throw ValidationException::withMessages([
-                    'email' => __('Registration is not possible with this e-mail address or network. If you think this is a mistake, please contact us.'),
+                    'email' => __('site.registration_is_not_possible_with_this_e_mail'),
                 ]);
             }
         }

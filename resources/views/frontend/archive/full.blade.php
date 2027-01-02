@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <meta name="referrer" content="no-referrer">
-    <title>Wolffiles.eu – Komplett-Archiv</title>
+    <title>Wolffiles.eu – {{ __('site.full_archive') }}</title>
     @include('partials.favicon')
     <style>
         body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
@@ -30,27 +30,25 @@
 <body>
 <div class="card">
     <img src="{{ asset('images/wolffiles_logo.png') }}" alt="Wolffiles.eu">
-    <h1>Komplett-Archiv</h1>
-    <p>Alle freigegebenen Dateien von Wolffiles.eu in einer ZIP-Datei, sortiert nach Kategorien.
-       Eine Übersicht aller Dateien steht in <code>_index.csv</code> im Archiv.</p>
+    <h1>{{ __('site.full_archive') }}</h1>
+    <p>{{ __('site.all_approved_files_from_wolffiles_eu_in_one_zip') }} <code>_index.csv</code> {{ __('site.in_the_archive') }}</p>
 
     @if (!empty($state['key']))
         <dl>
-            <dt>Stand</dt><dd>{{ $built?->format('d.m.Y H:i') }}</dd>
-            <dt>Dateien</dt><dd>{{ number_format($state['files'] ?? 0, 0, ',', '.') }}</dd>
-            <dt>Größe</dt><dd>{{ $size }}</dd>
+            <dt>{{ __('site.as_of') }}</dt><dd>{{ $built?->format('d.m.Y H:i') }}</dd>
+            <dt>{{ __('messages.files') }}</dt><dd>{{ number_format($state['files'] ?? 0, 0, ',', '.') }}</dd>
+            <dt>{{ __('messages.file_size') }}</dt><dd>{{ $size }}</dd>
         </dl>
-        <a class="btn" href="{{ route('archive.full.download', ['token' => $token]) }}" rel="nofollow">ZIP herunterladen</a>
-        <p class="note">Sehr große Datei – am besten mit einem Download-Manager laden, der abgebrochene Downloads fortsetzen kann.
-            Der Download-Link gilt 12 Stunden.</p>
+        <a class="btn" href="{{ route('archive.full.download', ['token' => $token]) }}" rel="nofollow">{{ __('messages.download_export') }}</a>
+        <p class="note">{{ __('site.very_large_file_best_loaded_with_a_download') }}</p>
         @if ($building)
-            <p class="note warn">Gerade wird ein neuer Stand erstellt. Dieser Download bleibt bis dahin gültig.</p>
+            <p class="note warn">{{ __('site.a_new_version_is_being_built_right_now_this') }}</p>
         @endif
     @else
-        <p class="warn" style="margin-top:1.25rem">Das Archiv wird gerade zum ersten Mal erstellt. Bitte später noch einmal vorbeischauen.</p>
+        <p class="warn" style="margin-top:1.25rem">{{ __('site.the_archive_is_being_built_for_the_first_time') }}</p>
     @endif
 
-    <p class="note">Das Archiv wird jede Nacht um 0:00 Uhr aktualisiert, wenn neue Dateien dazugekommen sind. Bitte diesen Link nicht öffentlich teilen.</p>
+    <p class="note">{{ __('site.the_archive_is_updated_every_night_at_midnight') }}</p>
 </div>
 </body>
 </html>

@@ -33,7 +33,7 @@ class GametypeService
     public static function label(?string $gametype, ?int $gameId = null): string
     {
         if ($gametype === null || $gametype === '') {
-            return 'Unknown';
+            return __('site.unknown');
         }
 
         if (ctype_digit((string) $gametype)) {

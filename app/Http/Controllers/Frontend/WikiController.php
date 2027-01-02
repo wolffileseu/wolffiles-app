@@ -97,13 +97,13 @@ class WikiController extends Controller
         $article->createRevision(auth()->id(), 'Initial version');
 
         return redirect()->route('wiki.index')
-            ->with('success', __('messages.wiki_submitted') ?: 'Article submitted for review!');
+            ->with('success', __('messages.wiki_submitted') ?: __('site.article_submitted_for_review'));
         // Note: ActivityLogger::wikiSubmit() available for use
     }
 
     public function edit(WikiArticle $wikiArticle)
     {
-        abort_if($wikiArticle->is_locked, 403, 'This article is locked.');
+        abort_if($wikiArticle->is_locked, 403, __('site.this_article_is_locked'));
         $categories = WikiCategory::where('is_active', true)->orderBy('sort_order')->get();
         return view('frontend.wiki.edit', compact('wikiArticle', 'categories'));
     }
@@ -130,7 +130,7 @@ class WikiController extends Controller
         ]);
 
         return redirect()->route('wiki.show', $wikiArticle->slug)
-            ->with('success', __('messages.wiki_updated') ?: 'Article updated and submitted for review!');
+            ->with('success', __('messages.wiki_updated') ?: __('site.article_updated_and_submitted_for_review'));
     }
 
     public function history(string $slug)
@@ -181,7 +181,7 @@ class WikiController extends Controller
         );
 
         return redirect()->route('wiki.show', $article->slug)
-            ->with('success', "Artikel auf Revision #{$rev} zurückgesetzt.");
+            ->with('success', __('site.article_restored', ['n' => $rev]));
     }
 
     /**
@@ -215,7 +215,7 @@ class WikiController extends Controller
 
         if (!$article) {
             return redirect()->route('wiki.special.all')
-                ->with('info', 'Es gibt noch keine Artikel.');
+                ->with('info', __('site.there_are_no_articles_yet'));
         }
 
         return redirect()->route('wiki.show', $article->slug);
@@ -306,7 +306,7 @@ class WikiController extends Controller
         ]);
 
         return redirect()->route('wiki.talk', $article->slug)
-            ->with('success', 'Diskussion gestartet.');
+            ->with('success', __('site.discussion_started'));
     }
 
     public function reply(Request $request, string $slug, int $thread)
@@ -364,7 +364,7 @@ class WikiController extends Controller
         $threadModel = WikiTalkThread::whereHas('article', fn($q) => $q->where('slug', $slug))
                                                   ->findOrFail($thread);
         $threadModel->delete();
-        return redirect()->route('wiki.talk', $slug)->with('success', 'Thread gelöscht.');
+        return redirect()->route('wiki.talk', $slug)->with('success', __('site.discussion_deleted'));
     }
 
     public function deleteMessage(string $slug, int $message)

@@ -26,14 +26,14 @@ class NewFileUploaded extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject("New file uploaded: \"{$this->file->title}\"")
-            ->greeting('New upload awaiting review!')
-            ->line("**{$this->uploader->name}** uploaded a new file:")
-            ->line("Title: {$this->file->title}")
-            ->line("Category: " . ($this->file->category->name ?? 'Unknown'))
-            ->line("Size: " . number_format($this->file->file_size / 1024 / 1024, 1) . ' MB')
-            ->action('Review in Admin', \App\Support\AdminUrl::to('files/' . $this->file->slug . '/edit'))
-            ->line('Please review and approve or reject this file.');
+            ->subject(__('mail.upload_subject', ['title' => $this->file->title]))
+            ->greeting(__('mail.upload_greeting'))
+            ->line(__('mail.upload_line', ['user' => $this->uploader->name]))
+            ->line(__('mail.upload_title', ['title' => $this->file->title]))
+            ->line(__('mail.upload_category', ['name' => $this->file->category->name ?? '-']))
+            ->line(__('mail.upload_size', ['size' => number_format($this->file->file_size / 1024 / 1024, 1)]))
+            ->action(__('mail.upload_review'), \App\Support\AdminUrl::to('files/' . $this->file->slug . '/edit'))
+            ->line(__('mail.upload_hint'));
     }
 
     public function toArray(object $notifiable): array

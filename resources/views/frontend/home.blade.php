@@ -1,4 +1,4 @@
-<x-layouts.app title="Home">
+<x-layouts.app :title="__('messages.home')">
     {{-- Hero Section --}}
     <div class="bg-gradient-to-b from-gray-900/40 via-gray-900/20 to-transparent py-12">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -17,7 +17,7 @@
                 </div>
                 <div class="text-center">
                     <div class="text-3xl font-bold text-white">{{ number_format($stats['total_maps']) }}</div>
-                    <div class="text-gray-400 text-sm">Maps</div>
+                    <div class="text-gray-400 text-sm">{{ __('site.maps') }}</div>
                 </div>
             </div>
 

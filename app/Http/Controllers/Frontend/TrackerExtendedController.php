@@ -299,14 +299,14 @@ class TrackerExtendedController extends Controller
             'website'     => 'nullable|url|max:255',
             'discord'     => 'nullable|string|max:255',
         ], [
-            'tag_clean.regex' => 'Tag (clean) may contain letters, numbers, and basic symbols only.',
+            'tag_clean.regex' => __('site.tag_clean_may_contain_letters_numbers_and_basic'),
         ]);
 
         // Anti-spam: max 1 pending proposal per user
         $hasPending = ClanProposal::where('user_id', auth()->id())
             ->where('status', ClanProposal::STATUS_PENDING)->exists();
         if ($hasPending) {
-            return back()->withInput()->with('error', __('You already have a pending proposal. Please wait for it to be reviewed.'));
+            return back()->withInput()->with('error', __('site.you_already_have_a_pending_proposal_please_wait'));
         }
 
         // Hint if a tracker_clan already exists with same tag_clean
@@ -322,9 +322,9 @@ class TrackerExtendedController extends Controller
             'discord'     => $data['discord'] ?? null,
         ]);
 
-        $msg = __('Proposal submitted. An admin will review it.');
+        $msg = __('site.proposal_submitted_an_admin_will_review_it');
         if ($existing) {
-            $msg .= ' ' . __('Note: a clan with this tag is already in the tracker (auto-detected).');
+            $msg .= ' ' . __('site.note_a_clan_with_this_tag_is_already_in_the');
         }
         return redirect()->route('clans.propose')->with('success', $msg);
     }
@@ -453,14 +453,14 @@ class TrackerExtendedController extends Controller
         $comparison = null;
         if ($player1 && $player2) {
             $metrics = [
-                ['label' => 'ELO Rating', 'v1' => $player1->elo_rating, 'v2' => $player2->elo_rating, 'fmt' => 'number'],
-                ['label' => 'Total XP', 'v1' => $player1->total_xp, 'v2' => $player2->total_xp, 'fmt' => 'number'],
-                ['label' => 'Play Time', 'v1' => $player1->total_play_time_minutes, 'v2' => $player2->total_play_time_minutes, 'fmt' => 'time'],
-                ['label' => 'Kills', 'v1' => $player1->total_kills, 'v2' => $player2->total_kills, 'fmt' => 'number'],
-                ['label' => 'Deaths', 'v1' => $player1->total_deaths, 'v2' => $player2->total_deaths, 'fmt' => 'number_low'],
-                ['label' => 'K/D Ratio', 'v1' => $player1->kd_ratio * 100, 'v2' => $player2->kd_ratio * 100, 'fmt' => 'kd'],
-                ['label' => 'Sessions', 'v1' => $player1->total_sessions, 'v2' => $player2->total_sessions, 'fmt' => 'number'],
-                ['label' => 'Peak ELO', 'v1' => $player1->elo_peak, 'v2' => $player2->elo_peak, 'fmt' => 'number'],
+                ['label' => __('messages.elo_rating'), 'v1' => $player1->elo_rating, 'v2' => $player2->elo_rating, 'fmt' => 'number'],
+                ['label' => __('site.total_xp'), 'v1' => $player1->total_xp, 'v2' => $player2->total_xp, 'fmt' => 'number'],
+                ['label' => __('messages.play_time'), 'v1' => $player1->total_play_time_minutes, 'v2' => $player2->total_play_time_minutes, 'fmt' => 'time'],
+                ['label' => __('messages.kills'), 'v1' => $player1->total_kills, 'v2' => $player2->total_kills, 'fmt' => 'number'],
+                ['label' => __('messages.deaths'), 'v1' => $player1->total_deaths, 'v2' => $player2->total_deaths, 'fmt' => 'number_low'],
+                ['label' => __('messages.kd_ratio'), 'v1' => $player1->kd_ratio * 100, 'v2' => $player2->kd_ratio * 100, 'fmt' => 'kd'],
+                ['label' => __('messages.sessions'), 'v1' => $player1->total_sessions, 'v2' => $player2->total_sessions, 'fmt' => 'number'],
+                ['label' => __('site.peak_elo'), 'v1' => $player1->elo_peak, 'v2' => $player2->elo_peak, 'fmt' => 'number'],
             ];
 
             foreach ($metrics as &$m) {
@@ -492,7 +492,7 @@ class TrackerExtendedController extends Controller
             ['server_id' => $server->id, 'user_id' => auth()->id()],
             ['rating' => $request->rating, 'comment' => $request->comment]
         );
-        return back()->with('success', 'Rating saved!');
+        return back()->with('success', __('site.rating_saved'));
     }
 
     // ── Scrims / Match Finder ──
@@ -524,7 +524,7 @@ class TrackerExtendedController extends Controller
         ]);
         $v['created_by_user_id'] = auth()->id();
         TrackerScrim::create($v);
-        return redirect()->route('tracker.scrims')->with('success', 'Match created!');
+        return redirect()->route('tracker.scrims')->with('success', __('site.match_created'));
     }
 
     // ── API Endpoints ──
@@ -636,7 +636,7 @@ class TrackerExtendedController extends Controller
             ->first();
 
         if (!$match) {
-            abort(404, 'Match not found');
+            abort(404, __('site.match_not_found'));
         }
 
         $players = DB::table('tracker_player_match_stats as ms')

@@ -38,14 +38,14 @@
                 @if($posterUrl) poster="{{ $posterUrl }}" data-poster="{{ $posterUrl }}" @endif
             >
                 <source src="{{ $streamUrl }}" type="{{ $file->playable_mime ?? 'video/mp4' }}">
-                {{ __('Your browser does not support HTML5 video.') }}
+                {{ __('site.your_browser_does_not_support_html5_video') }}
             </video>
 
             @if($file->playable_duration_seconds)
                 <div class="mt-2 text-xs text-gray-500 flex items-center gap-3">
                     <span>🎬 {{ gmdate($file->playable_duration_seconds >= 3600 ? 'H:i:s' : 'i:s', $file->playable_duration_seconds) }}</span>
                     @if($file->playable_size)
-                        <span>{{ round($file->playable_size / 1048576, 1) }} MB streamable</span>
+                        <span>{{ __('site.size_mb_streamable', ['size' => round($file->playable_size / 1048576, 1)]) }}</span>
                     @endif
                 </div>
             @endif
@@ -58,21 +58,21 @@
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/>
                 </svg>
-                <span class="font-medium">{{ __('Video is being processed for playback…') }}</span>
+                <span class="font-medium">{{ __('site.video_is_being_processed_for_playback') }}</span>
             </div>
-            <p class="text-sm mt-2 opacity-80">{{ __('This usually takes a few minutes. Refresh the page later to watch it in your browser.') }}</p>
+            <p class="text-sm mt-2 opacity-80">{{ __('site.this_usually_takes_a_few_minutes_refresh_the') }}</p>
         </div>
 
     @elseif($file->playable_status === 'failed')
         <div class="video-status-banner failed">
-            <p class="font-medium">{{ __('Video preview unavailable') }}</p>
-            <p class="text-sm mt-1 opacity-80">{{ __('The video could not be processed. You can still download the file below.') }}</p>
+            <p class="font-medium">{{ __('site.video_preview_unavailable') }}</p>
+            <p class="text-sm mt-1 opacity-80">{{ __('site.the_video_could_not_be_processed_you_can_still') }}</p>
         </div>
 
     @elseif($file->playable_status === 'skipped')
         <div class="video-status-banner pending">
-            <p class="font-medium">{{ __('In-browser playback not supported') }}</p>
-            <p class="text-sm mt-1 opacity-80">{{ __('This video format cannot be streamed directly. Please use the download below.') }}</p>
+            <p class="font-medium">{{ __('site.in_browser_playback_not_supported') }}</p>
+            <p class="text-sm mt-1 opacity-80">{{ __('site.this_video_format_cannot_be_streamed_directly') }}</p>
         </div>
 
     @endif

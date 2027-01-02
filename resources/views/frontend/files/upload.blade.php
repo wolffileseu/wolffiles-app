@@ -1,4 +1,4 @@
-<x-layouts.app title="Upload File">
+<x-layouts.app :title="__('site.upload_file')">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
         {{-- Desktop App Banner --}}
@@ -45,23 +45,23 @@
             @csrf
 
             <div>
-                <label class="block text-sm font-medium text-gray-300 mb-2">Title *</label>
+                <label class="block text-sm font-medium text-gray-300 mb-2">{{ __('messages.forum_thread_title') }} *</label>
                 <input type="text" name="title" value="{{ old('title') }}" required
                        class="w-full bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-3 focus:ring-amber-500 focus:border-amber-500">
                 @error('title') <p class="text-red-400 text-sm mt-1">{{ $message }}</p> @enderror
             </div>
 
             <div>
-                <label class="block text-sm font-medium text-gray-300 mb-2">Description</label>
+                <label class="block text-sm font-medium text-gray-300 mb-2">{{ __('messages.description') }}</label>
                 <textarea name="description" rows="5"
                           class="w-full bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-3 focus:ring-amber-500 focus:border-amber-500">{{ old('description') }}</textarea>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">Category *</label>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">{{ __('messages.category') }} *</label>
                     <select name="category_id" required class="w-full bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-3">
-                        <option value="">Select category...</option>
+                        <option value="">{{ __('site.select_category') }}</option>
                         @foreach($categories->groupBy(fn ($c) => $c->parent?->name ?? $c->name) as $group => $cats)
                             <optgroup label="{{ $group }}">
                                 @foreach($cats as $cat)
@@ -75,9 +75,9 @@
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">Game</label>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">{{ __('messages.cc_game_filter') }}</label>
                     <select name="game" class="w-full bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-3">
-                        <option value="">Auto-detect</option>
+                        <option value="">{{ __('site.auto_detect') }}</option>
                         <option value="ET" {{ old('game') == 'ET' ? 'selected' : '' }}>Enemy Territory</option>
                         <option value="RtCW" {{ old('game') == 'RtCW' ? 'selected' : '' }}>RtCW</option>
                         <option value="ET Quake Wars" {{ old('game') == 'ET Quake Wars' ? 'selected' : '' }}>ET Quake Wars</option>
@@ -88,13 +88,13 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">Version</label>
-                    <input type="text" name="version" value="{{ old('version') }}" placeholder="e.g. 1.0, final, beta2"
+                    <label class="block text-sm font-medium text-gray-300 mb-2">{{ __('messages.version') }}</label>
+                    <input type="text" name="version" value="{{ old('version') }}" placeholder="{{ __('site.e_g_1_0_final_beta2') }}"
                            class="w-full bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-3">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">Original Author</label>
-                    <input type="text" name="original_author" value="{{ old('original_author') }}" placeholder="Map/Mod creator"
+                    <label class="block text-sm font-medium text-gray-300 mb-2">{{ __('site.original_author') }}</label>
+                    <input type="text" name="original_author" value="{{ old('original_author') }}" placeholder="{{ __('site.map_mod_creator') }}"
                            class="w-full bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-3">
                 </div>
             </div>
@@ -116,11 +116,11 @@
                 selectedTags: {{ json_encode(old('tags', [])) }},
                 customTag: '',
                 predefinedTags: [
-                    { group: 'Map Type', tags: ['Objective', 'Frag', 'Trickjump', 'Deathmatch', 'CTF', 'Last Man Standing', 'Single Player'] },
-                    { group: 'Style', tags: ['Sniper', 'Panzer', 'Rifle', 'SMG', 'CQB', 'Vehicle', 'Indoor', 'Outdoor'] },
-                    { group: 'Size', tags: ['Small (2-6)', 'Medium (6-12)', 'Large (12-24)', 'XL (24+)'] },
-                    { group: 'Theme', tags: ['WW2', 'Desert', 'Snow', 'Urban', 'Forest', 'Beach', 'Night', 'Custom'] },
-                    { group: 'Quality', tags: ['Final', 'Beta', 'Alpha', 'Fun Map', 'Competitive', 'Tournament'] },
+                    { group: @js(__('site.map_type')), tags: ['Objective', 'Frag', 'Trickjump', 'Deathmatch', 'CTF', 'Last Man Standing', 'Single Player'] },
+                    { group: @js(__('site.style')), tags: ['Sniper', 'Panzer', 'Rifle', 'SMG', 'CQB', 'Vehicle', 'Indoor', 'Outdoor'] },
+                    { group: @js(__('messages.file_size')), tags: ['Small (2-6)', 'Medium (6-12)', 'Large (12-24)', 'XL (24+)'] },
+                    { group: @js(__('site.theme')), tags: ['WW2', 'Desert', 'Snow', 'Urban', 'Forest', 'Beach', 'Night', 'Custom'] },
+                    { group: @js(__('site.quality')), tags: ['Final', 'Beta', 'Alpha', 'Fun Map', 'Competitive', 'Tournament'] },
                 ],
                 toggleTag(tag) {
                     const idx = this.selectedTags.indexOf(tag);
@@ -141,8 +141,8 @@
                     this.selectedTags = this.selectedTags.filter(t => t !== tag);
                 }
             }">
-                <label class="block text-sm font-medium text-gray-300 mb-2">Tags</label>
-                <p class="text-gray-500 text-sm mb-3">Select tags that describe this file. This helps other players find it.</p>
+                <label class="block text-sm font-medium text-gray-300 mb-2">{{ __('site.tags') }}</label>
+                <p class="text-gray-500 text-sm mb-3">{{ __('site.select_tags_that_describe_this_file_this_helps') }}</p>
 
                 {{-- Selected Tags Display --}}
                 <div class="flex flex-wrap gap-2 mb-4 min-h-[2rem]" x-show="selectedTags.length > 0">
@@ -186,11 +186,11 @@
                 <div class="flex gap-2">
                     <input type="text" x-model="customTag"
                            @keydown.enter.prevent="addCustomTag()"
-                           placeholder="Add custom tag..."
+                           placeholder="{{ __('site.add_custom_tag') }}"
                            class="flex-1 bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-2 text-sm focus:ring-amber-500 focus:border-amber-500">
                     <button type="button" @click="addCustomTag()"
                             class="px-4 py-2 bg-gray-600 hover:bg-gray-500 text-white rounded-lg text-sm transition-colors">
-                        Add
+                        {{ __('site.add') }}
                     </button>
                 </div>
             </div>
@@ -200,31 +200,30 @@
                     name="file"
                     target="files"
                     accept=".pk3,.zip,.rar,.7z,.lua,.cfg,.txt,application/zip,application/x-zip-compressed,application/vnd.rar,application/x-rar-compressed,application/x-rar,application/x-7z-compressed,text/plain,application/octet-stream"
-                    label="File"
+                    :label="__('site.file')"
                     :required="true"
                 />
-                <p class="text-gray-500 text-sm mt-2">Supported: .pk3, .zip, .rar, .7z, .lua, .cfg, .txt — direkt in den Cloud-Speicher hochgeladen</p>
+                <p class="text-gray-500 text-sm mt-2">{{ __('site.supported_pk3_zip_rar_7z_lua_cfg_txt_uploaded') }}</p>
                 @error('file_s3_key') <p class="text-red-400 text-sm mt-1">{{ $message }}</p> @enderror
             </div>
 
             <div>
                 <x-image-picker
                     name="screenshots"
-                    label="Screenshots (optional, max 10)"
+                    :label="__('site.screenshots_optional_max_10')"
                     :maxFiles="10"
-                    helpText="Images will also be auto-extracted from PK3/ZIP files."
+                    :helpText="__('site.images_from_archive')"
                 />
             </div>
 
             <div class="bg-gray-750 rounded-lg p-4 border border-gray-600">
                 <p class="text-gray-400 text-sm">
-                    ℹ️ After uploading, our team will review your file. We'll scan for viruses, verify the content,
-                    and may adjust the description or images before publishing. You'll be notified once it's approved.
+                    ℹ️ {{ __('site.after_uploading_our_team_will_review_your_file') }}
                 </p>
             </div>
 
             <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white py-4 rounded-lg font-bold text-lg transition-colors">
-                Upload File
+                {{ __('site.upload_file') }}
             </button>
         </form>
     </div>
@@ -240,7 +239,7 @@
                     <h2 class="text-xl font-bold text-white pr-4">{{ __('upload.desktop_modal_title') }}</h2>
                     <button type="button" onclick="wfDesktopModalClose()"
                             class="flex-shrink-0 text-gray-400 hover:text-white transition-colors -mt-1 -mr-1 p-1"
-                            aria-label="Close">
+                            aria-label="{{ __('site.close') }}">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                         </svg>

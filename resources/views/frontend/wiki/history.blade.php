@@ -1,32 +1,32 @@
-<x-layouts.wiki :title="'Versionsgeschichte: '.$article->title" :article="$article" active-tab="history" page-type="article">
-    <h1 class="wiki-firstheading">Versionsgeschichte: {{ $article->title }}</h1>
+<x-layouts.wiki :title="__('site.version_history_title', ['title' => $article->title])" :article="$article" active-tab="history" page-type="article">
+    <h1 class="wiki-firstheading">{{ __('site.version_history_title', ['title' => $article->title]) }}</h1>
     <div class="wiki-subtitle">
-        Alle Bearbeitungen — wähle 2 Revisionen aus für Vergleich, oder klicke eine an um sie anzusehen.
+        {{ __('site.all_edits_pick_2_versions_to_compare_or_click') }}
     </div>
 
     <div class="wiki-bodycontent">
         @if($revisions->isEmpty())
-            <p>Keine Revisionen vorhanden.</p>
+            <p>{{ __('site.no_revisions_yet') }}</p>
         @else
             <form id="diff-form" method="GET" action="" style="margin-bottom: 1rem;">
                 <button type="button" id="diff-submit"
                         style="background: var(--wiki-link); color: var(--wiki-bg); border: none; padding: 0.4rem 1rem; cursor: pointer; border-radius: 3px; font-weight: bold;">
-                    📊 Ausgewählte Versionen vergleichen
+                    📊 {{ __('site.compare_selected_versions') }}
                 </button>
                 <span style="margin-left: 1rem; font-size: 12px; color: var(--wiki-text-muted);">
-                    Wähle genau 2 Checkboxes
+                    {{ __('site.pick_exactly_2_boxes') }}
                 </span>
             </form>
 
             <table class="wiki-table" style="width: 100%;">
                 <thead>
                     <tr>
-                        <th style="width: 3rem;">Diff</th>
-                        <th style="width: 5rem;">Version</th>
-                        <th style="width: 11rem;">Datum</th>
-                        <th>Bearbeiter</th>
-                        <th>Änderungs-Zusammenfassung</th>
-                        <th style="width: 6rem;">Aktion</th>
+                        <th style="width: 3rem;">{{ __('site.diff_word') }}</th>
+                        <th style="width: 5rem;">{{ __('messages.version') }}</th>
+                        <th style="width: 11rem;">{{ __('site.date') }}</th>
+                        <th>{{ __('site.editor') }}</th>
+                        <th>{{ __('site.summary_of_the_change') }}</th>
+                        <th style="width: 6rem;">{{ __('site.action_singular') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -50,11 +50,11 @@
                                     @can('update', $article)
                                         <form method="POST" action="{{ route('wiki.restore', [$article->slug, $rev->revision_number]) }}"
                                               style="display: inline;"
-                                              onsubmit="return confirm('Diese Revision als aktuelle Version setzen?')">
+                                              onsubmit="return confirm(@js(__('site.set_this_revision_as_the_current_version')))">
                                             @csrf
                                             <button type="submit"
                                                     style="background: transparent; color: var(--wiki-link); border: 1px solid var(--wiki-border); padding: 2px 8px; cursor: pointer; border-radius: 2px; font-size: 12px;">
-                                                ↶ Restore
+                                                ↶ {{ __('site.restore') }}
                                             </button>
                                         </form>
                                     @endcan
@@ -73,7 +73,7 @@
         document.getElementById('diff-submit')?.addEventListener('click', function() {
             const checked = Array.from(document.querySelectorAll('.diff-check:checked'));
             if (checked.length !== 2) {
-                alert('Bitte genau 2 Revisionen auswählen.');
+                alert(@js(__('site.please_pick_exactly_2_versions')));
                 return;
             }
             const nums = checked.map(c => parseInt(c.value)).sort((a, b) => a - b);
@@ -87,7 +87,7 @@
                 const checked = document.querySelectorAll('.diff-check:checked');
                 if (checked.length > 2) {
                     this.checked = false;
-                    alert('Maximal 2 Versionen vergleichbar.');
+                    alert(@js(__('site.no_more_than_2_versions_can_be_compared')));
                 }
             });
         });

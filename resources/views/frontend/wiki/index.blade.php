@@ -1,10 +1,10 @@
-<x-layouts.app title="Wiki">
+<x-layouts.app :title="__('site.wiki')">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="flex justify-between items-center mb-8">
-            <h1 class="text-3xl font-bold text-white">📖 Wiki</h1>
+            <h1 class="text-3xl font-bold text-white">📖 {{ __('site.wiki') }}</h1>
             @auth
                 <a href="{{ route('wiki.create') }}" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-                    + Artikel erstellen
+                    + {{ __('site.create_article') }}
                 </a>
             @endauth
         </div>
@@ -12,17 +12,17 @@
         {{-- Search & Filter --}}
         <div class="bg-gray-800 rounded-lg border border-gray-700 p-4 mb-8">
             <form action="{{ route('wiki.index') }}" method="GET" class="flex flex-wrap gap-4">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Wiki durchsuchen..."
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('site.search_wiki') }}"
                        class="flex-1 min-w-[200px] bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-2 text-sm">
                 <select name="category" class="bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-2 text-sm">
-                    <option value="">Alle Kategorien</option>
+                    <option value="">{{ __('messages.all_categories') }}</option>
                     @foreach($categories as $cat)
                         <option value="{{ $cat->slug }}" {{ request('category') == $cat->slug ? 'selected' : '' }}>
                             {{ $cat->name }} ({{ $cat->published_articles_count }})
                         </option>
                     @endforeach
                 </select>
-                <button class="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg text-sm font-medium">Suchen</button>
+                <button class="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg text-sm font-medium">{{ __('messages.search') }}</button>
             </form>
         </div>
 
@@ -30,10 +30,10 @@
             {{-- Categories Sidebar --}}
             <aside class="lg:col-span-1">
                 <div class="bg-gray-800 rounded-lg border border-gray-700 p-4">
-                    <h3 class="text-sm font-bold text-amber-400 uppercase tracking-wider mb-3">Kategorien</h3>
+                    <h3 class="text-sm font-bold text-amber-400 uppercase tracking-wider mb-3">{{ __('messages.categories') }}</h3>
                     <div class="space-y-1">
                         <a href="{{ route('wiki.index') }}" class="block px-3 py-2 rounded text-sm {{ !request('category') ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white' }}">
-                            Alle Artikel
+                            {{ __('site.all_articles') }}
                         </a>
                         @foreach($categories as $cat)
                             <a href="{{ route('wiki.index', ['category' => $cat->slug]) }}"
@@ -61,9 +61,9 @@
                                         @if($article->category)
                                             <span class="bg-gray-700 px-2 py-0.5 rounded">{{ $article->category->name }}</span>
                                         @endif
-                                        <span>von {{ $article->user?->name }}</span>
+                                        <span>{{ __('site.by_name', ['name' => $article->user?->name]) }}</span>
                                         <span>{{ $article->updated_at->format('d.m.Y') }}</span>
-                                        <span>{{ $article->view_count }} Views</span>
+                                        <span>{{ $article->view_count }} {{ __('site.views') }}</span>
                                         @if($article->tags)
                                             @foreach(array_slice($article->tags, 0, 3) as $tag)
                                                 <a href="{{ route('wiki.index', ['tag' => $tag]) }}" class="text-amber-400 hover:underline">#{{ $tag }}</a>
@@ -72,15 +72,15 @@
                                     </div>
                                 </div>
                                 @if($article->is_featured)
-                                    <span class="text-amber-400 text-xs font-bold">⭐ Featured</span>
+                                    <span class="text-amber-400 text-xs font-bold">⭐ {{ __('site.featured') }}</span>
                                 @endif
                             </div>
                         </article>
                     @empty
                         <div class="text-center py-12 text-gray-500">
-                            <p class="text-lg mb-2">Noch keine Wiki-Artikel.</p>
+                            <p class="text-lg mb-2">{{ __('site.no_wiki_articles_yet') }}</p>
                             @auth
-                                <a href="{{ route('wiki.create') }}" class="text-amber-400 hover:underline">Erstelle den ersten!</a>
+                                <a href="{{ route('wiki.create') }}" class="text-amber-400 hover:underline">{{ __('site.create_the_first_one') }}</a>
                             @endauth
                         </div>
                     @endforelse

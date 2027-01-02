@@ -1,8 +1,8 @@
-<x-layouts.wiki :title="'Neue Diskussion: '.$article->title" :article="$article" active-tab="read" page-type="talk">
-    <h1 class="wiki-firstheading">Neue Diskussion zu "{{ $article->title }}"</h1>
+<x-layouts.wiki :title="__('site.new_discussion_title').' '.$article->title" :article="$article" active-tab="read" page-type="talk">
+    <h1 class="wiki-firstheading">{{ __('site.new_discussion_about_title', ['title' => $article->title]) }}</h1>
     <div class="wiki-subtitle">
-        Starte einen neuen Diskussions-Thread.
-        <a href="{{ route('wiki.talk', $article->slug) }}">← Zurück zur Diskussionsübersicht</a>
+        {{ __('site.start_a_new_discussion_thread') }}
+        <a href="{{ route('wiki.talk', $article->slug) }}">← {{ __('site.back_to_the_discussions') }}</a>
     </div>
 
     <div class="wiki-bodycontent">
@@ -18,27 +18,27 @@
             @csrf
 
             <div style="margin-bottom: 1rem;">
-                <label for="title" style="display: block; margin-bottom: 0.25rem; font-weight: bold;">Titel</label>
+                <label for="title" style="display: block; margin-bottom: 0.25rem; font-weight: bold;">{{ __('messages.forum_thread_title') }}</label>
                 <input type="text" name="title" id="title" required maxlength="255"
                        value="{{ old('title') }}"
-                       placeholder="Worum geht es?"
+                       placeholder="{{ __('messages.forum_thread_title_placeholder') }}"
                        style="width: 100%; padding: 0.5rem; background: var(--wiki-bg); border: 1px solid var(--wiki-border); color: var(--wiki-text); border-radius: 3px;">
             </div>
 
             <div style="margin-bottom: 1rem;">
-                <label for="wikitext" style="display: block; margin-bottom: 0.25rem; font-weight: bold;">Inhalt</label>
+                <label for="wikitext" style="display: block; margin-bottom: 0.25rem; font-weight: bold;">{{ __('site.content_field') }}</label>
                 <textarea name="wikitext" id="wikitext" required rows="10"
-                          placeholder="Wikitext-Syntax wird unterstützt: '''bold''', ''italic'', [[Link]], * Listen…"
+                          placeholder="{{ __('site.wikitext_works_bold_italic_link_lists') }}"
                           style="width: 100%; padding: 0.5rem; background: var(--wiki-bg); border: 1px solid var(--wiki-border); color: var(--wiki-text); border-radius: 3px; font-family: ui-monospace, monospace; font-size: 13px;">{{ old('wikitext') }}</textarea>
             </div>
 
             <button type="submit"
                     style="padding: 0.5rem 1.5rem; background: var(--wiki-link); color: var(--wiki-bg); border: none; border-radius: 3px; cursor: pointer; font-weight: bold;">
-                Diskussion starten
+                {{ __('site.start_discussion') }}
             </button>
             <a href="{{ route('wiki.talk', $article->slug) }}"
                style="margin-left: 0.5rem; padding: 0.5rem 1rem; color: var(--wiki-text-muted); text-decoration: none;">
-                Abbrechen
+                {{ __('messages.cancel') }}
             </a>
         </form>
     </div>

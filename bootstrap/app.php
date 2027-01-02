@@ -25,6 +25,15 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Unbekannte Adressen und Einträge kommen nicht bis SetLocale: Sprache aus Cookie oder Browser.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, \Illuminate\Http\Request $request): void {
+            if (! $request->attributes->has('locale')) {
+                $locales = array_keys(config('languages', ['en' => []]));
+                $cookie = $request->cookie('locale');
+                app()->setLocale(in_array($cookie, $locales, true) ? $cookie : $request->getPreferredLanguage($locales));
+            }
+        });
+
         // Jede Fehlermeldung im Log mit URL und (bei Livewire) aufgerufener Komponente/Methode,
         // damit Fehler wie "Error while loading page" einer Seite/Aktion zugeordnet werden können.
         $exceptions->context(function (): array {

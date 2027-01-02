@@ -51,7 +51,7 @@
                 <div class="text-xs font-semibold text-gray-600 uppercase tracking-widest px-3 py-2 mt-2">{{ __('messages.security') }}</div>
                 <a href="#section-password" class="snav-item flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-gray-400">🔐 {{ __('messages.password') }}</a>
                 <a href="#section-discord"  class="snav-item flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-gray-400">💬 Discord</a>
-                <div class="text-xs font-semibold text-red-800 uppercase tracking-widest px-3 py-2 mt-2">Danger</div>
+                <div class="text-xs font-semibold text-red-800 uppercase tracking-widest px-3 py-2 mt-2">{{ __('site.danger') }}</div>
                 <a href="{{ route('settings.privacy') }}" class="snav-item flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-gray-400">🔒 {{ __('messages.privacy_settings') }}</a>
                 <a href="#section-danger"   class="snav-item flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-red-400">⚠️ {{ __('messages.delete_account') }}</a>
             </div>
@@ -76,7 +76,7 @@
                                 <div class="w-20 h-20 rounded-full p-[3px]" style="background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:0 0 20px rgba(245,158,11,.25);">
                                     <img id="avPreview"
                                          src="{{ auth()->user()->avatar ? \Storage::disk('s3')->url(auth()->user()->avatar) : 'https://ui-avatars.com/api/?name='.urlencode(auth()->user()->name).'&background=d97706&color=000&size=200&bold=true' }}"
-                                         class="w-full h-full rounded-full object-cover block bg-gray-900" alt="Avatar">
+                                         class="w-full h-full rounded-full object-cover block bg-gray-900" alt="{{ __('messages.avatar') }}">
                                 </div>
                                 @if(auth()->user()->avatar)
                                 <form method="POST" action="{{ route('profile.avatar.delete') }}" class="mt-2 inline-block">
@@ -142,25 +142,25 @@
                                 @error('name')<p class="text-red-400 text-xs mt-1">{{ $message }}</p>@enderror
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">E-Mail</label>
+                                <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">{{ __('messages.email') }}</label>
                                 <input type="email" value="{{ auth()->user()->email }}" disabled class="ifield">
                                 <p class="text-xs text-gray-600 mt-1">{{ __('messages.email_hint') }}</p>
                             </div>
                         </div>
                         <div class="mb-4">
-                            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Bio</label>
+                            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">{{ __('site.bio') }}</label>
                             <textarea name="bio" rows="3" maxlength="1000" class="ifield" style="resize:vertical;" oninput="updateCC(this,'bioCC',1000);markDirty()">{{ old('bio', auth()->user()->bio) }}</textarea>
                             <div class="flex justify-end mt-0.5"><span class="text-xs font-mono text-gray-600" id="bioCC">{{ strlen(auth()->user()->bio ?? '') }} / 1000</span></div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                             <div>
-                                <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Website</label>
+                                <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">{{ __('site.website') }}</label>
                                 <input type="url" name="website" value="{{ old('website', auth()->user()->website) }}" placeholder="https://" class="ifield" oninput="markDirty()">
                                 @error('website')<p class="text-red-400 text-xs mt-1">{{ $message }}</p>@enderror
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Discord</label>
-                                <input type="text" name="discord_username" value="{{ old('discord_username', auth()->user()->discord_username) }}" placeholder="Username" class="ifield" oninput="markDirty()">
+                                <input type="text" name="discord_username" value="{{ old('discord_username', auth()->user()->discord_username) }}" placeholder="{{ __('site.username') }}" class="ifield" oninput="markDirty()">
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
@@ -169,8 +169,8 @@
                                 <input type="text" name="telegram_username" value="{{ old('telegram_username', auth()->user()->telegram_username) }}" placeholder="@username" class="ifield" oninput="markDirty()">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Clan / Team</label>
-                                <input type="text" name="clan" value="{{ old('clan', auth()->user()->clan) }}" placeholder="z.B. |ETI|Clan" class="ifield" oninput="markDirty()">
+                                <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">{{ __('site.clan_team') }}</label>
+                                <input type="text" name="clan" value="{{ old('clan', auth()->user()->clan) }}" placeholder="{{ __('site.e_g_eti_clan') }}" class="ifield" oninput="markDirty()">
                             </div>
                         </div>
                         <div class="mb-4">
@@ -196,7 +196,7 @@
                         <div class="mb-4">
                             <div class="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3 flex items-center gap-2">
                                 <span class="flex-1 h-px bg-gray-700"></span>
-                                <span>Community Felder</span>
+                                <span>{{ __('site.community_fields') }}</span>
                                 <span class="flex-1 h-px bg-gray-700"></span>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -210,7 +210,7 @@
                                             placeholder="{{ $field->placeholder }}" oninput="markDirty()">{{ old('profile_data.'.$field->key, auth()->user()->profile_data[$field->key] ?? '') }}</textarea>
                                     @elseif($field->type === 'select' && $field->options)
                                         <select name="profile_data[{{ $field->key }}]" class="ifield" onchange="markDirty()">
-                                            <option value="">— {{ $field->placeholder ?: 'Auswählen' }} —</option>
+                                            <option value="">— {{ $field->placeholder ?: __('site.please_choose') }} —</option>
                                             @foreach($field->options as $opt)
                                             <option value="{{ $opt }}" {{ (old('profile_data.'.$field->key, auth()->user()->profile_data[$field->key] ?? '') == $opt) ? 'selected' : '' }}>{{ $opt }}</option>
                                             @endforeach
@@ -229,7 +229,7 @@
                         @endif
 
                         <div class="mb-4">
-                            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Lieblingsspiele</label>
+                            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">{{ __('site.favorite_games') }}</label>
                             <div class="flex flex-col gap-2">
                                 @foreach(['et' => 'Wolfenstein: ET', 'rtcw' => 'Return to Castle Wolfenstein', 'etl' => 'ET: Legacy'] as $val => $label)
                                 <label class="flex items-center gap-2.5 cursor-pointer" onclick="markDirty()">
@@ -325,7 +325,7 @@
                                 <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">{{ __('messages.new_password') }}</label>
                                 <input type="password" name="password" required class="ifield" oninput="pwStr(this.value)">
                                 <div class="pw-bar mt-1.5"><div class="pw-fill" id="pwFill" style="width:0%;background:#ef4444"></div></div>
-                                <div class="text-xs text-gray-600 mt-0.5" id="pwLabel">Bitte Passwort eingeben</div>
+                                <div class="text-xs text-gray-600 mt-0.5" id="pwLabel">{{ __('site.please_enter_a_password') }}</div>
                                 @error('password')<p class="text-red-400 text-xs mt-1">{{ $message }}</p>@enderror
                             </div>
                             <div>
@@ -344,19 +344,19 @@
                     <svg class="w-5 h-5 text-indigo-400" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
                     <div>
                         <h2 class="text-sm font-semibold text-white" style="font-family:'Rajdhani',sans-serif;">Discord</h2>
-                        <p class="text-xs text-gray-400 mt-0.5">Verbinde deinen Discord Account.</p>
+                        <p class="text-xs text-gray-400 mt-0.5">{{ __('site.connect_your_discord_account') }}</p>
                     </div>
                 </div>
                 <div class="scard-body">
                     @if(auth()->user()->discord_id)
                         <div class="flex items-center justify-between">
-                            <span class="text-sm text-gray-300">Connected as <strong class="text-indigo-400">{{ auth()->user()->discord_username }}</strong></span>
-                            <a href="{{ route('auth.discord.disconnect') }}" class="text-xs text-red-400 hover:text-red-300">Disconnect</a>
+                            <span class="text-sm text-gray-300">{{ __('site.connected_as') }} <strong class="text-indigo-400">{{ auth()->user()->discord_username }}</strong></span>
+                            <a href="{{ route('auth.discord.disconnect') }}" class="text-xs text-red-400 hover:text-red-300">{{ __('site.disconnect') }}</a>
                         </div>
                     @else
                         <a href="{{ route('auth.discord.redirect') }}" class="inline-flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 transition-colors">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
-                            Connect Discord
+                            {{ __('site.connect_discord') }}
                         </a>
                     @endif
                 </div>
@@ -389,7 +389,7 @@ function updateCC(el,id,max){var cc=document.getElementById(id);if(!cc)return;cc
 function avPreview(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){document.getElementById('avPreview').src=ev.target.result;document.getElementById("avActions").style.display="flex";};r.readAsDataURL(f);}
 function avReset(){document.getElementById('avInput').value='';document.getElementById("avActions").style.display="none";}
 function avDrop(e){e.preventDefault();e.currentTarget.classList.remove('dragover');var f=e.dataTransfer.files[0];if(!f)return;try{var dt=new DataTransfer();dt.items.add(f);document.getElementById('avInput').files=dt.files;}catch(err){}avPreview({target:{files:[f]}});}
-function pwStr(pw){var s=0;if(pw.length>=8)s++;if(pw.length>=12)s++;if(/[A-Z]/.test(pw))s++;if(/[0-9]/.test(pw))s++;if(/[^A-Za-z0-9]/.test(pw))s++;var cols=['#ef4444','#ef4444','#f59e0b','#f59e0b','#22c55e','#22c55e'];var labs=['Zu kurz','Sehr schwach','Schwach','Mittel','Stark','Sehr stark'];var ws=[0,20,40,60,80,100];var i=Math.min(s,5);var f=document.getElementById('pwFill');var l=document.getElementById('pwLabel');if(f)f.style.cssText='width:'+ws[i]+'%;background:'+cols[i];if(l)l.textContent=pw.length===0?'Bitte Passwort eingeben':labs[i];}
+function pwStr(pw){var s=0;if(pw.length>=8)s++;if(pw.length>=12)s++;if(/[A-Z]/.test(pw))s++;if(/[0-9]/.test(pw))s++;if(/[^A-Za-z0-9]/.test(pw))s++;var cols=['#ef4444','#ef4444','#f59e0b','#f59e0b','#22c55e','#22c55e'];var labs=[@js(__('site.too_short')),@js(__('site.very_weak')),@js(__('site.weak')),@js(__('site.strength_medium')),@js(__('site.strong')),@js(__('site.very_strong'))];var ws=[0,20,40,60,80,100];var i=Math.min(s,5);var f=document.getElementById('pwFill');var l=document.getElementById('pwLabel');if(f)f.style.cssText='width:'+ws[i]+'%;background:'+cols[i];if(l)l.textContent=pw.length===0?@js(__('site.please_enter_a_password')):labs[i];}
 function saveNotif(key,val){
     var fd=new FormData();
     fd.append('_token','{{ csrf_token() }}');

@@ -1,6 +1,6 @@
 @props([
     'name' => 'screenshots',
-    'label' => 'Screenshots',
+    'label' => __('site.screenshots'),
     'required' => false,
     'maxFiles' => 10,
     'maxSizePerFile' => 10485760,  // 10 MB

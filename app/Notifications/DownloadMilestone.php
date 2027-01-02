@@ -27,11 +27,11 @@ class DownloadMilestone extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject("🎉 {$this->milestone} downloads for \"{$this->file->title}\"!")
-            ->greeting("Congratulations {$notifiable->name}!")
-            ->line("Your file \"{$this->file->title}\" has reached **{$this->milestone} downloads**!")
-            ->action('View File', route('files.show', $this->file))
-            ->line('Thank you for contributing to Wolffiles.eu!');
+            ->subject(__('mail.milestone_subject', ['count' => $this->milestone, 'title' => $this->file->title]))
+            ->greeting(__('mail.milestone_greeting', ['name' => $notifiable->name]))
+            ->line(__('mail.milestone_line', ['title' => $this->file->title, 'count' => $this->milestone]))
+            ->action(__('mail.view_file'), route('files.show', $this->file))
+            ->line(__('mail.thanks_contributing'));
     }
 
     public function toArray(object $notifiable): array

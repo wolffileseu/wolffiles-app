@@ -14,7 +14,7 @@
                 {{ __('testserver.page_heading') }}
             </h1>
             @if($settings->public_intro_text)
-                <p class="mt-3 text-gray-400 max-w-3xl">{{ $settings->public_intro_text }}</p>
+                <p class="mt-3 text-gray-400 max-w-3xl">{{ $settings->introText() }}</p>
             @endif
         </div>
 
@@ -98,7 +98,7 @@
         @if($settings->public_rules_text)
             <div class="mt-8 p-4 bg-amber-900/20 border border-amber-700/40 rounded-lg">
                 <h3 class="text-sm font-semibold text-amber-400 mb-2">ℹ️ {{ __('testserver.rules_heading') }}</h3>
-                <p class="text-sm text-gray-300 whitespace-pre-line">{{ $settings->public_rules_text }}</p>
+                <p class="text-sm text-gray-300 whitespace-pre-line">{{ $settings->rulesText() }}</p>
             </div>
         @endif
     </div>

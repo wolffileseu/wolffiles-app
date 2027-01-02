@@ -15,7 +15,7 @@
         <div class="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
             <div class="p-4 border-b border-gray-700 bg-gray-800/80">
                 <h1 class="text-xl font-bold text-white">
-                    {{ $conversation->subject ?: ($conversation->isGroup() ? __('Group conversation') : __('Direct message')) }}
+                    {{ $conversation->subject ?: ($conversation->isGroup() ? __('site.group_conversation') : __('site.direct_message')) }}
                 </h1>
                 <p class="text-sm text-gray-400 mt-1">
                     @foreach($participants as $p)
@@ -23,7 +23,7 @@
                     @endforeach
                 </p>
                 @if($conversation->locked)
-                    <p class="text-xs text-red-400 mt-1">🔒 {{ __('This conversation is locked.') }}</p>
+                    <p class="text-xs text-red-400 mt-1">🔒 {{ __('messages.dm_reason_conversation_locked') }}</p>
                 @endif
             </div>
 
@@ -35,19 +35,19 @@
                     <div class="p-4 {{ $isMine ? 'bg-gray-800/30' : '' }}">
                         <div class="flex items-baseline justify-between gap-3 mb-2">
                             <strong class="text-white">
-                                {{ $msg->sender->name }}@if($isMine) <span class="text-xs text-gray-500 font-normal">({{ __('you') }})</span>@endif
+                                {{ $msg->sender->name }}@if($isMine) <span class="text-xs text-gray-500 font-normal">({{ __('site.word_you') }})</span>@endif
                             </strong>
                             <span class="text-xs text-gray-500">
                                 {{ $msg->created_at->format('Y-m-d H:i') }}
                                 @if($msg->isEdited())
-                                    · <em>{{ __('edited') }}</em>
+                                    · <em>{{ __('site.edited') }}</em>
                                 @endif
                             </span>
                         </div>
 
                         @if($msg->isPurged())
                             <p class="text-gray-500 italic">
-                                {{ __('Message expired (retention period of :days days).', ['days' => config('pm.retention_body_days', 180)]) }}
+                                {{ __('site.message_expired_retention_period_of_days_days', ['days' => config('pm.retention_body_days', 180)]) }}
                             </p>
                         @else
                             <div class="prose prose-invert prose-sm max-w-none">
@@ -57,7 +57,7 @@
                     </div>
                 @empty
                     <div class="p-8 text-center text-gray-500">
-                        {{ __('No messages.') }}
+                        {{ __('site.no_messages') }}
                     </div>
                 @endforelse
             </div>

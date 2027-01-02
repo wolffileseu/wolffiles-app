@@ -46,7 +46,7 @@ class FileSearch
             $query->where('released', 'like', $year.'%');
         }
         if ($request->boolean('video')) {
-            $query->whereNotNull('youtube_id');
+            $query->withVideo();
         }
 
         return $query;

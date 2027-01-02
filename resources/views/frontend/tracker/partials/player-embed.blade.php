@@ -107,7 +107,7 @@
     {{-- Header --}}
     <div class="header">
         <span class="header-dot {{ $d['player']['is_online'] ? 'online' : '' }}"></span>
-        <span>Player {{ $d['player']['is_online'] ? '· online' : '· offline' }}</span>
+        <span>{{ __('site.player') }} {{ $d['player']['is_online'] ? '· '.__('site.online_lower') : '· '.__('site.offline_lower') }}</span>
         @if ($d['rank']['family'])
             <span style="color:#555; margin-left:auto; text-transform: uppercase;">{{ $d['rank']['family'] }}</span>
         @endif
@@ -131,7 +131,7 @@
     {{-- Stats (always, all variants) --}}
     <div class="kvblock">
         <div class="kv">
-            <span class="k">Rank</span>
+            <span class="k">{{ __('site.rank') }}</span>
             <span class="v">
                 @if ($d['rank']['position'])
                     #{{ number_format($d['rank']['position']) }} <span class="muted">/ {{ number_format($d['rank']['total']) }}</span>
@@ -141,7 +141,7 @@
             </span>
         </div>
         <div class="kv">
-            <span class="k">Playtime</span>
+            <span class="k">{{ __('site.playtime') }}</span>
             <span class="v">{{ number_format($d['stats']['playtime_hours']) }}h</span>
         </div>
         <div class="kv">
@@ -150,7 +150,7 @@
                 @if ($d['stats']['elo'] !== null && $d['stats']['elo'] > 0)
                     {{ number_format($d['stats']['elo']) }}
                     @if ($d['stats']['elo_peak'] && $d['stats']['elo_peak'] > $d['stats']['elo'])
-                        <span class="muted" style="font-size:8px;">peak {{ number_format($d['stats']['elo_peak']) }}</span>
+                        <span class="muted" style="font-size:8px;">{{ __('site.peak_value', ['n' => number_format($d['stats']['elo_peak'])]) }}</span>
                     @endif
                 @else
                     <span class="muted">—</span>
@@ -158,7 +158,7 @@
             </span>
         </div>
         <div class="kv">
-            <span class="k">XP</span>
+            <span class="k">{{ __('messages.xp') }}</span>
             <span class="v">
                 @php
                     $xp = $d['stats']['xp'];
@@ -170,35 +170,35 @@
             </span>
         </div>
         <div class="kv">
-            <span class="k">Sessions</span>
+            <span class="k">{{ __('messages.sessions') }}</span>
             <span class="v">{{ number_format($d['stats']['sessions']) }}</span>
         </div>
     </div>
 
     {{-- Variant 2 & 4: Favorite Server --}}
     @if (in_array($variant, [2, 4]))
-        <div class="section-title">Favorite Server</div>
+        <div class="section-title">{{ __('site.favorite_server') }}</div>
         <div class="server-row {{ $d['favorite_server'] ? '' : 'offline' }}">
             @if ($d['favorite_server'])
                 <a href="{{ url('/servers/'.$d['favorite_server']['id']) }}" target="_top" class="sv-name" style="display:block;">
                     {{ $d['favorite_server']['hostname'] }}
                 </a>
             @else
-                <div class="sv-name">No session data</div>
+                <div class="sv-name">{{ __('site.no_session_data') }}</div>
             @endif
         </div>
     @endif
 
     {{-- Variant 3 & 4: Currently Playing --}}
     @if (in_array($variant, [3, 4]))
-        <div class="section-title">Now Playing</div>
+        <div class="section-title">{{ __('site.now_playing') }}</div>
         <div class="server-row {{ $d['current_server'] ? '' : 'offline' }}">
             @if ($d['current_server'])
                 <a href="{{ url('/servers/'.$d['current_server']['id']) }}" target="_top" class="sv-name" style="display:block;">
                     {{ $d['current_server']['hostname'] }}
                 </a>
             @else
-                <div class="sv-name">Not connected</div>
+                <div class="sv-name">{{ __('site.not_connected') }}</div>
             @endif
         </div>
     @endif

@@ -523,7 +523,7 @@ Route::middleware('auth')->group(function () {
             'applicant_user_id' => auth()->id(),
             'status'            => \App\Models\ClanApplication::STATUS_PENDING,
         ]));
-        return back()->with('success', __('Your application has been submitted.'));
+        return back()->with('success', __('site.your_application_has_been_submitted'));
     })->name('clan.apply');
 
     // Management-Dashboard

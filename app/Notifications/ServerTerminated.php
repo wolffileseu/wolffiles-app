@@ -21,11 +21,11 @@ class ServerTerminated extends Notification
     public function toMail($notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject("❌ Server gelöscht: {$this->order->server_name}")
-            ->greeting("Hallo {$notifiable->name}!")
-            ->line("Dein Gameserver **{$this->order->server_name}** wurde nach 30 Tagen Inaktivität endgültig gelöscht.")
-            ->line("Alle Daten wurden entfernt. Falls du einen neuen Server möchtest, kannst du jederzeit einen neuen erstellen.")
-            ->action('Neuen Server mieten', route('hosting.index'));
+            ->subject(__('mail.terminated_subject', ['server' => $this->order->server_name]))
+            ->greeting(__('mail.hi', ['name' => $notifiable->name]))
+            ->line(__('mail.terminated_line', ['server' => $this->order->server_name]))
+            ->line(__('mail.terminated_hint'))
+            ->action(__('mail.terminated_action'), route('hosting.index'));
     }
 
     public function toArray($notifiable): array
@@ -34,7 +34,7 @@ class ServerTerminated extends Notification
             'type' => 'server_terminated',
             'order_id' => $this->order->id,
             'server_name' => $this->order->server_name,
-            'message' => "Server \"{$this->order->server_name}\" wurde endgültig gelöscht.",
+            'message' => __('mail.terminated_short', ['server' => $this->order->server_name]),
         ];
     }
 }

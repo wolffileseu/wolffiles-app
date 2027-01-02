@@ -7,6 +7,24 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.77 – 2027-01-02
+
+### Neu
+- Die öffentlichen Seiten sind jetzt durchgehend übersetzt (Englisch, Deutsch, Französisch, Niederländisch, Polnisch, Tschechisch, Finnisch, Türkisch): rund 1.300 Texte, die fest auf Deutsch oder Englisch im Code standen, dazu Meldungen nach dem Absenden, Formularfehler, Anmeldung und Passwort, Seitenwechsel, Datumsangaben und Ländernamen.
+- E-Mails und Benachrichtigungen kommen in der Sprache, die der Empfänger im Profil eingestellt hat.
+- `files:translate-objectives` ergänzt fehlende Sprachen der Spielziele aus Wörterlisten, mit Probelauf und Sicherung. Eine Sprache kommt nur dazu, wenn jede Zeile übersetzt ist; vorhandene bleiben unverändert.
+- Hat nur eine andere Version derselben Map ein Video, erscheint es auch auf dieser Seite, mit Hinweis auf die Version. Der Filter „mit Video“ und das Zeichen auf der Karte zählen es mit.
+
+### Verbessert
+- Spielziele: „Primary Objective:“ und Ähnliches steht als kleines Schild vor der Zeile, in der Sprache der Seite.
+- Hunderte fehlende oder noch englische Übersetzungen ergänzt, vor allem in Tschechisch, Türkisch, Französisch und Polnisch. Auf der englischen Seite standen noch deutsche Texte.
+
+### Behoben
+- Fehlerseiten für unbekannte Adressen und gelöschte Einträge waren immer auf Englisch.
+
+### Intern
+- Ein Test schlägt fehl, wenn ein Text in einer Sprache fehlt, ein Platzhalter abweicht oder ein Schlüssel verwendet wird, den es nicht gibt.
+
 ## 2.1.76 – 2027-01-02
 
 ### Neu

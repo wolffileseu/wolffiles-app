@@ -24,12 +24,12 @@ class ServerTerminationWarning extends Notification
     public function toMail($notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject("🚨 Letzte Warnung: Server wird in {$this->daysRemaining} Tagen gelöscht!")
-            ->greeting("Hallo {$notifiable->name}!")
-            ->line("**LETZTE WARNUNG**: Dein suspendierter Server **{$this->order->server_name}** wird in **{$this->daysRemaining} Tag(en)** endgültig gelöscht!")
-            ->line("Alle Daten (Configs, Maps, Backups) gehen unwiderruflich verloren.")
-            ->action('JETZT verlängern & retten', route('hosting.renew', $this->order))
-            ->line('Dies ist die letzte Erinnerung.');
+            ->subject(__('mail.warning_subject', ['days' => $this->daysRemaining]))
+            ->greeting(__('mail.hi', ['name' => $notifiable->name]))
+            ->line(__('mail.warning_line', ['server' => $this->order->server_name, 'days' => $this->daysRemaining]))
+            ->line(__('mail.warning_hint'))
+            ->action(__('mail.warning_action'), route('hosting.renew', $this->order))
+            ->line(__('mail.warning_last'));
     }
 
     public function toArray($notifiable): array
@@ -39,7 +39,7 @@ class ServerTerminationWarning extends Notification
             'order_id' => $this->order->id,
             'server_name' => $this->order->server_name,
             'days_remaining' => $this->daysRemaining,
-            'message' => "LETZTE WARNUNG: Server \"{$this->order->server_name}\" wird in {$this->daysRemaining} Tagen gelöscht!",
+            'message' => __('mail.warning_short', ['server' => $this->order->server_name, 'days' => $this->daysRemaining]),
         ];
     }
 }

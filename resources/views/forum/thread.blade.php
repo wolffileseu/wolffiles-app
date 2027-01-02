@@ -160,7 +160,7 @@
                         @if($post->edited_at)
                         <div class="mt-4 text-xs text-gray-600 italic">
                             <i class="fas fa-pencil-alt mr-1"></i>
-                            {{ __('messages.forum_edited_by', ['name' => $post->editor?->name ?? 'Unknown', 'date' => $post->edited_at->format('d.m.Y, H:i')]) }}
+                            {{ __('messages.forum_edited_by', ['name' => $post->editor?->name ?? __('site.unknown'), 'date' => $post->edited_at->format('d.m.Y, H:i')]) }}
                         </div>
                         @endif
 

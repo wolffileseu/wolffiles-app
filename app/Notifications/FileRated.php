@@ -31,11 +31,11 @@ class FileRated extends Notification implements ShouldQueue
         $stars = str_repeat('★', $this->rating) . str_repeat('☆', 5 - $this->rating);
 
         return (new MailMessage)
-            ->subject("{$stars} New rating for \"{$this->file->title}\"")
-            ->greeting("Hi {$notifiable->name}!")
-            ->line("{$this->rater->name} rated your file \"{$this->file->title}\" with {$this->rating}/5.")
-            ->action('View File', route('files.show', $this->file))
-            ->line('You can change or turn off these emails in your profile settings.');
+            ->subject(__('mail.rated_subject', ['stars' => $stars, 'title' => $this->file->title]))
+            ->greeting(__('mail.hi', ['name' => $notifiable->name]))
+            ->line(__('mail.rated_line', ['user' => $this->rater->name, 'title' => $this->file->title, 'rating' => $this->rating]))
+            ->action(__('mail.view_file'), route('files.show', $this->file))
+            ->line(__('mail.settings_hint'));
     }
 
     public function toArray(object $notifiable): array

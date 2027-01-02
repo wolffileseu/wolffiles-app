@@ -137,7 +137,7 @@ class BugTrackerController extends Controller
 
         return redirect()
             ->route('bug.show', ['projectSlug' => $project->slug, 'number' => $task->task_number])
-            ->with('status', 'Bug report submitted. Thanks!');
+            ->with('status', __('site.bug_report_submitted_thanks'));
     }
 
     public function comment(string $projectSlug, int $number, StoreCommentRequest $request)
@@ -154,6 +154,6 @@ class BugTrackerController extends Controller
 
         return redirect()
             ->route('bug.show', ['projectSlug' => $project->slug, 'number' => $task->task_number])
-            ->with('status', 'Comment added.');
+            ->with('status', __('site.comment_added'));
     }
 }

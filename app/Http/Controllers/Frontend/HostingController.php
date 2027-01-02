@@ -28,7 +28,7 @@ class HostingController extends Controller
     public function index()
     {
         $products = ServerProduct::active()->orderBy('sort_order')->get();
-        $seo = ['title' => 'ET Server Hosting - Wolffiles.eu', 'description' => 'Wolfenstein: Enemy Territory & RtCW Gameserver mieten. Ab 0,50€/Slot/Monat. FastDL, DDoS Schutz, Web Panel.'];
+        $seo = ['title' => 'ET Server Hosting - Wolffiles.eu', 'description' => __('site.hosting_seo')];
 
         return view('frontend.hosting.index', compact('products', 'seo'));
     }
@@ -37,7 +37,7 @@ class HostingController extends Controller
     {
         if (!$product->is_active) abort(404);
 
-        $seo = ['title' => $product->name . ' mieten - Wolffiles.eu', 'description' => $product->description];
+        $seo = ['title' => __('site.hosting_rent', ['name' => $product->name]) . ' - Wolffiles.eu', 'description' => $product->description];
 
         return view('frontend.hosting.configure', compact('product', 'seo'));
     }
@@ -129,7 +129,7 @@ class HostingController extends Controller
 
         $invoice = $order->invoices()->where('status', 'pending')->latest()->first();
         if (!$invoice) {
-            return redirect()->route('hosting.dashboard')->with('error', 'Keine offene Rechnung gefunden.');
+            return redirect()->route('hosting.dashboard')->with('error', __('site.no_open_invoice_found'));
         }
 
         $paypalEmail = DonationSetting::get('paypal_email', '');
@@ -147,12 +147,12 @@ class HostingController extends Controller
 
         if ($order->status === 'active') {
             return redirect()->route('hosting.server', $order)
-                ->with('success', 'Server ist aktiv! Viel Spaß beim Spielen.');
+                ->with('success', __('site.server_is_active_have_fun_playing'));
         }
 
         // IPN noch nicht angekommen — zeige Wartenseite
         return redirect()->route('hosting.dashboard')
-            ->with('success', 'Zahlung wird verarbeitet. Dein Server wird in Kürze erstellt.');
+            ->with('success', __('site.payment_is_being_processed_your_server_will_be'));
     }
 
     /**
@@ -276,7 +276,7 @@ class HostingController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        $seo = ['title' => 'Meine Server - Wolffiles.eu', 'description' => 'Deine Gameserver verwalten'];
+        $seo = ['title' => __('messages.hosting_my_servers') . ' - Wolffiles.eu', 'description' => __('site.manage_your_game_servers')];
 
         return view('frontend.hosting.dashboard', compact('orders', 'seo'));
     }
@@ -328,7 +328,7 @@ class HostingController extends Controller
 
         return back()->with(
             $success ? 'success' : 'error',
-            $success ? "Server wird {$action}ed..." : 'Aktion fehlgeschlagen.'
+            $success ? __('site.server_action_'.$action) : __('site.action_failed')
         );
     }
 
@@ -344,7 +344,7 @@ class HostingController extends Controller
 
         return back()->with(
             $success ? 'success' : 'error',
-            $success ? 'Command gesendet' : 'Command fehlgeschlagen'
+            $success ? __('site.command_sent') : __('site.command_failed')
         );
     }
 

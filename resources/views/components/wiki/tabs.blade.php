@@ -10,17 +10,17 @@
         @if($article)
             <a href="{{ route('wiki.show', $article->slug) }}"
                class="wiki-tab {{ $pageType === 'article' ? 'is-active' : '' }}">
-                Artikel
+                {{ __('site.article') }}
             </a>
             <a href="{{ route('wiki.talk', $article->slug) }}"
                class="wiki-tab {{ $pageType === 'talk' ? 'is-active' : '' }}">
-                Diskussion
+                {{ __('site.discussion') }}
                 @if($article->talkThreads->count() > 0)
                     <small>({{ $article->talkThreads->count() }})</small>
                 @endif
             </a>
         @else
-            <span class="wiki-tab is-active">Spezialseite</span>
+            <span class="wiki-tab is-active">{{ __('site.special_page') }}</span>
         @endif
     </div>
 
@@ -29,19 +29,19 @@
         <div class="wiki-tab-group">
             <a href="{{ route('wiki.show', $article->slug) }}"
                class="wiki-tab {{ $activeTab === 'read' ? 'is-active' : '' }}">
-                Lesen
+                {{ __('site.wiki_read') }}
             </a>
             @auth
                 @can('update', $article)
                     <a href="{{ \App\Support\AdminUrl::to('wiki-articles/' . $article->slug . '/edit') }}"
                        class="wiki-tab {{ $activeTab === 'edit' ? 'is-active' : '' }}">
-                        Bearbeiten
+                        {{ __('site.edit') }}
                     </a>
                 @endcan
             @endauth
             <a href="{{ route('wiki.history', $article->slug) }}"
                class="wiki-tab {{ $activeTab === 'history' ? 'is-active' : '' }}">
-                Versionsgeschichte
+                {{ __('site.version_history') }}
             </a>
         </div>
     @endif

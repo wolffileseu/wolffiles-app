@@ -1,4 +1,4 @@
-<x-layouts.app title="Contact">
+<x-layouts.app :title="__('messages.contact')">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h1 class="text-3xl font-bold text-white mb-2">{{ __('messages.contact') }}</h1>
         <p class="text-gray-400 mb-8">{{ __('messages.contact_desc') }}</p>

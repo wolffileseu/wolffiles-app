@@ -52,7 +52,7 @@
                     @endif
                 </div>
                 <div class="flex items-center gap-4 mt-2 text-sm text-gray-400 flex-wrap">
-                    <span>📅 {{ __('messages.member_since') ?? 'Mitglied seit' }} {{ $user->created_at->format('M Y') }}</span>
+                    <span>📅 {{ __('messages.member_since') ?? 'Mitglied seit' }} {{ $user->created_at->translatedFormat('M Y') }}</span>
                     @if($user->website)
                         <a href="{{ $user->website }}" target="_blank" rel="noopener" class="text-amber-400 hover:text-amber-300">🌐 {{ parse_url($user->website, PHP_URL_HOST) }}</a>
                     @endif
@@ -88,7 +88,7 @@
             @php $claimedTotal = $claimedPlayers->count() + $claimedClans->count() + $claimedServers->count(); @endphp
             @if($claimedTotal > 0)
             <button onclick="showTab('claimed')" id="tab-claimed" class="tab-btn px-5 py-3 text-sm font-medium text-gray-400 flex items-center gap-1.5">
-                Claimed <span class="text-xs px-2 py-0.5 rounded-full font-mono border border-gray-700 bg-gray-800 text-gray-400">{{ $claimedTotal }}</span>
+                {{ __('site.claimed') }} <span class="text-xs px-2 py-0.5 rounded-full font-mono border border-gray-700 bg-gray-800 text-gray-400">{{ $claimedTotal }}</span>
             </button>
             @endif
         </div>
@@ -107,11 +107,11 @@
                 <div class="p-3 grid grid-cols-2 gap-2">
                     <div class="bg-gray-900 border border-gray-700 rounded-lg p-3 text-center hover:border-amber-700 transition-colors">
                         <div class="text-xl font-mono text-amber-400">{{ number_format($user->files()->where('status','approved')->count()) }}</div>
-                        <div class="text-xs text-gray-500 uppercase tracking-wide mt-0.5">Uploads</div>
+                        <div class="text-xs text-gray-500 uppercase tracking-wide mt-0.5">{{ __('messages.uploads') }}</div>
                     </div>
                     <div class="bg-gray-900 border border-gray-700 rounded-lg p-3 text-center hover:border-amber-700 transition-colors">
                         <div class="text-xl font-mono text-amber-400">{{ number_format($user->files()->where('status','approved')->sum('download_count')) }}</div>
-                        <div class="text-xs text-gray-500 uppercase tracking-wide mt-0.5">Downloads</div>
+                        <div class="text-xs text-gray-500 uppercase tracking-wide mt-0.5">{{ __('messages.downloads') }}</div>
                     </div>
                     <div class="bg-gray-900 border border-gray-700 rounded-lg p-3 text-center hover:border-amber-700 transition-colors">
                         <div class="text-xl font-mono text-amber-400">{{ $luaScripts->count() }}</div>
@@ -119,7 +119,7 @@
                     </div>
                     <div class="bg-gray-900 border border-gray-700 rounded-lg p-3 text-center hover:border-amber-700 transition-colors">
                         <div class="text-xl font-mono text-amber-400">{{ (int)$user->created_at->diffInMonths() }}m</div>
-                        <div class="text-xs text-gray-500 uppercase tracking-wide mt-0.5">Aktiv</div>
+                        <div class="text-xs text-gray-500 uppercase tracking-wide mt-0.5">{{ __('site.active') }}</div>
                     </div>
                 </div>
             </div>
@@ -127,7 +127,7 @@
             @if($user->bio)
             <div class="bg-gray-800 border border-gray-700 rounded-lg overflow-hidden">
                 <div class="px-4 py-3 border-b border-gray-700 text-xs font-semibold uppercase tracking-widest text-gray-400 flex items-center">
-                    <span class="sb-accent">Bio</span>
+                    <span class="sb-accent">{{ __('site.bio') }}</span>
                 </div>
                 <div class="p-4 text-sm text-gray-400 leading-relaxed">{{ $user->bio }}</div>
             </div>
@@ -136,7 +136,7 @@
             @if($user->website || $user->discord_username || $user->telegram_username || $user->clan)
             <div class="bg-gray-800 border border-gray-700 rounded-lg overflow-hidden">
                 <div class="px-4 py-3 border-b border-gray-700 text-xs font-semibold uppercase tracking-widest text-gray-400 flex items-center">
-                    <span class="sb-accent">Links</span>
+                    <span class="sb-accent">{{ __('site.links') }}</span>
                 </div>
                 <div class="p-2">
                     @if($user->website)
@@ -167,7 +167,7 @@
             @if($user->favorite_games && count($user->favorite_games) > 0)
             <div class="bg-gray-800 border border-gray-700 rounded-lg overflow-hidden">
                 <div class="px-4 py-3 border-b border-gray-700 text-xs font-semibold uppercase tracking-widest text-gray-400 flex items-center">
-                    <span class="sb-accent">Spiele</span>
+                    <span class="sb-accent">{{ __('site.games') }}</span>
                 </div>
                 <div class="p-3 flex flex-wrap gap-2">
                     @foreach($user->favorite_games as $game)
@@ -184,7 +184,7 @@
             @if($user->badges && $user->badges->isNotEmpty())
             <div class="bg-gray-800 border border-gray-700 rounded-lg overflow-hidden">
                 <div class="px-4 py-3 border-b border-gray-700 text-xs font-semibold uppercase tracking-widest text-gray-400 flex items-center">
-                    <span class="sb-accent">Achievements</span>
+                    <span class="sb-accent">{{ __('site.achievements') }}</span>
                 </div>
                 <div class="p-3 flex flex-wrap gap-2">
                     @foreach($user->badges as $badge)
@@ -203,18 +203,18 @@
             <div id="pane-overview">
                 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-5">
                     <div class="flex justify-between text-xs text-gray-500 mb-2">
-                        <span>Upload-Aktivität</span>
-                        <span class="text-amber-400 font-mono">{{ number_format($user->files()->where('status','approved')->count()) }} Uploads</span>
+                        <span>{{ __('site.upload_activity') }}</span>
+                        <span class="text-amber-400 font-mono">{{ __('site.count_uploads', ['count' => number_format($user->files()->where('status','approved')->count())]) }}</span>
                     </div>
                     <div class="grid gap-0.5" style="grid-template-columns:repeat(52,1fr);" id="heatmap"></div>
                     <div class="flex items-center gap-1 text-xs text-gray-600 justify-end mt-1.5">
-                        Weniger
+                        {{ __('site.heat_less') }}
                         <div class="w-2.5 h-2.5 rounded-sm hm-0"></div>
                         <div class="w-2.5 h-2.5 rounded-sm hm-1"></div>
                         <div class="w-2.5 h-2.5 rounded-sm hm-2"></div>
                         <div class="w-2.5 h-2.5 rounded-sm hm-3"></div>
                         <div class="w-2.5 h-2.5 rounded-sm hm-4"></div>
-                        Mehr
+                        {{ __('site.heat_more') }}
                     </div>
                 </div>
 
@@ -256,7 +256,7 @@
                     <button class="chip text-xs px-3 py-1.5 rounded-full border border-gray-700 bg-gray-800 text-gray-400 active" data-game="all" onclick="filterChip(this)">{{ __('messages.all') ?? 'Alle' }}</button>
                     <button class="chip text-xs px-3 py-1.5 rounded-full border border-gray-700 bg-gray-800 text-gray-400" data-game="et" onclick="filterChip(this)">ET</button>
                     <button class="chip text-xs px-3 py-1.5 rounded-full border border-gray-700 bg-gray-800 text-gray-400" data-game="rtcw" onclick="filterChip(this)">RtCW</button>
-                    <input id="fileSearch" type="text" placeholder="🔍  Suchen…"
+                    <input id="fileSearch" type="text" placeholder="🔍  {{ __('site.search') }}"
                            class="ml-auto bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-xs text-gray-200 outline-none focus:border-amber-600 w-40 transition-colors"
                            oninput="filterFiles()">
                 </div>
@@ -300,7 +300,7 @@
                         @if($script->description)
                             <div class="text-xs text-gray-400 mb-2">{{ Str::limit($script->description, 80) }}</div>
                         @endif
-                        <div class="text-xs text-gray-500 font-mono">⬇ {{ number_format($script->download_count) }} Downloads</div>
+                        <div class="text-xs text-gray-500 font-mono">⬇ {{ __('site.count_downloads', ['count' => number_format($script->download_count)]) }}</div>
                     </a>
                     @endforeach
                 </div>
@@ -316,7 +316,7 @@
                 @if($claimedPlayers->isNotEmpty())
                 <div class="bg-gray-800/50 border border-gray-700 rounded-lg overflow-hidden">
                     <div class="px-4 py-3 bg-gray-900/50 border-b border-gray-700">
-                        <h3 class="text-white font-semibold text-sm uppercase tracking-wide"><i class="fas fa-user mr-2 text-amber-400"></i>Claimed Players ({{ $claimedPlayers->count() }})</h3>
+                        <h3 class="text-white font-semibold text-sm uppercase tracking-wide"><i class="fas fa-user mr-2 text-amber-400"></i>{{ __('site.claimed_players') }} ({{ $claimedPlayers->count() }})</h3>
                     </div>
                     <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         @foreach($claimedPlayers as $p)
@@ -326,7 +326,7 @@
                             @endif
                             <div class="min-w-0 flex-1">
                                 <div class="text-amber-400 font-mono text-sm truncate">{{ $p->name_clean ?? $p->name }}</div>
-                                <div class="text-xs text-gray-500">ELO {{ number_format($p->elo ?? 0) }} · Last seen {{ optional($p->last_seen_at)->diffForHumans() ?? 'never' }}</div>
+                                <div class="text-xs text-gray-500">{{ __('site.elo_last_seen', ['elo' => number_format($p->elo ?? 0), 'when' => optional($p->last_seen_at)->diffForHumans() ?? 'never']) }}</div>
                             </div>
                         </a>
                         @endforeach
@@ -337,7 +337,7 @@
                 @if($claimedClans->isNotEmpty())
                 <div class="bg-gray-800/50 border border-gray-700 rounded-lg overflow-hidden">
                     <div class="px-4 py-3 bg-gray-900/50 border-b border-gray-700">
-                        <h3 class="text-white font-semibold text-sm uppercase tracking-wide"><i class="fas fa-flag mr-2 text-amber-400"></i>Claimed Clans ({{ $claimedClans->count() }})</h3>
+                        <h3 class="text-white font-semibold text-sm uppercase tracking-wide"><i class="fas fa-flag mr-2 text-amber-400"></i>{{ __('site.claimed_clans') }} ({{ $claimedClans->count() }})</h3>
                     </div>
                     <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                         @foreach($claimedClans as $c)
@@ -353,13 +353,13 @@
                                         <span class="text-amber-400 font-mono text-sm">{{ $c->tag_display ?? '['.$c->tag.']' }}</span>
                                         <span class="text-white text-sm truncate">{{ $c->name }}</span>
                                     </div>
-                                    <div class="text-xs text-gray-500 mt-1">{{ $c->location ?? '—' }} · Founded {{ $c->founded ?? '—' }}</div>
+                                    <div class="text-xs text-gray-500 mt-1">{{ __('site.location_founded', ['location' => $c->location ?? '—', 'year' => $c->founded ?? '—']) }}</div>
                                     <div class="flex gap-2 mt-2">
                                         @if($c->trackerClan)
-                                            <a href="{{ route('clan.show', $c->trackerClan->id) }}" class="text-xs text-amber-400 hover:text-amber-300">View</a>
+                                            <a href="{{ route('clan.show', $c->trackerClan->id) }}" class="text-xs text-amber-400 hover:text-amber-300">{{ __('site.view') }}</a>
                                         @endif
                                         @if($user->id === auth()->id() && $c->trackerClan)
-                                            <a href="{{ route('clan.manage', $c->trackerClan->id) }}" class="text-xs text-amber-400 hover:text-amber-300">Manage</a>
+                                            <a href="{{ route('clan.manage', $c->trackerClan->id) }}" class="text-xs text-amber-400 hover:text-amber-300">{{ __('site.manage') }}</a>
                                         @endif
                                     </div>
                                 </div>
@@ -373,20 +373,20 @@
                 @if($claimedServers->isNotEmpty())
                 <div class="bg-gray-800/50 border border-gray-700 rounded-lg overflow-hidden">
                     <div class="px-4 py-3 bg-gray-900/50 border-b border-gray-700">
-                        <h3 class="text-white font-semibold text-sm uppercase tracking-wide"><i class="fas fa-server mr-2 text-amber-400"></i>Claimed Servers ({{ $claimedServers->count() }})</h3>
+                        <h3 class="text-white font-semibold text-sm uppercase tracking-wide"><i class="fas fa-server mr-2 text-amber-400"></i>{{ __('site.claimed_servers') }} ({{ $claimedServers->count() }})</h3>
                     </div>
                     <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                         @foreach($claimedServers as $sv)
                         <div class="fcard bg-gray-900 border border-gray-700 rounded-lg p-3 hover:border-amber-500">
                             <div class="flex items-start gap-3">
-                                <span class="inline-block w-2.5 h-2.5 mt-2 rounded-full flex-shrink-0 {{ $sv->is_online ? 'bg-green-500' : 'bg-gray-600' }}" title="{{ $sv->is_online ? 'Online' : 'Offline' }}"></span>
+                                <span class="inline-block w-2.5 h-2.5 mt-2 rounded-full flex-shrink-0 {{ $sv->is_online ? 'bg-green-500' : 'bg-gray-600' }}" title="{{ $sv->is_online ? __('messages.online') : __('messages.offline') }}"></span>
                                 <div class="min-w-0 flex-1">
                                     <div class="text-white text-sm font-medium truncate">{{ $sv->hostname_clean ?? $sv->hostname ?? $sv->ip }}</div>
                                     <div class="text-xs text-gray-500 font-mono">{{ $sv->ip }}:{{ $sv->port }}</div>
                                     <div class="flex gap-2 mt-2">
-                                        <a href="{{ route('tracker.server.show', $sv->slug ?: $sv->id) }}" class="text-xs text-amber-400 hover:text-amber-300">View</a>
+                                        <a href="{{ route('tracker.server.show', $sv->slug ?: $sv->id) }}" class="text-xs text-amber-400 hover:text-amber-300">{{ __('site.view') }}</a>
                                         @if($user->id === auth()->id())
-                                            <a href="{{ route('server.manage', $sv->id) }}" class="text-xs text-amber-400 hover:text-amber-300">Manage</a>
+                                            <a href="{{ route('server.manage', $sv->id) }}" class="text-xs text-amber-400 hover:text-amber-300">{{ __('site.manage') }}</a>
                                         @endif
                                     </div>
                                 </div>
