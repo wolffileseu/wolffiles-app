@@ -15,6 +15,7 @@ Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `D
 
 ### Verbessert
 - API-Antworten werden kurz gespeichert (ETag, Age, Cache-Control), Bestenlisten, Spielersuche, Matches und zufällige Datei sind schneller.
+- Map-Seiten warten beim ersten Aufruf nicht mehr auf den Dateispeicher (bis zu 17 s): Die Shader-Liste kommt erst mit der 3D-Ansicht. Auch die Seiten vieler Spieler öffnen schneller.
 - Eigene Limits je Bereich, mit 429 und Retry-After. Suchen: 120 je Minute.
 
 ### Sicherheit

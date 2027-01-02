@@ -400,17 +400,21 @@ Route::get('/tex-proxy/{file_id}/{path}', App\Http\Controllers\TexProxyControlle
 
 // Shader-Liste einer Map (Autoloader fuer den 3D-Viewer)
 Route::get('/bsp-shaders/{file_id}', function (int $file_id) {
-    $urls = \Illuminate\Support\Facades\Cache::remember("bsp-shader-list:{$file_id}", 3600, function () use ($file_id) {
-        $out = [];
-        try {
+    try {
+        $urls = \Illuminate\Support\Facades\Cache::remember("bsp-shader-list:{$file_id}", 3600, function () use ($file_id) {
+            $out = [];
             foreach (\Illuminate\Support\Facades\Storage::disk('s3')->files("bsp/{$file_id}/assets/scripts") as $f) {
                 if (\Illuminate\Support\Str::endsWith(strtolower($f), '.shader')) {
                     $out[] = '/tex-proxy/'.$file_id.'/'.substr($f, strlen("bsp/{$file_id}/assets/"));
                 }
             }
-        } catch (\Throwable $e) {}
-        return $out;
-    });
+
+            return $out;
+        });
+    } catch (\Throwable) {
+        $urls = []; // Speicher nicht erreichbar: nicht merken, der nächste Aufruf versucht es wieder
+    }
+
     return response()->json($urls);
 })->where('file_id', '[0-9]{1,18}')->name('bsp.shaders')->withoutMiddleware(VIEWER_STATELESS);
 // Public API Documentation

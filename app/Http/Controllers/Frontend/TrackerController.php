@@ -868,7 +868,7 @@ class TrackerController extends Controller
                 $current = \DB::table('tracker_player_match_stats')
                     ->where('player_id', $player->id)
                     ->whereNotNull('skill_rating')
-                    ->orderByDesc('match_id')
+                    ->orderByRaw('match_id + 0 DESC') // „+ 0“: sonst liest MariaDB den Index aller Matches statt den des Spielers (7 s)
                     ->value('skill_rating');
                 $enhancedRating = $current !== null ? (float) $current : null;
             }

@@ -27,3 +27,12 @@ it('finds no page for text instead of an id', function (string $address) {
     '/wiki/a/diff/x/1', '/wiki/a/diff/1/x', '/bsp-proxy/abc', '/bsp-proxy/99999999999999999999', '/tex-proxy/abc/t.jpg', '/bsp-shaders/abc',
     '/api/v1/tracker/players/abc/stats', '/api/v1/tracker/servers/99999999999999999999',
 ]);
+
+it('asks the storage for shaders only when the 3D view opens and never remembers a failure', function () {
+    expect(file_get_contents(resource_path('views/frontend/files/show.blade.php')))->not->toContain("disk('s3')->files(");
+    Illuminate\Support\Facades\Storage::shouldReceive('disk')->with('s3')->andThrow(new RuntimeException('weg'));
+    $this->getJson('/bsp-shaders/5')->assertOk()->assertExactJson([]);
+    Illuminate\Support\Facades\Storage::swap($ok = Mockery::mock());
+    $ok->shouldReceive('disk')->andReturn($ok)->shouldReceive('files')->andReturn(['bsp/5/assets/scripts/a.shader', 'bsp/5/assets/scripts/b.txt']);
+    $this->getJson('/bsp-shaders/5')->assertOk()->assertExactJson(['/tex-proxy/5/scripts/a.shader']);
+});
