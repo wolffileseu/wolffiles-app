@@ -685,3 +685,30 @@ it('tells only the receiver about a private message, once per conversation, with
     $write(1);
     expect(sendDms())->toHaveCount(3);
 });
+
+it('shows who wrote a forum post, with picture, role and numbers', function () {
+    Storage::fake('s3');
+    dmTable('user_badges', ['user_id', 'badge_id', 'earned_at']);
+    Schema::table('badges', fn ($t) => [$t->text('name')->nullable(), $t->text('color')->nullable(), $t->text('description')->nullable()]);
+    dmTable('reactions', ['user_id', 'reactable_type', 'reactable_id', 'emoji', 'type']);
+    DB::table('badges')->insert(['id' => 1, 'name' => 'Legend', 'color' => '#FF5722']);
+    DB::table('user_badges')->insert(['user_id' => $this->bob->id, 'badge_id' => 1]);
+    DB::table('forum_categories')->insert(['id' => 1, 'name' => 'Mapping', 'slug' => 'mapping', 'is_locked' => 0]);
+    DB::table('forum_threads')->insert(['id' => 1, 'forum_category_id' => 1, 'user_id' => $this->bob->id, 'title' => 'Terrain', 'slug' => 'terrain', 'is_locked' => 0, 'is_pinned' => 0, 'posts_count' => 3]);
+    foreach ([$this->bob->id, $this->anna->id, 999] as $i => $id) {
+        DB::table('forum_posts')->insert(['forum_thread_id' => 1, 'user_id' => $id, 'body' => 'Text "'.$i.'" <b>', 'created_at' => now()->addSeconds($i)]);
+    }
+    dmFile(['status' => 'approved', 'user_id' => $this->bob->id]);
+    DB::table('users')->where('id', $this->bob->id)->update(['avatar' => 'avatars/b.jpg', 'clan' => 'Wölfe', 'created_at' => '2025-03-01']);
+
+    $url = route('forum.thread', ['mapping', 'terrain'], false);
+    $guest = $this->get($url)->assertOk()
+        ->assertSee('avatars/b.jpg')->assertSee('Wölfe')->assertSee('Thread starter')->assertSee('Legend')
+        ->assertSee('Deleted user')->assertDontSee('forum-quote')->assertDontSee('bob@example.com')->getContent();
+    expect(substr_count($guest, '>Admin<'))->toBe(1); // Anna hat nur super_admin
+
+    $this->actingAs($this->anna)->withCookie('locale', 'de')->get($url)->assertOk()
+        ->assertSee('data-body="Text &quot;0&quot; &lt;b&gt;"', false)->assertSee('/toggle-pin"', false);
+    $this->actingAs($this->bob)->get($url)->assertOk()->assertDontSee('/toggle-pin"', false);
+    $this->get('/forum')->assertOk();
+});

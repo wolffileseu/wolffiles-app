@@ -45,7 +45,7 @@ class ForumPost extends Model
     public function canEdit($user): bool
     {
         if (!$user) return false;
-        if ($user->hasRole(['admin', 'moderator'])) return true;
+        if ($user->isModerator()) return true;
         return $user->id === $this->user_id;
     }
 
@@ -53,7 +53,7 @@ class ForumPost extends Model
     public function canDelete($user): bool
     {
         if (!$user) return false;
-        if ($user->hasRole(['admin', 'moderator'])) return true;
+        if ($user->isModerator()) return true;
         return $user->id === $this->user_id;
     }
 
@@ -61,7 +61,7 @@ class ForumPost extends Model
     public static function canModerate($user): bool
     {
         if (!$user) return false;
-        return $user->hasRole(['admin', 'moderator']);
+        return $user->isModerator();
     }
 
     protected static function booted(): void

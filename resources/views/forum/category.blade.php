@@ -72,7 +72,7 @@
                             </a>
                         </div>
                         <div class="text-sm text-gray-500 mt-1">
-                            {{ __('messages.forum_by') }} <span class="text-gray-300">{{ $thread->user->name }}</span>
+                            {{ __('messages.forum_by') }} <span class="text-gray-300">{{ $thread->user?->name ?? __('messages.forum_deleted_user') }}</span>
                             · {{ $thread->created_at->diffForHumans() }}
                         </div>
                     </div>

@@ -7,6 +7,17 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.85 – 2027-01-02
+
+### Neu
+- Forum: Neben jedem Beitrag stehen jetzt Profilbild, Rolle, Abzeichen, Themenstarter, Zahl der Beiträge und Dateien, Mitglied seit, Clan und ein grüner Punkt, wenn jemand online ist. Name und Bild führen zum Profil.
+- Forum: Zitieren-Knopf, Nummer am Beitrag und Knopf für eine private Nachricht.
+
+### Behoben
+- Forum: Der Hauptaccount (super_admin) wird als Admin angezeigt und kann Themen moderieren.
+- Forum: Beiträge gelöschter Nutzer führen nicht mehr zu einer Fehlerseite.
+- Profil: Der grüne Online-Punkt wurde nie angezeigt.
+
 ## 2.1.84 – 2027-01-02
 
 ### Neu

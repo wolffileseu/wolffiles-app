@@ -32,7 +32,7 @@
                         </div>
                     @endif
                 </div>
-                @if($user->last_activity && $user->last_activity->diffInMinutes() < 10)
+                @if($user->isOnline())
                     <div class="absolute bottom-1 right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-gray-900" style="box-shadow:0 0 6px #22c55e;"></div>
                 @endif
             </div>
