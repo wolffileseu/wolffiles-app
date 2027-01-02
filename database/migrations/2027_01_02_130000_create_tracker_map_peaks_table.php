@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Setting;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -17,6 +18,8 @@ return new class extends Migration
             $table->unique(['server_id', 'map_name']);
             $table->index(['map_name', 'peak']);
         });
+        // Stand eines früheren Anlegens: sonst gälte die leere Tabelle als fertig gerechnet
+        Setting::where('key', 'tracker_map_peaks_last_id')->get()->each->delete();
     }
 
     public function down(): void

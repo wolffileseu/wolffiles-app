@@ -81,6 +81,17 @@ it('corrects deleted sessions with the full run', function () {
     expect(MapPeaks::peak('oasis'))->toBe(1);
 });
 
+it('starts over when the table is created again', function () {
+    play('10:00:00', null);
+    MapPeaks::rebuild();
+    $migration = require database_path('migrations/2027_01_02_130000_create_tracker_map_peaks_table.php');
+    $migration->down();
+    $migration->up();
+    expect(MapPeaks::peak('oasis'))->toBeNull(); // nicht 0: die Tabelle ist leer
+    $this->artisan('tracker:map-peaks')->expectsOutputToContain('neu gerechnet')->assertSuccessful();
+    expect(MapPeaks::peak('oasis'))->toBe(1);
+});
+
 it('starts with a full run and never runs twice at once', function () {
     play('10:00:00', null);
     $lock = Cache::lock('tracker:map-peaks', 60);
