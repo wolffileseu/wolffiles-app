@@ -44,7 +44,7 @@ class SearchController extends Controller
         if ($author = $request->input('author')) {
             $query->where(function ($q) use ($author) {
                 $q->where('original_author', 'like', "%{$author}%")
-                  ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$author}%"));
+                  ->orWhereHas('user', fn ($uq) => $uq->withoutTrashed()->where('is_active', true)->where('name', 'like', "%{$author}%"));
             });
         }
 

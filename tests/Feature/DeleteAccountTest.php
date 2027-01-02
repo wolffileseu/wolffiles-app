@@ -3,13 +3,16 @@
 use App\Actions\DeleteUserAccount;
 use App\Http\Middleware\TrackUserActivity;
 use App\Livewire\Settings\Privacy;
+use App\Models\Donation;
+use App\Models\File;
 use App\Models\User;
+use App\Notifications\FileRated;
 use App\Notifications\Welcome;
 use App\Services\Pm\PmPolicyService;
 use App\Support\TopLists;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\File as Files;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -43,7 +46,9 @@ beforeEach(function () {
     foreach (['private' => 'Meine Maps', 'public' => 'Für alle'] as $seen => $name) {
         DB::table('file_lists')->insert(['user_id' => 5, 'name' => $name, 'visibility' => $seen, 'token' => $seen, 'created_at' => now(), 'updated_at' => now()]);
     }
-    DB::table('pm_conversations')->insert(['id' => 1, 'created_by' => 5, 'type' => 'direct', 'message_count' => 3, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('activity_logs')->insert(['user_id' => 5, 'action' => 'register', 'properties' => json_encode(['name' => 'Anna', 'email' => 'Anna@example.com']), 'ip_address' => '192.0.2.7', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('notifications')->insert(['id' => 'a1', 'type' => 'X', 'notifiable_type' => User::class, 'notifiable_id' => 6, 'data' => json_encode(['comment_id' => 1, 'commenter_name' => 'Anna', 'body' => 'Hallo']), 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('pm_conversations')->insert(['id' => 1, 'created_by' => 5, 'type' => 'direct', 'message_count' => 3, 'last_message_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
     foreach ([1 => 5, 2 => 6, 3 => 5] as $id => $sender) {
         DB::table('pm_messages')->insert(['id' => $id, 'conversation_id' => 1, 'sender_id' => $sender, 'body' => "Text {$id}", 'created_at' => now(), 'updated_at' => now()]);
     }
@@ -60,6 +65,8 @@ function expectAnnaGone(): void
         ->and(json_encode(DB::table('users')->where('id', 5)->first()))->not->toContain('Anna')->not->toContain('Hallo')->not->toContain('995')
         ->and(DB::table('users')->where('id', 5)->first())->deleted_at->not->toBeNull()->deleted_by->toBe('self')
         ->and(DB::table('comments')->value('user_id'))->toBe(5)
+        ->and(json_encode(DB::table('activity_logs')->where('action', 'register')->first()))->not->toContain('Anna')->not->toContain('192.0.2.7')
+        ->and(DB::table('notifications')->value('data'))->toBe('{"comment_id":1,"commenter_name":"User Deleted","body":"Hallo"}')
         ->and(DB::table('favorites')->count())->toBe(0)
         ->and(DB::table('file_lists')->pluck('name')->all())->toBe(['Für alle'])
         ->and(DB::table('pm_messages')->pluck('id')->all())->toBe([1, 2, 3])
@@ -89,6 +96,9 @@ it('shows the right name on the pages', function (Closure $remove, string $label
     DB::table('forum_categories')->insert(['id' => 1, 'name' => 'Allgemein', 'slug' => 'allgemein', 'created_at' => now(), 'updated_at' => now()]);
     DB::table('forum_threads')->insert(['id' => 1, 'forum_category_id' => 1, 'user_id' => 5, 'title' => 'Hilfe zur Map', 'slug' => 'hilfe', 'last_post_user_id' => 5, 'last_post_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
     DB::table('forum_posts')->insert(['forum_thread_id' => 1, 'user_id' => 5, 'body' => 'Mein Beitrag', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('donations')->insert(['user_id' => 5, 'donor_name' => 'Anna B.', 'amount' => 5, 'currency' => 'EUR', 'source' => 'paypal', 'status' => 'completed', 'created_at' => now(), 'updated_at' => now()]);
+    User::find(6)->notifyNow(new FileRated(File::find(1), User::find(5), 4), ['database']);
+    $this->actingAs(User::find(6))->get('/search?author=Anna')->assertSee('Map 3');
     $remove(User::find(5));
     app('auth')->forgetGuards();
 
@@ -98,6 +108,11 @@ it('shows the right name on the pages', function (Closure $remove, string $label
     }
     $this->actingAs(User::find(6))->get(route('dm.show', 1))->assertOk()->assertSee('Text 1')->assertSee($label)->assertDontSee('Anna');
     $this->get(route('dm.inbox'))->assertOk()->assertSee($label)->assertDontSee('Anna');
+    $this->get('/dm/compose?to=5')->assertOk()->assertDontSee('Anna');
+    $this->get('/dm/settings')->assertOk()->assertDontSee('Anna');
+    $this->get('/notifications')->assertOk()->assertSee($label)->assertDontSee('Anna');
+    $this->get('/search?author=Anna')->assertOk()->assertDontSee('Map 3');
+    expect(Donation::first()->display_name)->toBe($label);
     $this->getJson('/api/v1/files/map-3')->assertOk()->assertSee($label)->assertDontSee('Anna');
     expect(TopLists::uploaders()->pluck('name')->all())->not->toContain('Anna')
         ->and(app(PmPolicyService::class)->canSendTo(User::find(6), User::withTrashed()->find(5)))->toMatchArray(['ok' => false, 'reason' => 'recipient_gone']);
@@ -136,8 +151,8 @@ it('throws blocked people out at once, in the browser and in the api', function 
 it('uses the public name on every public page', function () {
     $hits = [];
     foreach (['frontend', 'forum', 'bug', 'components'] as $dir) {
-        foreach (File::allFiles(resource_path("views/{$dir}")) as $file) {
-            if (! str_starts_with($file->getFilename(), 'admin-claim') && preg_match('/(?<!auth\(\))->(user|sender|lastPostUser|editor)\??->name\b/', $file->getContents())) {
+        foreach (Files::allFiles(resource_path("views/{$dir}")) as $file) {
+            if (! str_starts_with($file->getFilename(), 'admin-claim') && preg_match('/(?<!auth\(\))->(user|sender|lastPostUser|editor|reporter|assignee|createdBy|applicant|blocked)\??->name\b|user\.name|user:id,name|sender:id,name/', $file->getContents())) {
                 $hits[] = $file->getRelativePathname();
             }
         }

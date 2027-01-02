@@ -43,6 +43,7 @@ class FileRated extends Notification implements ShouldQueue
         return [
             'file_id'    => $this->file->id,
             'file_title' => $this->file->title,
+            'actor_id' => $this->rater?->id,
             'rater_name' => $this->rater->name,
             'rating'     => $this->rating,
             'url'        => route('files.show', $this->file),

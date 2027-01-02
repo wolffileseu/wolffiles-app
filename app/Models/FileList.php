@@ -107,7 +107,7 @@ class FileList extends Model
     /** Listen von Gesperrten sind weg; wer das eigene Konto gelöscht hat, lässt sie stehen. */
     private static function ownerShows(?User $owner): bool
     {
-        return $owner !== null && (! $owner->isGone() || $owner->deleted_by === 'self');
+        return $owner !== null && (! $owner->isGone() || ($owner->trashed() && $owner->deleted_by !== 'admin'));
     }
 
     /** Hat einer der beiden den anderen blockiert? */

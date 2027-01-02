@@ -495,7 +495,7 @@
                 </div>
                 @if($app->contact)<div class="text-xs text-gray-500 font-mono mt-0.5">{{ $app->contact }}</div>@endif
                 <p class="text-sm text-gray-300 mt-2">{{ $app->message }}</p>
-                <div class="text-xs text-gray-500 font-mono mt-1">{{ $app->created_at->diffForHumans() }}@if($app->applicant) · {{ __('site.user_name', ['name' => $app->applicant->name]) }}@endif</div>
+                <div class="text-xs text-gray-500 font-mono mt-1">{{ $app->created_at->diffForHumans() }}@if($app->applicant) · {{ __('site.user_name', ['name' => $app->applicant->display_name]) }}@endif</div>
             </div>
             @if($app->status === 'pending')
             <div class="flex flex-col gap-2 shrink-0">

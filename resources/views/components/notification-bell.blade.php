@@ -63,6 +63,7 @@
                         $preview = $data['body'] ?? $data['message'] ?? '';
                     }
 
+                    $actor = App\Models\User::actorName($data, (string) $actor);
                     $initials = strtoupper(mb_substr(strip_tags($actor), 0, 2));
                     $colors = ['bg-blue-600','bg-emerald-600','bg-violet-600','bg-rose-600','bg-amber-600','bg-cyan-600'];
                     $avatarColor = $colors[abs(crc32($actor)) % count($colors)];

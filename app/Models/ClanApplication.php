@@ -13,7 +13,7 @@ class ClanApplication extends Model
     protected $casts = ['reviewed_at' => 'datetime'];
 
     public function clan(): BelongsTo { return $this->belongsTo(Clan::class); }
-    public function applicant(): BelongsTo { return $this->belongsTo(User::class, 'applicant_user_id'); }
+    public function applicant(): BelongsTo { return $this->belongsTo(User::class, 'applicant_user_id')->withTrashed(); }
     public function reviewedBy(): BelongsTo { return $this->belongsTo(User::class, 'reviewed_by_user_id'); }
 
     public function scopePending($q) { return $q->where('status', self::STATUS_PENDING); }

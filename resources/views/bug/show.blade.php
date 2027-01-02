@@ -53,8 +53,8 @@
                 </div>
 
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs text-gray-600 dark:text-gray-400 mb-4 pb-4 border-b border-gray-100 dark:border-gray-700">
-                    <div><strong class="block text-gray-500 dark:text-gray-500">{{ __('site.reporter') }}</strong>{{ $task->reporter?->name ?? $task->reporter_name ?? __('site.anonymous') }}</div>
-                    <div><strong class="block text-gray-500 dark:text-gray-500">{{ __('site.assignee') }}</strong>{{ $task->assignee?->name ?? '—' }}</div>
+                    <div><strong class="block text-gray-500 dark:text-gray-500">{{ __('site.reporter') }}</strong>{{ $task->reporter?->display_name ?? $task->reporter_name ?? __('site.anonymous') }}</div>
+                    <div><strong class="block text-gray-500 dark:text-gray-500">{{ __('site.assignee') }}</strong>{{ $task->assignee?->display_name ?? '—' }}</div>
                     <div><strong class="block text-gray-500 dark:text-gray-500">{{ __('site.severity') }}</strong>{{ $task->severity->label() }}</div>
                     <div><strong class="block text-gray-500 dark:text-gray-500">{{ __('site.created') }}</strong>{{ $task->created_at->diffForHumans() }}</div>
                     @if($task->affected_version)

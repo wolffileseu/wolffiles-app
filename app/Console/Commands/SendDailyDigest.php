@@ -94,8 +94,8 @@ class SendDailyDigest extends Command
             ->where('ratings.user_id', '!=', $user->id)
             ->whereBetween('ratings.created_at', [$from, $until])
             ->orderBy('ratings.created_at')
-            ->get(['files.title', 'users.name', 'ratings.rating'])
-            ->map(fn ($r) => ['title' => $r->title, 'user' => $r->name, 'rating' => (int) $r->rating])
+            ->get(['files.title', 'ratings.user_id', 'ratings.rating'])
+            ->map(fn ($r) => ['title' => $r->title, 'user' => User::label(User::withTrashed()->find($r->user_id)), 'rating' => (int) $r->rating])
             ->all();
     }
 

@@ -3,7 +3,7 @@
 @php
     // Recent conversations for the dropdown preview (top 5)
     $dmRecent = \App\Models\Pm\PmParticipant::query()
-        ->with(["conversation.latestMessage" => fn ($q) => $q->withCount(["attachments" => fn ($q) => $q->whereNull("purged_at")]), "conversation.latestMessage.sender:id,name", "conversation.participants.user:id,name"])
+        ->with(["conversation.latestMessage" => fn ($q) => $q->withCount(["attachments" => fn ($q) => $q->whereNull("purged_at")]), "conversation.latestMessage.sender:".App\Models\User::NAME_COLUMNS, "conversation.participants.user:".App\Models\User::NAME_COLUMNS])
         ->where("user_id", auth()->id())
         ->whereNull("deleted_at")
         ->whereNull("left_at")
@@ -47,7 +47,7 @@
                     $isUnread = $part->hasUnread();
                     $others   = $conv->participants
                         ->where("user_id", "!=", auth()->id())
-                        ->pluck("user.name")
+                        ->pluck("user.display_name")
                         ->filter()
                         ->take(2)
                         ->implode(", ");

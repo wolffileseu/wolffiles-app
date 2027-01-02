@@ -29,7 +29,7 @@ class PmUserBlock extends Model
 
     public function blocked(): BelongsTo
     {
-        return $this->belongsTo(User::class, "blocked_id");
+        return $this->belongsTo(User::class, "blocked_id")->withTrashed();
     }
 
     /**

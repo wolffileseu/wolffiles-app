@@ -75,6 +75,16 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
         return $user->display_name ?? __('messages.forum_deleted_user');
     }
 
+    /** Name in einer gespeicherten Benachrichtigung: so, wie das Konto heute heißt. */
+    public static function actorName(array $data, string $saved): string
+    {
+        // Ältere Einträge kennen nur den Kommentar
+        $id = $data['actor_id'] ?? (isset($data['comment_id']) ? Comment::whereKey($data['comment_id'])->value('user_id') : null);
+        $user = $id ? self::withTrashed()->find($id) : null;
+
+        return $user?->isGone() ? $user->display_name : $saved;
+    }
+
     /** An gelöschte Konten geht keine Mail und keine Benachrichtigung mehr. */
     public function notify($instance): void
     {

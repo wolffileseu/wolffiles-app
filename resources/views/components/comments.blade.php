@@ -4,7 +4,7 @@
 @php
     $comments = $commentable->comments()
         ->where('is_approved', true)
-        ->with(['user', 'reactions.user:id,name'])
+        ->with(['user', 'reactions.user:'.App\Models\User::NAME_COLUMNS])
         ->orderBy('created_at', 'desc')
         ->get();
 @endphp

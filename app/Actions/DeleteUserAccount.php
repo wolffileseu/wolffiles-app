@@ -22,6 +22,14 @@ class DeleteUserAccount
             $user->notifications()->delete();
             $user->tokens()->delete();
 
+            // Name, E-Mail und IP stehen auch im Protokoll und in Benachrichtigungen an andere
+            DB::table('activity_logs')->where('user_id', $user->id)->update(['ip_address' => null]);
+            DB::table('activity_logs')->where('user_id', $user->id)->whereIn('action', ['register', 'login', 'contact', 'profile_update'])->update(['properties' => null]);
+            foreach (['commenter_name', 'uploader_name', 'rater_name'] as $key) {
+                $saved = trim((string) json_encode([$key => $user->name]), '{}');
+                DB::table('notifications')->whereRaw('instr(data, ?) > 0', [$saved])->update(['data' => DB::raw('replace(data, '.DB::getPdo()->quote($saved).', '.DB::getPdo()->quote("\"{$key}\":\"User Deleted\"").')')]);
+            }
+
             if ($user->avatar && ! Str::startsWith($user->avatar, ['http://', 'https://'])) {
                 $avatar = $user->avatar;
                 DB::afterCommit(fn () => rescue(fn () => Storage::disk('s3')->delete($avatar)));
