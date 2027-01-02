@@ -1,4 +1,4 @@
-@php($mapTitle = $file->map_name ?: basename((string) $file->bsp_path, '.bsp'))
+@php $mapTitle = $file->map_name ?: basename((string) $file->bsp_path, '.bsp'); @endphp
 {{-- 3D-Ansicht der Map: Knopf auf der Seite, Fenster am Ende des body. Ablauf in public/js/bsp-viewer/viewer.js --}}
 @php
     $asset = fn (string $name) => "/js/bsp-viewer/{$name}?v=".@filemtime(public_path("js/bsp-viewer/{$name}"));
