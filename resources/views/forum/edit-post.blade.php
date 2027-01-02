@@ -24,16 +24,14 @@
 
             <div>
                 <label for="body" class="block text-sm font-medium text-gray-300 mb-2">{{ __('messages.forum_thread_body') }}</label>
-                <textarea name="body" id="body" rows="10"
-                          class="w-full bg-gray-900 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition"
-                          required minlength="3">{{ old('body', $post->body) }}</textarea>
+                @include('forum.partials.bbcode-toolbar', ['value' => $post->body, 'rows' => 14])
                 @error('body')
                     <p class="text-red-400 text-sm mt-1">{{ $message }}</p>
                 @enderror
             </div>
 
             <div class="flex items-center justify-between mt-5">
-                <a href="{{ route('forum.thread', [$post->thread->category, $post->thread]) }}"
+                <a href="{{ $post->url() }}"
                    class="text-gray-400 hover:text-white transition">
                     {{ __('messages.forum_cancel') }}
                 </a>
