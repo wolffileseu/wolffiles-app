@@ -52,6 +52,7 @@ use App\Observers\TelegramObserver;
 use Illuminate\Support\ServiceProvider;
 use App\Models\User;
 use App\Models\WikiArticle;
+use App\Support\SettingStore;
 use App\Models\Comment;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
@@ -64,7 +65,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->scoped(SettingStore::class);
     }
 
     public function boot(): void
