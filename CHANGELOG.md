@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.96 – 2027-01-02
+
+### Behoben
+- Mehrere Verwaltungsbereiche prüfen Rechte jetzt strenger.
+
 ## 2.1.95 – 2027-01-02
 
 ### Verbessert
