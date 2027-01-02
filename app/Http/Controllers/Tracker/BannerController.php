@@ -76,8 +76,8 @@ class BannerController extends Controller
 
         // Cache the fully rendered HTML (60s) — saves both the data queries
         // AND the Blade rendering on every iframe load. Cache key includes
-        // width so different embed sizes don't collide.
-        $cacheKey = "banner:server:{$server->id}:embed:html:w{$width}:v3";
+        // width and the shown blocks so different embeds don't collide.
+        $cacheKey = "banner:server:{$server->id}:embed:html:w{$width}:".implode('', array_map('intval', array_slice($opts, 0, 3))).':v3';
         $html = Cache::remember(
             $cacheKey,
             now()->addSeconds(30),

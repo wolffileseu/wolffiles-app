@@ -10,7 +10,7 @@ function createFileTables(): void
     $schema = Illuminate\Support\Facades\Schema::getFacadeRoot();
     $schema->create('files', function (Illuminate\Database\Schema\Blueprint $t) {
         $t->id();
-        foreach (['title', 'slug', 'version', 'map_name', 'file_name', 'file_path', 'game', 'original_author', 'description', 'map_type', 'youtube_id', 'released', 'file_extension', 'file_hash', 'mime_type', 'readme_content', 'readme_path', 'objectives', 'extracted_metadata', 'bsp_path', 'featured_label'] as $c) {
+        foreach (['title', 'slug', 'version', 'map_name', 'file_name', 'file_path', 'game', 'original_author', 'description', 'map_type', 'youtube_id', 'released', 'file_extension', 'file_hash', 'mime_type', 'readme_content', 'readme_path', 'objectives', 'extracted_metadata', 'bsp_path', 'featured_label', 'mod_compatibility'] as $c) {
             $t->string($c)->nullable();
         }
         $t->string('status')->default('approved');

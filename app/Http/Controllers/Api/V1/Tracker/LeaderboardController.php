@@ -99,9 +99,10 @@ class LeaderboardController extends Controller
         $col = self::METRICS[$metric]['players'];
 
         $q = DB::table('tracker_players as p')
-            ->where('p.is_bot', 0)
+            // + 0 und COALESCE: fast jede Zeile passt, der Index darauf macht die Abfrage nur langsam
+            ->whereRaw('p.is_bot + 0 = 0')
             ->where('p.status', '!=', 'hidden')
-            ->whereNull('p.merged_into');
+            ->whereRaw('COALESCE(p.merged_into, 0) = 0');
 
         if ($metric === 'elo') {
             // elo_games is currently always 0 (not populated); match the working

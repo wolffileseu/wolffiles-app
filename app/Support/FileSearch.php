@@ -114,7 +114,8 @@ class FileSearch
         return array_intersect_key($counts, File::MAP_TYPES);
     }
 
-    private static function escape(string $s): string
+    /** Für LIKE … ESCAPE '!' */
+    public static function escape(string $s): string
     {
         return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $s);
     }

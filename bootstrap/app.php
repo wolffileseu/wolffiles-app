@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'donate/paypal-ipn',
         ]);
+        $middleware->alias(['api.cache' => \App\Http\Middleware\PublicApiCache::class]);
         $middleware->api(append: [
             \App\Http\Middleware\LogApiRequests::class,
         ]);
@@ -25,6 +27,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Die API antwortet auch bei Fehlern mit JSON, selbst wenn der Client kein Accept schickt
+        // (sonst: Weiterleitung zur Startseite bei einem falschen Parameter, HTML bei 404 und 429).
+        $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*') || $request->expectsJson());
+
         // Jede Fehlermeldung im Log mit URL und (bei Livewire) aufgerufener Komponente/Methode,
         // damit Fehler wie "Error while loading page" einer Seite/Aktion zugeordnet werden können.
         $exceptions->context(function (): array {

@@ -12,9 +12,11 @@ use App\Models\File;
 use App\Models\LuaScript;
 use App\Models\Category;
 use App\Support\FileSearch;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
 
 class FileApiController extends Controller
@@ -22,59 +24,50 @@ class FileApiController extends Controller
     /** Was formatFile() je Datei braucht */
     private const LIST_WITH = ['category', 'user', 'screenshots', 'primaryScreenshot'];
 
-    public function search(Request $request): JsonResponse
+    /** Nur diese Spalten: extracted_metadata & Co. sind groß und stehen nicht in der Antwort. */
+    private const LIST_COLUMNS = [
+        'files.id', 'files.title', 'files.slug', 'files.category_id', 'files.user_id', 'files.game', 'files.map_name', 'files.file_size',
+        'files.download_count', 'files.average_rating', 'files.original_author', 'files.released', 'files.released_approx', 'files.objectives',
+        'files.map_type', 'files.youtube_id', 'files.published_at', 'files.mod_compatibility', 'files.readme_content',
+    ];
+
+    public const SORTS = ['newest', 'oldest', 'downloads', 'rating', 'name_asc', 'name_desc', 'size_desc', 'size_asc', 'released_desc', 'released_asc'];
+
+    /** Alle Dateien, mit Filtern, Sortierung und optionaler Suche; je Map die neueste Version. */
+    public function index(Request $request): JsonResponse
     {
         $request->validate([
-            'q' => 'required|string|min:2|max:100',
-            'game' => 'nullable|string',
-            'category' => 'nullable|string',
+            'q' => 'nullable|string|min:2|max:100',
+            'sort' => ['nullable', Rule::in(self::SORTS)],
             'limit' => 'nullable|integer|min:1|max:500',
-        ]);
+        ] + self::filterRules());
 
-        $query = File::approved()->search($request->input('q'));
-
-        if ($game = $request->input('game')) {
-            $query->where('game', $game);
-        }
-        if ($category = $request->input('category')) {
-            $query->whereHas('category', fn ($q) => $q->where('slug', $category));
-        }
+        $text = $request->input('q');
+        $hits = $this->filter(File::approved()->when($text, fn ($q) => $q->search($text)), $request);
 
         // Eine ältere Version führt zur neuesten, wie in den Listen der Website
-        $files = FileSearch::families($query, null, $request->input('q'))->with(self::LIST_WITH)
-            ->limit($request->input('limit', 10))->get();
+        return $this->page($request, FileSearch::families($hits, $request->input('sort'), $text), (int) $request->input('limit', 10));
+    }
 
-        return response()->json([
-            'count' => $files->count(),
-            'results' => $files->map(fn (File $file) => $this->formatFile($file)),
-        ]);
+    public function search(Request $request): JsonResponse
+    {
+        $request->validate(['q' => 'required|string|min:2|max:100']);
+
+        return $this->index($request);
     }
 
     public function latest(Request $request): JsonResponse
     {
-        $query = File::familyHeads()->recent()->with(self::LIST_WITH);
-
-        if ($game = $request->input('game')) {
-            $query->where('game', $game);
-        }
-
-        $files = $query->limit($request->input('limit', 10))->get();
-
-        return response()->json([
-            'count' => $files->count(),
-            'results' => $files->map(fn (File $file) => $this->formatFile($file)),
-        ]);
+        return $this->page($request, $this->heads($request)->recent(), $this->limit($request, 10, 500));
     }
 
     public function random(Request $request): JsonResponse
     {
-        $query = File::approved();
+        $request->validate(self::filterRules());
 
-        if ($game = $request->input('game')) {
-            $query->where('game', $game);
-        }
-
-        $file = $query->inRandomOrder()->with(['category', 'user', 'screenshots'])->first();
+        // Erst nur die Nummer würfeln: sonst sortiert die Datenbank alle Beschreibungen mit
+        $id = $this->filter(File::approved(), $request)->inRandomOrder()->value('files.id');
+        $file = $id ? File::with(self::LIST_WITH)->find($id) : null;
 
         if (!$file) {
             return response()->json(['error' => 'No files found'], 404);
@@ -86,9 +79,7 @@ class FileApiController extends Controller
     public function top(Request $request): JsonResponse
     {
         $period = $request->input('period', 'month');
-        $limit = min((int) $request->input('limit', 10), 25);
-
-        $query = File::familyHeads()->with(self::LIST_WITH);
+        $query = $this->heads($request);
 
         if ($period === 'week') {
             $query->where('published_at', '>=', now()->subWeek());
@@ -96,34 +87,19 @@ class FileApiController extends Controller
             $query->where('published_at', '>=', now()->subMonth());
         }
 
-        $files = $query->orderByDesc('download_count')->limit($limit)->get();
-
-        return response()->json([
-            'period' => $period,
-            'results' => $files->map(fn ($f) => $this->formatFile($f)),
-        ]);
+        return $this->page($request, $query->orderByDesc('download_count'), $this->limit($request, 10, 25), ['period' => $period]);
     }
 
     public function trending(Request $request): JsonResponse
     {
-        $limit = min((int) $request->input('limit', 10), 25);
-
-        $files = File::familyHeads()
-            ->with(self::LIST_WITH)
-            ->orderByDesc('trending_score')
-            ->limit($limit)
-            ->get();
-
-        return response()->json([
-            'results' => $files->map(fn ($f) => $this->formatFile($f)),
-        ]);
+        return $this->page($request, $this->heads($request)->orderByDesc('trending_score'), $this->limit($request, 10, 25));
     }
 
     public function featured(): JsonResponse
     {
         $file = File::approved()
             ->where('is_featured', true)
-            ->with(['category', 'user', 'screenshots'])
+            ->with(self::LIST_WITH)
             ->orderByDesc('updated_at')
             ->first();
 
@@ -158,10 +134,10 @@ class FileApiController extends Controller
     public function byMap(string $mapName): JsonResponse
     {
         $name = strtolower(preg_replace('/\.bsp$/i', '', $mapName));
-        $files = File::approved()->with(['category'])
+        $files = File::approved()->with(self::LIST_WITH)
             ->where(fn ($q) => $q->whereRaw('LOWER(map_name) = ?', [$name])
                 ->orWhere('bsp_path', 'like', '%/' . str_replace(['%', '_'], ['\\%', '\\_'], $name) . '.bsp'))
-            ->orderByDesc('download_count')->limit(10)->get();
+            ->orderByDesc('download_count')->limit(10)->get(self::LIST_COLUMNS);
 
         return response()->json([
             'count' => $files->count(),
@@ -174,9 +150,9 @@ class FileApiController extends Controller
     {
         $file = File::where('slug', $file)->first()
             ?? (ctype_digit($file) ? File::find((int) $file) : null)
-            ?? abort(404);
-        abort_unless($file->isApproved(), 404);
-        $file->load(['category', 'screenshots', 'tags', 'user']);
+            ?? abort(404, 'File not found.');
+        abort_unless($file->isApproved(), 404, 'File not found.');
+        $file->load([...self::LIST_WITH, 'tags']);
 
         $data = $this->formatFile($file);
         $data['description'] = $file->description;
@@ -210,7 +186,7 @@ class FileApiController extends Controller
         $request->validate(['q' => 'required|string|min:2|max:100']);
 
         $query = $request->input('q');
-        $limit = min((int) $request->input('limit', 5), 20);
+        $limit = $this->limit($request, 5, 20);
 
         $articles = WikiArticle::published()
             ->with(['category', 'user'])
@@ -242,7 +218,7 @@ class FileApiController extends Controller
         $request->validate(['q' => 'required|string|min:2|max:100']);
 
         $query = $request->input('q');
-        $limit = min((int) $request->input('limit', 5), 20);
+        $limit = $this->limit($request, 5, 20);
 
         $tutorials = Tutorial::published()
             ->with(['category', 'user'])
@@ -270,6 +246,67 @@ class FileApiController extends Controller
                 'url' => route('tutorials.show', $t->slug),
             ]),
         ]);
+    }
+
+    /** Filter, die alle Dateilisten verstehen. */
+    private static function filterRules(): array
+    {
+        return [
+            'game' => 'nullable|string|max:100',
+            'category' => 'nullable|string|max:255',
+            'type' => ['nullable', Rule::in(array_keys(File::MAP_TYPES))],
+            'author' => 'nullable|string|max:100',
+            'year' => 'nullable|digits:4',
+            'video' => 'nullable|in:0,1,true,false',
+            'offset' => 'nullable|integer|min:0|max:100000',
+        ];
+    }
+
+    private function filter(Builder $query, Request $request): Builder
+    {
+        FileSearch::filters($query, $request); // type, year, video
+        if ($game = $request->input('game')) {
+            $query->where('game', $game);
+        }
+        if ($author = trim((string) $request->input('author'))) {
+            $query->whereRaw("original_author LIKE ? ESCAPE '!'", ['%'.FileSearch::escape($author).'%']);
+        }
+        if ($slug = $request->input('category')) {
+            // Eine Hauptkategorie meint auch ihre Unterkategorien
+            $category = Category::where('slug', $slug)->first();
+            $query->whereIn('category_id', $category ? $category->children()->pluck('id')->push($category->id) : []);
+        }
+
+        return $query;
+    }
+
+    /** Die neuesten Versionen mit den Filtern der Anfrage. */
+    private function heads(Request $request): Builder
+    {
+        $request->validate(self::filterRules());
+
+        return $this->filter(File::familyHeads(), $request);
+    }
+
+    /** Eine Seite der Liste; eine Zeile mehr lesen sagt, ob es weitergeht, ohne alles zu zählen. */
+    private function page(Request $request, Builder $query, int $limit, array $extra = []): JsonResponse
+    {
+        $offset = (int) $request->input('offset', 0);
+        $files = $query->orderByDesc('files.id')->select(self::LIST_COLUMNS)->with(self::LIST_WITH)
+            ->offset($offset)->limit($limit + 1)->get();
+        $more = $files->count() > $limit;
+        $files = $files->take($limit);
+
+        return response()->json($extra + [
+            'count' => $files->count(),
+            'results' => $files->map(fn (File $file) => $this->formatFile($file)),
+            'meta' => ['count' => $files->count(), 'limit' => $limit, 'offset' => $offset, 'has_more' => $more],
+        ]);
+    }
+
+    private function limit(Request $request, int $default, int $max): int
+    {
+        return max(1, min((int) $request->input('limit', $default), $max));
     }
 
     /**

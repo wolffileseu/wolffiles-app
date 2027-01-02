@@ -1078,7 +1078,7 @@ class TrackerController extends Controller
         return response()->json([
             'servers_online' => TrackerServer::where('is_online', true)->count(),
             'servers_tracked' => TrackerServer::active()->count(),
-            'players_online' => TrackerServer::where('is_online', true)->sum('current_players'),
+            'players_online' => (int) TrackerServer::where('is_online', true)->sum('current_players'),
             'players_tracked' => TrackerPlayer::count(),
             'games' => TrackerGame::active()->withCount(['servers' => function ($q) {
                 $q->where('is_online', true);
@@ -1094,7 +1094,7 @@ class TrackerController extends Controller
      */
     public function apiTopServers(Request $request)
     {
-        $limit = min((int) $request->input('limit', 10), 25);
+        $limit = max(1, min((int) $request->input('limit', 10), 25));
         $servers = TrackerServer::with('game')
             ->where('is_online', true)
             ->where('current_players', '>', 0)
@@ -1123,10 +1123,10 @@ class TrackerController extends Controller
      */
     public function apiTopPlayers(Request $request)
     {
-        $limit = min((int) $request->input('limit', 10), 25);
+        $limit = max(1, min((int) $request->input('limit', 10), 25));
         $sort = $request->input('sort', 'elo');
 
-        $query = TrackerPlayer::query();
+        $query = TrackerPlayer::listed()->whereRaw('is_bot + 0 = 0'); // + 0: siehe scopeListed
         match ($sort) {
             'kills' => $query->orderByDesc('total_kills'),
             'playtime' => $query->orderByDesc('total_play_time_minutes'),
@@ -1154,13 +1154,14 @@ class TrackerController extends Controller
      */
     public function apiPlayerSearch(Request $request)
     {
-        $q = $request->input('q', '');
+        $q = is_string($request->input('q')) ? $request->input('q') : '';
         if (strlen($q) < 2) {
             return response()->json(['players' => []]);
         }
 
-        $players = TrackerPlayer::where('name_clean', 'LIKE', "%{$q}%")
-            ->orderByDesc('last_seen_at')
+        $players = TrackerPlayer::listed()->where('name_clean', 'LIKE', "%{$q}%")
+            // Nicht über den Index sortieren: bei seltenen Namen läse MariaDB ihn ganz und holte jede Zeile einzeln
+            ->orderByRaw("COALESCE(last_seen_at, '1970-01-02') DESC")
             ->limit(10)
             ->get()
             ->map(fn ($p) => [
@@ -1180,25 +1181,20 @@ class TrackerController extends Controller
      */
     public function apiServers(Request $request)
     {
-        $gameSlug = (string) $request->input('game', '');
-        $cacheKey = 'tracker:api:servers:' . md5($gameSlug);
+        $query = TrackerServer::active()->where('is_online', true);
 
-        $data = Cache::remember($cacheKey, 15, function () use ($gameSlug) {
-            $query = TrackerServer::active()->where('is_online', true)->with('game');
-
-            if ($gameSlug !== '') {
-                $game = TrackerGame::where('slug', $gameSlug)->first();
-                if ($game) {
-                    $query->where('game_id', $game->id);
-                }
+        if (is_string($slug = $request->input('game')) && $slug !== '') {
+            $game = TrackerGame::where('slug', $slug)->first();
+            if ($game) {
+                $query->where('game_id', $game->id);
             }
+        }
 
-            return $query->orderByDesc('current_players')->limit(2000)->get([
-                'id', 'game_id', 'hostname_html', 'hostname_clean', 'ip', 'port',
-                'current_map', 'current_players', 'max_players', 'gametype',
-                'mod_name', 'country_code', 'is_online', 'needs_password',
-            ]);
-        });
+        $data = $query->with('game')->orderByDesc('current_players')->limit(2000)->get([
+            'id', 'game_id', 'hostname_html', 'hostname_clean', 'ip', 'port',
+            'current_map', 'current_players', 'max_players', 'gametype',
+            'mod_name', 'country_code', 'is_online', 'needs_password',
+        ]);
 
         return response()->json($data);
     }
@@ -1421,7 +1417,13 @@ class TrackerController extends Controller
      */
     public function apiPlayer($id)
     {
-        $player = TrackerPlayer::findOrFail($id);
+        $player = TrackerPlayer::find($id);
+        if ($player?->merged_into) {
+            $player = TrackerPlayer::find($player->merged_into) ?? $player;
+        }
+        if (! $player || $player->status === 'hidden') {
+            return response()->json(['error' => 'player_not_found'], 404);
+        }
         $recentSessions = $player->sessions()
             ->with('server:id,hostname_clean,ip,port')
             ->orderByDesc('started_at')
@@ -1461,7 +1463,7 @@ class TrackerController extends Controller
     public function apiOnline()
     {
         return response()->json([
-            'players_online' => TrackerServer::where('is_online', true)->sum('current_players'),
+            'players_online' => (int) TrackerServer::where('is_online', true)->sum('current_players'),
             'servers_online' => TrackerServer::where('is_online', true)->count(),
         ]);
     }
