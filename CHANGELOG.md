@@ -7,6 +7,21 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.98 – 2027-01-02
+
+### Neu
+- Wiki in mehreren Sprachen: Artikel, Listen, Suche und Kategorien erscheinen in der Sprache des Besuchers. Englisch ist die Hauptsprache, Deutsch steht gleichwertig daneben.
+- Änderungen an veröffentlichten Artikeln warten auf die Freigabe, der bisherige Text bleibt so lange online.
+- Übersicht aller Kategorien, eigene Seite für fehlende Artikel, Weiterleitung nach dem Umbenennen, alle Sprachen in der Sitemap.
+- `wiki:import` legt Artikel und Bilder aus Dateien an, mit Probelauf und Rücknahme.
+
+### Verbessert
+- Bilder stehen am PC neben dem Text.
+
+### Behoben
+- Eingaben im Wiki werden strenger geprüft; Entwürfe sieht nur noch, wer sie sehen darf.
+- Links auf neue Seiten sind nicht mehr rot, sobald es die Seite gibt.
+
 ## 2.1.97 – 2027-01-02
 
 ### Neu

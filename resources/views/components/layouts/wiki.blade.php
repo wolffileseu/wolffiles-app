@@ -4,9 +4,11 @@
     'activeTab'   => 'read',  // read | edit | history | talk
     'pageType'    => 'article', // article | talk
     'sidebarSlot' => null,    // optional extra sidebar items
+    'seo'         => [],
+    'category'    => null,    // Slug der offenen Kategorie
 ])
 
-<x-layouts.app :title="$title ?? __('site.wiki')">
+<x-layouts.app :title="$title ?? __('site.wiki')" :seo="$seo">
     {{-- No-Flash-of-Wrong-Theme: Inline script läuft VOR CSS-paint --}}
     <script>
         (function(){
@@ -36,7 +38,7 @@
 
             <div class="wiki-shell">
             <aside class="wiki-sidebar" id="wiki-sidebar">
-                <x-wiki.sidebar :article="$article">
+                <x-wiki.sidebar :article="$article" :category="$category ?? $article?->category?->slug">
                     @isset($sidebarSlot){{ $sidebarSlot }}@endisset
                 </x-wiki.sidebar>
             </aside>

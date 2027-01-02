@@ -5,38 +5,32 @@
         @if($namespace !== 'main') {{ __('site.namespace_name', ['name' => $namespace]) }} @endif
     </div>
 
-    <div class="wiki-bodycontent">
-        {{-- Alphabet-Navi --}}
-        <div style="margin-bottom: 1rem; font-size: 13px;">
-            <a href="{{ route('wiki.special.all') }}">{{ __('messages.all') }}</a> ·
-            @foreach($letters as $l)
-                <a href="{{ route('wiki.special.all', ['from' => $l]) }}"
-                   style="margin: 0 2px; {{ $startsWith === $l ? 'font-weight: bold; color: var(--wiki-heading);' : '' }}">{{ $l }}</a>
-            @endforeach
-        </div>
+    <nav class="wiki-letters" aria-label="A–Z">
+        <a href="{{ route('wiki.special.all') }}" @if($startsWith === '') aria-current="true" @endif>{{ __('messages.all') }}</a>
+        @foreach($letters as $l)
+            <a href="{{ route('wiki.special.all', ['from' => $l]) }}" @if($startsWith === $l) aria-current="true" @endif>{{ $l }}</a>
+        @endforeach
+    </nav>
 
-        @if($articles->isEmpty())
-            <p>
-                {{ __('site.no_pages_found') }}
-                @if($startsWith) {{ __('site.starting_with_text', ['text' => $startsWith]) }} @endif.
-            </p>
-        @else
-            <ul class="wiki-list" style="column-count: 3; column-gap: 2rem;">
-                @foreach($articles as $a)
+    @if($groups->isEmpty())
+        <p>
+            {{ __('site.no_pages_found') }}
+            @if($startsWith) {{ __('site.starting_with_text', ['text' => $startsWith]) }} @endif
+        </p>
+    @endif
+    @foreach($groups as $letter => $list)
+        <section class="wiki-lettergroup">
+            <h2>{{ $letter }}</h2>
+            <ul class="wiki-columns">
+                @foreach($list as $a)
                     <li>
-                        <a href="{{ route('wiki.show', $a->slug) }}">{{ $a->title }}</a>
-                        @if($a->is_redirect)
-                            <small style="color: var(--wiki-text-muted);">{{ __('site.redirect_2') }}</small>
-                        @endif
+                        <a href="{{ route('wiki.show', $a->slug) }}">{{ $a->localizedTitle() }}</a>
+                        @if($a->is_redirect)<small>{{ __('site.redirect_2') }}</small>@endif
                     </li>
                 @endforeach
             </ul>
+        </section>
+    @endforeach
 
-            {{ $articles->links() }}
-
-            <p style="margin-top: 1rem; color: var(--wiki-text-muted); font-size: 12px;">
-                {{ __('site.n_pages_in_total', ['n' => $articles->total()]) }}
-            </p>
-        @endif
-    </div>
+    <p class="wiki-subtitle">{{ __('site.n_pages_in_total', ['n' => $total]) }}</p>
 </x-layouts.wiki>

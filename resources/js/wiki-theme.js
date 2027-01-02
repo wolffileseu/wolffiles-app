@@ -14,7 +14,7 @@
         }
         const btn = document.querySelector('.wiki-theme-toggle');
         if (btn) {
-            btn.textContent = theme === 'light' ? '🌙 Dark Mode' : '☀️ Light Mode';
+            btn.textContent = theme === 'light' ? btn.dataset.dark : btn.dataset.light;
             btn.dataset.currentTheme = theme;
         }
     }

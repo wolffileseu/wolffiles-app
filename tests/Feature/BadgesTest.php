@@ -12,6 +12,7 @@ use App\Models\File;
 use App\Models\ForumPost;
 use App\Models\User;
 use App\Models\WikiArticle;
+use App\Models\WikiEdit;
 use App\Notifications\BadgeEarned;
 use App\Services\AchievementService;
 use Filament\Facades\Filament;
@@ -53,7 +54,8 @@ beforeEach(function () {
     Schema::create('tracker_claims', fn (Blueprint $t) => [$t->id(), $t->integer('user_id'), $t->string('claimable_type'), $t->integer('claimable_id'), $t->string('status'), $t->timestamp('reviewed_at')->nullable()]);
     Schema::create('notifications', fn (Blueprint $t) => [$t->uuid('id')->primary(), $t->string('type'), $t->morphs('notifiable'), $t->text('data'), $t->timestamp('read_at')->nullable(), $t->timestamps()]);
     foreach (['0001_01_01_000006_create_community_tables', '0001_01_01_000008_create_badges_posts_settings_table', '2025_01_20_000001_add_easter_egg_badge_columns',
-        '2025_02_11_000001_create_wiki_and_tutorials_tables', '2026_03_05_000003_create_forum_posts_table', '2026_12_20_220000_create_reactions_table'] as $file) {
+        '2025_02_11_000001_create_wiki_and_tutorials_tables', '2026_03_05_000003_create_forum_posts_table', '2026_12_20_220000_create_reactions_table',
+        '2026_05_10_000001_extend_wiki_for_mediawiki', '2027_01_02_150000_add_languages_and_edits_to_wiki'] as $file) {
         (require database_path("migrations/{$file}.php"))->up();
     }
     // Stand der Live-Datenbank vor dem Umbau
@@ -419,18 +421,17 @@ it('counts a wiki edit once and checks the editor when it is approved', function
     $owner = member();
     $editor = member(['name' => 'Bob']);
     $category = DB::table('wiki_categories')->insertGetId(['name' => 'Mapping', 'slug' => 'mapping']);
-    $article = WikiArticle::withoutEvents(fn () => WikiArticle::create(['user_id' => $owner->id, 'wiki_category_id' => $category, 'title' => 'A', 'slug' => 'a', 'content' => 'x', 'status' => 'published']));
+    $article = WikiArticle::withoutEvents(fn () => WikiArticle::create(['user_id' => $owner->id, 'wiki_category_id' => $category, 'title' => 'A', 'slug' => 'a', 'content' => 'x', 'status' => 'published', 'published_at' => now()]));
 
-    // Neuer Titel: der Controller und der WikiArticleObserver schreiben je eine Version
+    // Solange die Änderung wartet, zählt sie nicht
     $this->actingAs($editor)->put(route('wiki.update', $article, false), ['title' => 'B', 'content' => 'y', 'wiki_category_id' => $category])->assertSessionHasNoErrors();
-    expect(DB::table('wiki_revisions')->where('user_id', $editor->id)->count())->toBe(2)
-        ->and(AchievementService::statsFor($editor)['wiki_edits'])->toBe(0);
+    expect(AchievementService::statsFor($editor)['wiki_edits'])->toBe(0);
 
     Queue::fake();
     Cache::flush(); // der Job vom Speichern ist gelaufen
-    $article->refresh()->update(['status' => 'published']);
+    WikiEdit::sole()->approve($owner->id);
     expect(AchievementService::statsFor($editor)['wiki_edits'])->toBe(1)
-        ->and(Queue::pushed(CheckUserBadges::class)->pluck('userId')->all())->toEqualCanonicalizing([$owner->id, $editor->id]);
+        ->and(Queue::pushed(CheckUserBadges::class)->pluck('userId')->all())->toContain($editor->id);
 });
 
 it('reports in the full run only what this run has stored', function () {

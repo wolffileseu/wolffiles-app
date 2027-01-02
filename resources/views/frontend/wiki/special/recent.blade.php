@@ -16,7 +16,7 @@
         @if($revisions->isEmpty())
             <p>{{ __('site.no_changes_in_the_chosen_period') }}</p>
         @else
-            <table class="wiki-table" style="width: 100%;">
+            <div class="wiki-tablewrap" tabindex="0"><table class="wiki-table" style="width: 100%;">
                 <thead>
                     <tr>
                         <th style="width: 8rem;">{{ __('site.date') }}</th>
@@ -33,8 +33,8 @@
                             </td>
                             <td>
                                 @if($rev->article)
-                                    <a href="{{ route('wiki.show', $rev->article->slug) }}">{{ $rev->title }}</a>
-                                    <small>{{ __('site.rev_n', ['n' => $rev->revision_number]) }}</small>
+                                    <a href="{{ route('wiki.show', $rev->article->slug) }}">{{ $rev->article->localizedTitle() }}</a>
+                                    <small>{{ __('site.rev_n', ['n' => $rev->revision_number]) }} {{ strtoupper((string) $rev->locale) }}</small>
                                 @else
                                     <em>{{ __('site.title_deleted', ['title' => $rev->title]) }}</em>
                                 @endif
@@ -46,7 +46,7 @@
                         </tr>
                     @endforeach
                 </tbody>
-            </table>
+            </table></div>
         @endif
     </div>
 </x-layouts.wiki>

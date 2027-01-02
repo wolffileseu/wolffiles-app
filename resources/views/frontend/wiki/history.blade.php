@@ -1,5 +1,5 @@
-<x-layouts.wiki :title="__('site.version_history_title', ['title' => $article->title])" :article="$article" active-tab="history" page-type="article">
-    <h1 class="wiki-firstheading">{{ __('site.version_history_title', ['title' => $article->title]) }}</h1>
+<x-layouts.wiki :title="__('site.version_history_title', ['title' => $article->localizedTitle()])" :article="$article" active-tab="history" page-type="article">
+    <h1 class="wiki-firstheading">{{ __('site.version_history_title', ['title' => $article->localizedTitle()]) }}</h1>
     <div class="wiki-subtitle">
         {{ __('site.all_edits_pick_2_versions_to_compare_or_click') }}
     </div>
@@ -18,7 +18,7 @@
                 </span>
             </form>
 
-            <table class="wiki-table" style="width: 100%;">
+            <div class="wiki-tablewrap" tabindex="0"><table class="wiki-table" style="width: 100%;">
                 <thead>
                     <tr>
                         <th style="width: 3rem;">{{ __('site.diff_word') }}</th>
@@ -35,9 +35,9 @@
                             <td style="text-align: center;">
                                 <input type="checkbox" class="diff-check" value="{{ $rev->revision_number }}">
                             </td>
-                            <td><strong>#{{ $rev->revision_number }}</strong></td>
+                            <td><strong>#{{ $rev->revision_number }}</strong> @if($rev->locale)<small>{{ strtoupper($rev->locale) }}</small>@endif</td>
                             <td>{{ $rev->created_at->format('d.m.Y H:i') }}</td>
-                            <td>{{ $rev->user?->name ?? 'Unbekannt' }}</td>
+                            <td>{{ $rev->user?->name ?? __('site.unknown_lower') }}</td>
                             <td>
                                 @if($rev->change_summary)
                                     <em>{{ $rev->change_summary }}</em>
@@ -63,7 +63,7 @@
                         </tr>
                     @endforeach
                 </tbody>
-            </table>
+            </table></div>
 
             {{ $revisions->links() }}
         @endif

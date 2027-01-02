@@ -16,6 +16,14 @@ class WikitextDiff
         $oldLines = preg_split('/\R/', $oldText);
         $newLines = preg_split('/\R/', $newText);
 
+        // Die Matrix wächst mit dem Produkt der Zeilen; zwei riesige Texte sprengen sonst den Speicher
+        if (count($oldLines) * count($newLines) > 2_000_000) {
+            return [
+                ...array_map(fn ($t, $i) => ['type' => 'removed', 'old_line' => $i + 1, 'new_line' => null, 'text' => $t], $oldLines, array_keys($oldLines)),
+                ...array_map(fn ($t, $i) => ['type' => 'added', 'old_line' => null, 'new_line' => $i + 1, 'text' => $t], $newLines, array_keys($newLines)),
+            ];
+        }
+
         $lcs = $this->lcsMatrix($oldLines, $newLines);
         return $this->backtrack($lcs, $oldLines, $newLines, count($oldLines), count($newLines));
     }
@@ -28,7 +36,7 @@ class WikitextDiff
         $hunks = $this->diff($oldText, $newText);
 
         $html = '<table class="wiki-diff-table" style="width:100%; border-collapse:collapse; font-family:ui-monospace,monospace; font-size:13px;">';
-        $html .= '<thead><tr><th style="width:3rem;"></th><th>Alt</th><th style="width:3rem;"></th><th>Neu</th></tr></thead><tbody>';
+        $html .= '<thead><tr><th style="width:3rem;"></th><th>' . e(__('wiki.diff_old')) . '</th><th style="width:3rem;"></th><th>' . e(__('wiki.diff_new')) . '</th></tr></thead><tbody>';
 
         // Pair up hunks: removed+added auf gleicher Zeile darstellen wenn möglich
         $i = 0; $count = count($hunks);
@@ -69,10 +77,10 @@ class WikitextDiff
 
             // unchanged — Context (vor und nach changes, sonst weglassen)
             $html .= '<tr>';
-            $html .= '<td class="wd-num" style="color:#6b7280; text-align:right; padding:2px 6px;">' . ($h['old_line'] ?? '') . '</td>';
-            $html .= '<td style="padding:2px 8px; color:#9ca3af; white-space:pre-wrap;">' . htmlspecialchars($h['text']) . '</td>';
-            $html .= '<td class="wd-num" style="color:#6b7280; text-align:right; padding:2px 6px;">' . ($h['new_line'] ?? '') . '</td>';
-            $html .= '<td style="padding:2px 8px; color:#9ca3af; white-space:pre-wrap;">' . htmlspecialchars($h['text']) . '</td>';
+            $html .= '<td class="wd-num" style="opacity:.6; text-align:right; padding:2px 6px;">' . ($h['old_line'] ?? '') . '</td>';
+            $html .= '<td style="padding:2px 8px; white-space:pre-wrap;">' . htmlspecialchars($h['text']) . '</td>';
+            $html .= '<td class="wd-num" style="opacity:.6; text-align:right; padding:2px 6px;">' . ($h['new_line'] ?? '') . '</td>';
+            $html .= '<td style="padding:2px 8px; white-space:pre-wrap;">' . htmlspecialchars($h['text']) . '</td>';
             $html .= '</tr>';
             $i++;
         }

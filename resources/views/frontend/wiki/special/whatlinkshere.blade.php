@@ -1,8 +1,8 @@
-<x-layouts.wiki :title="__('site.what_links_to_title', ['title' => $article->title])" :article="$article" page-type="article">
-    <h1 class="wiki-firstheading">{{ __('site.what_links_to_title', ['title' => $article->title]) }}</h1>
+<x-layouts.wiki :title="__('site.what_links_to_title', ['title' => $article->localizedTitle()])" :article="$article" page-type="article">
+    <h1 class="wiki-firstheading">{{ __('site.what_links_to_title', ['title' => $article->localizedTitle()]) }}</h1>
     <div class="wiki-subtitle">
         {{ __('site.wiki_pages_linking_to') }}
-        <a href="{{ route('wiki.show', $article->slug) }}">{{ $article->title }}</a>
+        <a href="{{ route('wiki.show', $article->slug) }}">{{ $article->localizedTitle() }}</a>
     </div>
 
     <div class="wiki-bodycontent">
@@ -23,17 +23,8 @@
             </p>
         @else
             <ul class="wiki-list">
-                @foreach($incoming as $link)
-                    <li>
-                        @if($link->fromArticle)
-                            <a href="{{ route('wiki.show', $link->fromArticle->slug) }}">
-                                {{ $link->fromArticle->title }}
-                            </a>
-                            <small style="color: var(--wiki-text-muted);">
-                                — {{ $link->fromArticle->user?->name }}
-                            </small>
-                        @endif
-                    </li>
+                @foreach($incoming as $a)
+                    <li><a href="{{ route('wiki.show', $a->slug) }}">{{ $a->localizedTitle() }}</a></li>
                 @endforeach
             </ul>
             {{ $incoming->links() }}

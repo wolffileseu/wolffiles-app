@@ -15,8 +15,8 @@
             <a href="{{ route('wiki.talk', $article->slug) }}"
                class="wiki-tab {{ $pageType === 'talk' ? 'is-active' : '' }}">
                 {{ __('site.discussion') }}
-                @if($article->talkThreads->count() > 0)
-                    <small>({{ $article->talkThreads->count() }})</small>
+                @if($threads = $article->talkThreads()->count())
+                    <small>({{ $threads }})</small>
                 @endif
             </a>
         @else

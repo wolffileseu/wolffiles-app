@@ -190,11 +190,7 @@ class FileApiController extends Controller
 
         $articles = WikiArticle::published()
             ->with(['category', 'user'])
-            ->where(function ($q) use ($query) {
-                $q->where('title', 'like', "%{$query}%")
-                  ->orWhere('content', 'like', "%{$query}%")
-                  ->orWhere('excerpt', 'like', "%{$query}%");
-            })
+            ->search($query)
             ->limit($limit)
             ->get();
 

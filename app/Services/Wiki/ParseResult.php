@@ -13,7 +13,7 @@ class ParseResult
     /** @var array<int, array{level:int, text:string, anchor:string, number:string}> */
     public array $toc = [];
 
-    /** @var array<int, array{namespace:string, slug:string, title:string, exists:bool}> */
+    /** @var array<int, array{namespace:string, slug:string, title:string}> */
     public array $links = [];
 
     /** @var array<int, string> Slugs der referenzierten Categories */

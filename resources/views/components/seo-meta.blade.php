@@ -42,3 +42,6 @@
 @if(isset($seo['og:url']))
     <link rel="canonical" href="{{ $seo['og:url'] }}">
 @endif
+@foreach($seo['alternates'] ?? [] as $hreflang => $href)
+    <link rel="alternate" hreflang="{{ $hreflang }}" href="{{ $href }}">
+@endforeach

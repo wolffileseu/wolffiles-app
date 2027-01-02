@@ -7,6 +7,8 @@ use App\Models\File;
 use App\Models\Category;
 use App\Models\Page;
 use App\Models\Post;
+use App\Models\WikiArticle;
+use App\Models\WikiCategory;
 
 class SeoService
 {
@@ -118,6 +120,32 @@ class SeoService
                     'lastmod' => $file->updated_at->toW3cString(),
                 ];
             });
+
+        return array_merge($urls, self::wikiUrls());
+    }
+
+    /** Jede Sprache eines Wiki-Artikels als eigene Adresse, mit Verweis auf die anderen. */
+    private static function wikiUrls(): array
+    {
+        $entry = fn (string $url, $date, string $priority, array $alternates = []) => ['url' => $url, 'priority' => $priority,
+            'changefreq' => 'weekly', 'lastmod' => ($date ?? now())->toW3cString(), 'alternates' => $alternates];
+        $urls = [$entry(route('wiki.special.categories'), null, '0.7')];
+
+        foreach (WikiCategory::withCounts()->where('article_count', '>', 0) as $c) {
+            $urls[] = $entry(route('wiki.index', ['category' => $c->slug]), $c->updated_at, '0.6');
+        }
+        foreach (WikiArticle::published()->main()->where('is_redirect', false)->forList()->get() as $a) {
+            $texts = $a->translations->keyBy('locale');
+            if ($texts->count() < 2) {
+                $urls[] = $entry(route('wiki.show', $a->slug), $texts->first()?->updated_at ?? $a->updated_at, '0.7');
+
+                continue;
+            }
+            $links = $texts->map(fn ($t, $l) => route('wiki.show', ['slug' => $a->slug, 'lang' => $l]))->all();
+            foreach ($texts as $l => $t) {
+                $urls[] = $entry($links[$l], $t->updated_at, '0.7', $links + ['x-default' => route('wiki.show', $a->slug)]);
+            }
+        }
 
         return $urls;
     }

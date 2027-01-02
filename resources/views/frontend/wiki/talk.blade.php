@@ -1,8 +1,8 @@
-<x-layouts.wiki :title="__('site.discussion_title', ['title' => $article->title])" :article="$article" active-tab="read" page-type="talk">
-    <h1 class="wiki-firstheading">{{ __('site.discussion_title', ['title' => $article->title]) }}</h1>
+<x-layouts.wiki :title="__('site.discussion_title', ['title' => $article->localizedTitle()])" :article="$article" active-tab="read" page-type="talk">
+    <h1 class="wiki-firstheading">{{ __('site.discussion_title', ['title' => $article->localizedTitle()]) }}</h1>
     <div class="wiki-subtitle">
         {{ __('site.discussions_about_the_article') }}
-        <a href="{{ route('wiki.show', $article->slug) }}">{{ $article->title }}</a>
+        <a href="{{ route('wiki.show', $article->slug) }}">{{ $article->localizedTitle() }}</a>
     </div>
 
     <div class="wiki-bodycontent">
@@ -78,7 +78,7 @@
                                  style="padding: 0.75rem 1rem; border-bottom: 1px solid var(--wiki-border-soft); {{ $msg->reply_to_id ? 'margin-left: 2rem; background: rgba(0,0,0,0.1);' : '' }}">
                                 <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.4rem; font-size: 12px;">
                                     <div>
-                                        <strong style="color: var(--wiki-link);">{{ $msg->user?->name ?? 'Unbekannt' }}</strong>
+                                        <strong style="color: var(--wiki-link);">{{ $msg->user?->name ?? __('site.unknown_lower') }}</strong>
                                         <span style="color: var(--wiki-text-muted); margin-left: 0.5rem;">{{ $msg->created_at->diffForHumans() }}</span>
                                     </div>
                                     @auth
@@ -91,7 +91,7 @@
                                         @endif
                                     @endauth
                                 </div>
-                                <div class="wiki-bodycontent">{!! $msg->content_html ?: e($msg->wikitext) !!}</div>
+                                <div class="wiki-bodycontent">{!! $msg->html() !!}</div>
                             </div>
                         @endforeach
 
