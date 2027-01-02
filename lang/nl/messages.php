@@ -966,4 +966,13 @@ return [
     'sort_relevance' => 'Beste resultaten',
     'sort_released_new' => 'Uitgave: nieuwste eerst',
     'sort_released_old' => 'Uitgave: oudste eerst',
+    'versions' => 'Versies',
+    'versions_count' => ':count versie|:count versies',
+    'version_newest' => 'Nieuwste',
+    'version_current' => 'Deze pagina',
+    'version_older_hint' => 'Er is een nieuwere versie van dit bestand:',
+    'version_released' => 'Uitgebracht: :date',
+    'version_uploaded' => 'Geüpload: :date',
+    'version_downloads' => ':count download|:count downloads',
+    'version_download' => ':title downloaden',
 ];

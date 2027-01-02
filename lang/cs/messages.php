@@ -966,4 +966,13 @@ return [
     'sort_relevance' => 'Nejlepší výsledky',
     'sort_released_new' => 'Vydání: nejnovější',
     'sort_released_old' => 'Vydání: nejstarší',
+    'versions' => 'Verze',
+    'versions_count' => ':count verze|:count verze|:count verzí',
+    'version_newest' => 'Nejnovější',
+    'version_current' => 'Tato stránka',
+    'version_older_hint' => 'K tomuto souboru existuje novější verze:',
+    'version_released' => 'Vydáno: :date',
+    'version_uploaded' => 'Nahráno: :date',
+    'version_downloads' => ':count stažení',
+    'version_download' => 'Stáhnout :title',
 ];

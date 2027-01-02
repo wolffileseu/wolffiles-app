@@ -966,4 +966,13 @@ return [
     'sort_relevance' => 'Best match',
     'sort_released_new' => 'Release: newest first',
     'sort_released_old' => 'Release: oldest first',
+    'versions' => 'Versions',
+    'versions_count' => ':count version|:count versions',
+    'version_newest' => 'Newest',
+    'version_current' => 'This page',
+    'version_older_hint' => 'There is a newer version of this file:',
+    'version_released' => 'Released: :date',
+    'version_uploaded' => 'Uploaded: :date',
+    'version_downloads' => ':count download|:count downloads',
+    'version_download' => 'Download :title',
 ];

@@ -28,7 +28,7 @@ class FileController extends Controller
 {
     public function index(Request $request)
     {
-        $query = File::where('status', 'approved')->with(['category', 'screenshots', 'user', 'tags']);
+        $query = File::where('status', 'approved');
         $search = is_string($request->input('search')) ? $request->input('search') : null;
         FileSearch::text($query, $search);
         FileSearch::filters($query, $request);
@@ -44,12 +44,12 @@ class FileController extends Controller
         if ($tag = $request->input('tag')) {
             $query->whereHas('tags', fn ($q) => $q->where('slug', $tag));
         }
-        FileSearch::sort($query, $request->input('sort'), $search);
-        $files = $query->paginate(24)->withQueryString();
+        $files = FileSearch::families($query, $request->input('sort'), $search)
+            ->with(['category', 'screenshots', 'user', 'tags', 'familyMembers:id,family_id'])->paginate(24)->withQueryString();
         $categories = Category::whereNull('parent_id')
             ->where('is_active', true)
-            ->with(['children' => fn ($q) => $q->withCount(['files as approved_files_count' => fn ($q2) => $q2->where('status', 'approved')])])
-            ->withCount(['files as approved_files_count' => fn ($q) => $q->where('status', 'approved')])
+            ->with(['children' => fn ($q) => $q->withCount(['files as approved_files_count' => fn ($q2) => $q2->familyHeads()])])
+            ->withCount(['files as approved_files_count' => fn ($q) => $q->familyHeads()])
             ->orderBy('sort_order')
             ->get();
         $games = File::where('status', 'approved')->distinct()->pluck('game')->filter();
@@ -69,7 +69,9 @@ class FileController extends Controller
         $file->incrementViews();
         $file->load(['category.parent', 'screenshots', 'user', 'tags', 'comments.user', 'comments.reactions.user:id,name', 'reactions.user:id,name']);
         TrackRecentlyViewed::addFile($file->id);
-        $related = File::where('status', 'approved')
+        $versions = $file->familyVersions();
+        $related = File::familyHeads()
+            ->when($file->family_id, fn ($q, $family) => $q->where(fn ($q2) => $q2->whereNull('family_id')->orWhere('family_id', '!=', $family)))
             ->where('category_id', $file->category_id)
             ->where('id', '!=', $file->id)
             ->limit(6)->get();
@@ -83,7 +85,7 @@ class FileController extends Controller
         $mapLiveStats = $this->getMapLiveStats($file);
 
         return view('frontend.files.show', compact(
-            'file', 'related', 'userRating', 'isFavorited', 'seo', 'jsonLd', 'mapLiveStats'
+            'file', 'versions', 'related', 'userRating', 'isFavorited', 'seo', 'jsonLd', 'mapLiveStats'
         ));
     }
 

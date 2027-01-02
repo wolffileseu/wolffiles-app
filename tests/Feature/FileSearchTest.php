@@ -2,22 +2,10 @@
 
 use App\Models\File;
 use App\Support\FileSearch;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
-    Schema::create('files', function (Blueprint $t) {
-        $t->id();
-        foreach (['title', 'map_name', 'file_name', 'original_author', 'description', 'map_type', 'youtube_id', 'released'] as $c) {
-            $t->string($c)->nullable();
-        }
-        $t->integer('download_count')->default(0);
-        $t->timestamps();
-    });
-    Schema::create('tags', fn (Blueprint $t) => [$t->id(), $t->string('name'), $t->string('slug')]);
-    $pivot = (new File)->tags();
-    Schema::create($pivot->getTable(), fn (Blueprint $t) => [$t->integer($pivot->getForeignPivotKeyName()), $t->integer($pivot->getRelatedPivotKeyName()), $t->string('taggable_type')->nullable()]);
+    createFileTables();
     foreach ([
         ['title' => 'Beach Assault', 'map_name' => 'beach_assault', 'download_count' => 900],
         ['title' => 'MP Beach', 'map_name' => 'mp_beach', 'download_count' => 5, 'map_type' => 'objective', 'released' => '2001-11'],
@@ -28,7 +16,7 @@ beforeEach(function () {
     }
 });
 
-$find = fn (string $q) => FileSearch::sort(FileSearch::text(File::query(), $q), null, $q)->pluck('title')->all();
+$find = fn (string $q) => FileSearch::families(FileSearch::text(File::query(), $q), null, $q)->pluck('title')->all();
 
 it('needs every word, in whatever field it stands', function () use ($find) {
     expect($find('niek tower'))->toBe(['Trick Tower'])

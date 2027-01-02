@@ -71,6 +71,7 @@ class File extends Model
             'extracted_metadata' => 'array',
             'readme_locked' => 'boolean',
             'released_approx' => 'boolean',
+            'family_id' => 'integer',
             'objectives' => 'array',
             'mod_compatibility' => 'array',
             'fastdownload_available' => 'boolean',
@@ -198,6 +199,32 @@ class File extends Model
     public function screenshots(): HasMany { return $this->hasMany(FileScreenshot::class)->orderBy('sort_order'); }
     public function primaryScreenshot() { return $this->hasOne(FileScreenshot::class)->where('is_primary', true); }
     public function versions(): HasMany { return $this->hasMany(FileVersion::class)->orderByDesc('created_at'); }
+
+    /** Alle sichtbaren Versionen dieser Map samt dieser Datei, neueste zuerst (siehe FileFamily). */
+    public function familyMembers(): HasMany
+    {
+        return $this->hasMany(File::class, 'family_id', 'family_id')
+            ->where('status', 'approved')->whereNull('deleted_at')->orderByRaw(self::versionOrder());
+    }
+
+    /**
+     * Versionen für die Anzeige; leer, wenn es nur diese eine gibt.
+     *
+     * @return Collection<int, File>
+     */
+    public function familyVersions(): Collection
+    {
+        $all = $this->family_id ? $this->familyMembers : new Collection;
+
+        return $all->count() > 1 ? $all : new Collection;
+    }
+
+    /** Neueste zuerst: die festgelegte Spitze, dann nach Erscheinung, dann nach Upload. */
+    public static function versionOrder(string $table = 'files'): string
+    {
+        return "CASE WHEN {$table}.id = {$table}.family_id THEN 0 ELSE 1 END, CASE WHEN {$table}.released IS NULL THEN 1 ELSE 0 END, {$table}.released DESC, {$table}.id DESC";
+    }
+
     public function ratings(): HasMany { return $this->hasMany(Rating::class); }
     public function comments(): MorphMany { return $this->morphMany(Comment::class, 'commentable')->whereNull('parent_id'); }
     public function allComments(): MorphMany { return $this->morphMany(Comment::class, 'commentable'); }
@@ -210,6 +237,14 @@ class File extends Model
 
     // Scopes
     public function scopeApproved($query) { return $query->where('status', 'approved'); }
+
+    /** Freigegebene Dateien, je Map nur die neueste. Ist die Spitze gesperrt oder gelöscht, rückt die nächste Version nach. */
+    public function scopeFamilyHeads($query)
+    {
+        return $query->where('files.status', 'approved')->where(fn ($q) => $q->whereNull('files.family_id')
+            ->orWhereRaw("files.id = (SELECT v.id FROM files v WHERE v.family_id = files.family_id AND v.status = 'approved' AND v.deleted_at IS NULL ORDER BY ".self::versionOrder('v').' LIMIT 1)'));
+    }
+
     public function scopePending($query) { return $query->where('status', 'pending'); }
     public function scopeFeatured($query) { return $query->where('is_featured', true); }
     public function scopeForGame($query, string $game) { return $query->where('game', $game); }

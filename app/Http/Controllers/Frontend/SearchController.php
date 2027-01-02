@@ -14,7 +14,7 @@ class SearchController extends Controller
 {
     public function index(Request $request)
     {
-        $query = File::where('status', 'approved')->with(['category', 'screenshots', 'user', 'tags']);
+        $query = File::where('status', 'approved');
 
         // Text search
         $search = is_string($request->input('q')) ? $request->input('q') : null;
@@ -74,10 +74,9 @@ class SearchController extends Controller
             $query->whereHas('screenshots');
         }
 
-        // Sorting
-        FileSearch::sort($query, $request->input('sort'), $search);
-
-        $files = $query->paginate(24)->withQueryString();
+        // Eine Karte je Map, sortiert
+        $files = FileSearch::families($query, $request->input('sort'), $search)
+            ->with(['category', 'screenshots', 'user', 'tags', 'familyMembers:id,family_id'])->paginate(24)->withQueryString();
 
         // Data for filters
         $categories = Category::whereNull('parent_id')->where('is_active', true)

@@ -7,6 +7,15 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.74 – 2027-01-02
+
+### Neu
+- Versionen einer Map gehören jetzt zusammen: In den Listen und in der Suche steht nur noch eine Karte mit der neuesten Version („3 Versionen“), auf der Dateiseite stehen alle Versionen mit eigenem Download. Ältere Seiten verweisen auf die neueste. Jede Datei behält ihre Adresse, Kommentare, Bewertungen und Downloads.
+- Die Suche nach einer älteren Version führt zur Karte der neuesten.
+- Admin: Dateien auswählen und „Als Versionen zusammenfassen“, mit „Aus Versionen lösen“ wieder trennen. `files:group` macht das aus einer Liste, mit Probelauf und Sicherung.
+- API: Die Dateiansicht nennt alle Versionen (`family_id`, `versions`).
+- `youtube:sync` trägt die Map-Videos des YouTube-Kanals stündlich bei den passenden Maps ein: über den Link in der Videobeschreibung oder den genau gleichen Namen. Vorhandene Videos bleiben. Läuft nur mit `YOUTUBE_API_KEY` in der `.env`.
+
 ## 2.1.73 – 2027-01-02
 
 ### Neu

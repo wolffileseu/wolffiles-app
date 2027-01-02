@@ -964,4 +964,13 @@ return [
     'sort_relevance' => 'Meilleurs résultats',
     'sort_released_new' => 'Sortie : récentes d’abord',
     'sort_released_old' => 'Sortie : anciennes d’abord',
+    'versions' => 'Versions',
+    'versions_count' => ':count version|:count versions',
+    'version_newest' => 'La plus récente',
+    'version_current' => 'Cette page',
+    'version_older_hint' => 'Il existe une version plus récente de ce fichier :',
+    'version_released' => 'Sortie : :date',
+    'version_uploaded' => 'Mise en ligne : :date',
+    'version_downloads' => ':count téléchargement|:count téléchargements',
+    'version_download' => 'Télécharger :title',
 ];

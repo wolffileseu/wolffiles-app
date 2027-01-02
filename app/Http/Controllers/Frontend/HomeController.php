@@ -15,14 +15,14 @@ class HomeController extends Controller
         $featuredFiles = Cache::remember('home_featured', 600, function () {
             return File::where('status', 'approved')
                 ->where('is_featured', true)
-                ->with(['category', 'screenshots'])
+                ->with(['category', 'screenshots', 'familyMembers:id,family_id'])
                 ->limit(5)->get();
         });
 
         $latestFiles = Cache::remember('home_latest', 300, function () {
-            return File::where('status', 'approved')
+            return File::familyHeads()
                 ->orderByDesc('created_at')
-                ->with(['category', 'screenshots', 'user'])
+                ->with(['category', 'screenshots', 'user', 'familyMembers:id,family_id'])
                 ->limit(12)->get();
         });
 
@@ -42,7 +42,7 @@ class HomeController extends Controller
                 ->get()
                 ->map(function ($category) {
                     $childIds = $category->children->pluck('id')->toArray();
-                    $category->approved_files_count = File::where('status', 'approved')
+                    $category->approved_files_count = File::familyHeads()
                         ->whereIn('category_id', array_merge([$category->id], $childIds))
                         ->count();
                     return $category;
