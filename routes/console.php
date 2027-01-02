@@ -65,8 +65,8 @@ Schedule::command('servers:suspend-expired')->dailyAt('00:15');
 Schedule::command('servers:terminate-old')->dailyAt('01:00');
 Schedule::command('servers:sync-status')->hourly();
 
-// Omni-Bot: Pull from GitHub every 6 hours
-Schedule::command('omnibot:sync --pull')->everySixHours();
+// Omni-Bot: Änderungen von GitHub holen, liegengebliebene Freigaben noch einmal versuchen
+Schedule::command('omnibot:sync --pull')->everySixHours()->withoutOverlapping();
 
 // Rebuild server rankings every 30 minutes (materialized 30d avg_players snapshot);
 // die Spieler nur, wenn der Ereignis-Job sie nicht gerade erst gerechnet hat

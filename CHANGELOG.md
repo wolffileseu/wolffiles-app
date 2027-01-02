@@ -7,6 +7,16 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.93 – 2027-01-02
+
+### Neu
+- Omni-Bot-Seite neu: Suche, Filter, der echte Zustand jeder Map, eine Liste der meistgesuchten Maps ohne Bots und Anleitungen für ET: Legacy, ET 2.60b und RtCW.
+- Wegpunkte aus Uploads kommen erst nach Freigabe durch einen Admin auf die Seite und zu GitHub.
+
+### Behoben
+- Sicherheit: Verknüpfungen in 7z- und rar-Archiven können keine fremden Dateien mehr ausliefern.
+- Die Bot-Schnittstelle antwortet viel schneller, und die Omni-Bot-Seite ist viermal kleiner.
+
 ## 2.1.92 – 2027-01-02
 
 ### Neu
