@@ -21,10 +21,10 @@ class SiteAnalyticsReport
 
     /**
      * Sekunden, die ein Bericht als frisch gilt. Etwas länger als der
-     * Scheduler-Takt (10 min / 30 min / 6 h), damit normalerweise der
+     * Scheduler-Takt (10 min / 30 min / 2 h / 6 h), damit normalerweise der
      * Scheduler neu rechnet und nicht ein Seitenaufruf.
      */
-    public const FRESH = ['1' => 900, '7' => 900, '30' => 2700, '90' => 25200, 'all' => 25200];
+    public const FRESH = ['1' => 900, '7' => 2700, '30' => 9000, '90' => 25200, 'all' => 25200];
     public const STALE = 172800;
 
     public static function normalize(string $period): string
@@ -90,9 +90,10 @@ class SiteAnalyticsReport
             ->first();
 
         // 3) Länder: Liste (Top 20 nach Aufrufen) und Weltkarte aus einer Abfrage
-        $countryRows = $base()
-            ->selectRaw('country, COUNT(*) as views, COUNT(DISTINCT ip) as visitors')
-            ->whereNotNull('country')
+        // Zweistufig über den Index (country, ip, created_at): COUNT(DISTINCT ip) sortiert je Land alle IPs neu (41 s)
+        $countryRows = DB::query()
+            ->fromSub($base()->selectRaw('country, ip, COUNT(*) as n')->whereNotNull('country')->groupBy('country', 'ip'), 't')
+            ->selectRaw('country, SUM(n) as views, COUNT(*) as visitors')
             ->groupBy('country')
             ->get();
 

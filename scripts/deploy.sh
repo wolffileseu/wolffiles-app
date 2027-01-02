@@ -18,6 +18,7 @@ set -Eeuo pipefail   # -E: ERR-Trap (Rollback) greift auch in Funktionen
 APP_DIR="${APP_DIR:-/var/www/vhosts/wolffiles.eu/httpdocs/wolffiles-app}"
 PHP_BIN="${PHP_BIN:-/opt/plesk/php/8.3/bin/php}"
 HEALTH_URL="${HEALTH_URL:-https://wolffiles.eu/up}"
+SITE_URL="${SITE_URL:-${HEALTH_URL%/up}}"
 LOG_FILE="$APP_DIR/storage/logs/deploy.log"
 
 # --- Sich selbst nach /tmp kopieren: git reset überschreibt dieses Skript ---
@@ -99,6 +100,21 @@ if [ "$PREV" = "$TARGET" ]; then
     echo "Code ist aktuell, aber vendor/ passt nicht zu composer.lock – Deploy läuft trotzdem."
 fi
 
+# Wichtige Seiten noch während der Wartung einmal aufrufen (am Wartungsmodus vorbei), damit nicht der erste Besucher
+# auf kalte Caches wartet. Nur Zugabe: Fehler und Zeitüberschreitungen halten den Deploy nicht auf.
+warm_pages() {
+    local jar page pids=()
+    jar="$(mktemp /tmp/wolffiles-warm.XXXXXX)" || return 0
+    if curl -fsS -o /dev/null --max-time 10 -c "$jar" "$SITE_URL/$WARM_SECRET"; then
+        for page in / /files /forum /statistics /tracker; do
+            curl -sS -o /dev/null --max-time 20 -b "$jar" -w "    $page: %{http_code}, %{time_total} s\n" "$SITE_URL$page" &
+            pids+=("$!")
+        done
+        wait "${pids[@]}"   # nie ohne Nummern: sonst wartet es auch auf das tee der Logdatei
+    fi
+    rm -f "$jar"
+}
+
 rollback() {
     echo "!!! Fehler – Rollback auf $PREV"
     git reset --hard "$PREV"
@@ -119,7 +135,8 @@ CHANGED="$(git diff --name-only "$PREV" "$TARGET")"
 changed() { grep -qE "$1" <<<"$CHANGED"; }
 
 # Eigene Update-Seite statt „503 Service Unavailable“; fehlt sie, gilt die normale Wartungsseite
-artisan down --retry=15 --render="errors::503" || artisan down --retry=15 --refresh=15 || true
+WARM_SECRET="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+artisan down --retry=15 --render="errors::503" --secret="$WARM_SECRET" >/dev/null || artisan down --retry=15 --refresh=15 || true
 
 git reset --hard "$TARGET"
 
@@ -144,7 +161,10 @@ artisan migrate --force
 
 echo "--- Caches"
 artisan optimize:clear
-artisan optimize
+# Blade-Dateien einzeln übersetzen: „optimize“ meldet auch dann Erfolg, wenn genau das scheitert, und dann wartet
+# der erste Besucher jeder Seite darauf. Ohne fertige Ansichten läuft die Website trotzdem, darum kein Abbruch.
+artisan optimize --except=views
+artisan view:cache || echo "WARNUNG: Blade-Dateien nicht vorab übersetzt – erste Aufrufe werden langsam"
 artisan queue:restart
 
 # Tracker-Listener (systemd) neu starten. Erlaubt über /etc/sudoers.d/wolffiles-deploy:
@@ -155,6 +175,9 @@ if sudo -n /usr/bin/systemctl restart wolffiles-tracker-listener.service 2>/dev/
 else
     echo "HINWEIS: tracker-listener nicht neu gestartet (sudo-Regel fehlt, siehe DEPLOY.md)"
 fi
+
+echo "--- Seiten vorwärmen"
+warm_pages || true
 
 artisan up
 

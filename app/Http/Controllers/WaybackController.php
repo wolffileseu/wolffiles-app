@@ -220,8 +220,6 @@ class WaybackController extends Controller
 
     private function hosts(): array
     {
-        return Cache::remember('wayback:hosts', 300, fn () => WaybackPage::query()
-            ->whereIn('site_id', WaybackSite::where('is_public', true)->pluck('id'))
-            ->distinct()->pluck('host')->all());
+        return Cache::remember('wayback:hosts', 300, fn () => WaybackSite::pageHosts(WaybackSite::where('is_public', true)->pluck('id')));
     }
 }

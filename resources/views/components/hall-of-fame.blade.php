@@ -1,13 +1,7 @@
 {{-- Hall of Fame - Top Uploaders --}}
 {{-- Include on homepage or statistics: @include('components.hall-of-fame') --}}
 @php
-    $topUploaders = \App\Models\User::withCount(['files as approved_uploads_count' => function($q) {
-            $q->where('status', 'approved');
-        }])
-        ->having('approved_uploads_count', '>', 0)
-        ->orderByDesc('approved_uploads_count')
-        ->limit(10)
-        ->get();
+    $topUploaders = \App\Support\TopLists::uploaders();
 
     $topDownloaded = \App\Models\File::where('status', 'approved')
         ->with('user')

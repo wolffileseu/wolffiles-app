@@ -22,9 +22,9 @@ class WaybackLive extends Command
             ->where('source', 'live')
             ->whereIn('status', ['queued', 'crawling'])
             ->when($this->argument('domain'), fn ($q, $d) => $q->where('domain', $d))
-            ->withCount(['pages as done_count' => fn ($q) => $q->where('status', 'done')])
-            ->get()
-            ->sortBy(fn ($s) => $s->status === 'queued' ? -1 : $s->done_count)
+            ->get();
+        $counts = $sites->count() > 1 ? WaybackSite::pageCounts() : [];
+        $sites = $sites->sortBy(fn ($s) => $s->status === 'queued' ? -1 : ($counts[$s->id]['done'] ?? 0))
             ->values();
 
         // Jede Website liegt auf einem eigenen Server → parallel (je Server weiter höchstens 1 Anfrage/s)

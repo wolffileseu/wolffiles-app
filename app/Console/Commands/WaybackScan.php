@@ -28,12 +28,12 @@ class WaybackScan extends Command
             WaybackPage::query()->when($this->siteId(), fn ($q, $id) => $q->where('site_id', $id))
                 ->where(fn ($q) => $q->whereNull('scan_status')->orWhere('scan_status', '!=', 'allowed'))->update(['scanned_at' => null]);
         }
-        $hosts = WaybackPage::query()->distinct()->pluck('host')->all();
         $pages = WaybackPage::query()
             ->where('status', 'done')->whereNotNull('s3_key')->whereNull('scanned_at')
             ->when($this->siteId(), fn ($q, $id) => $q->where('site_id', $id))
             ->orderBy('id')->limit((int) $this->option('limit'))->get();
 
+        $hosts = $pages->isEmpty() ? [] : WaybackSite::pageHosts();
         $binary = [];
         $n = ['clean' => 0, 'cleaned' => 0, 'blocked' => 0];
         foreach ($pages as $p) {

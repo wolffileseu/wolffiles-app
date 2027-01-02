@@ -63,18 +63,25 @@ Schedule::command('servers:sync-status')->hourly();
 // Omni-Bot: Pull from GitHub every 6 hours
 Schedule::command('omnibot:sync --pull')->everySixHours();
 
-// Rebuild server rankings every 10 minutes (materialized 30d avg_players snapshot)
-Schedule::command('tracker:rebuild-rankings-30d')->everyThirtyMinutes()->withoutOverlapping()->runInBackground();
+// Rebuild server rankings every 30 minutes (materialized 30d avg_players snapshot);
+// die Spieler nur, wenn der Ereignis-Job sie nicht gerade erst gerechnet hat
+Schedule::command('tracker:rebuild-rankings-30d --min-age=900')->everyThirtyMinutes()->withoutOverlapping()->runInBackground();
 
-// Rebuild top-players snapshot every 30 minutes (very stable cumulative XP ranks)
+// Top-Spieler je Server: alle 10 Minuten nur Server, auf denen gespielt wurde, nachts alle
 Schedule::command('tracker:rebuild-top-players -q')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('tracker:rebuild-top-players --all -q')->dailyAt('04:50')->withoutOverlapping();
+
+// Meiste gleichzeitige Spieler je Map (Dateiseiten): laufend neue Sitzungen, nachts alles neu (gleicht gelöschte Sitzungen ab)
+Schedule::command('tracker:map-peaks')->everyFiveMinutes()->withoutOverlapping()->runInBackground();
+Schedule::command('tracker:map-peaks --all')->dailyAt('05:20')->withoutOverlapping()->runInBackground();
 
 // Hall of Fame / Map-Bestenliste / Waffen-Meta aktiver Server vorberechnen (/servers/{id})
 Schedule::command('tracker:warm-server-stats')->everyTenMinutes()->withoutOverlapping()->runInBackground();
 
 // Admin "Analytics": Berichte vorberechnen (site_analytics hat >20 Mio. Zeilen)
-Schedule::command('analytics:warm --period=1 --period=7')->everyTenMinutes()->withoutOverlapping()->runInBackground();
-Schedule::command('analytics:warm --period=30')->everyThirtyMinutes()->withoutOverlapping()->runInBackground();
+Schedule::command('analytics:warm --period=1')->everyTenMinutes()->withoutOverlapping()->runInBackground();
+Schedule::command('analytics:warm --period=7')->everyThirtyMinutes()->withoutOverlapping()->runInBackground();
+Schedule::command('analytics:warm --period=30')->everyTwoHours(5)->withoutOverlapping()->runInBackground();
 Schedule::command('analytics:warm --period=90 --period=all')->cron('15 */6 * * *')->withoutOverlapping()->runInBackground();
 
 // Refresh offline-server text report every 10 min
