@@ -12,6 +12,7 @@ use App\Models\Demo;
 use App\Models\File;
 use App\Models\ForumThread;
 use App\Models\LuaScript;
+use App\Models\Pm\PmMessage;
 use App\Models\Report;
 use App\Models\Support\Category;
 use App\Models\Support\Message;
@@ -492,7 +493,7 @@ it('lets the team choose the kinds in the settings', function () {
 
     // Ein Moderator sieht nur, was er auch im Admin-Bereich darf
     $mod = dmUser('Mod', [], 'moderator');
-    expect(StaffDm::kindsFor($mod))->toBe(['published', 'comments', 'forum']);
+    expect(StaffDm::kindsFor($mod))->toBe(['pm', 'published', 'comments', 'forum']);
     $this->actingAs($mod)->post('/my/settings/staff-dm', ['kinds' => ['tickets']])->assertSessionHasErrors('kinds.0');
 });
 
@@ -648,4 +649,39 @@ it('explains when the Discord account belongs to another account', function () {
     $fake('12345');
     $this->withSession(['discord_state' => 's'])->get('/auth/discord/callback?code=1&state=s')->assertSessionHas('success');
     expect($this->bob->fresh()->discord_id)->toBe('12345');
+});
+
+it('tells only the receiver about a private message, once per conversation, without its text', function () {
+    discordFake();
+    Schema::table('pm_conversations', fn ($t) => [$t->text('subject')->nullable(), $t->integer('message_count')->default(0)]);
+    dmTable('pm_messages', ['conversation_id', 'sender_id', 'body', 'body_format', 'body_purged_at', 'edited_at']);
+    $max = dmUser('Max', ['pm'], 'moderator');
+    dmUser('Fremd', ['pm']);
+    $this->anna->forceFill(['notification_preferences' => ['discord_dm' => ['kinds' => ['pm'], 'error' => null]]])->save();
+    $join = fn ($c, $u, $more = []) => DB::table('pm_conversation_participants')->insert(['conversation_id' => $c, 'user_id' => $u] + $more + ['muted' => 0]);
+    foreach ([1, 2, 3, 4] as $c) {
+        DB::table('pm_conversations')->insert(['id' => $c]);
+        $join($c, $this->bob->id);
+    }
+    $join(1, $this->anna->id);
+    $join(2, $max->id);
+    $join(3, $this->anna->id, ['last_read_at' => now()->addMinute()]); // schon gelesen
+    $join(4, $this->anna->id, ['muted' => 1]);
+    $write = fn ($c, $as = null) => duringRequest($this, $as ?? $this->bob, fn () => PmMessage::create(['conversation_id' => $c, 'sender_id' => ($as ?? $this->bob)->id, 'body' => 'Geheim '.$c]));
+
+    array_map($write, [1, 1, 1, 2, 3, 4]);
+    $messages = sendDms();
+    expect($messages)->toHaveCount(2)
+        ->and($messages[0]['embeds'][0]['title'])->toBe('Neue private Nachricht')
+        ->and($messages[0]['embeds'][0]['description'])->toContain('Bob')
+        ->and(collect($messages)->map(fn ($m) => $m['embeds'][0]['fields'][0]['value'])->sort()->values()->all())->toBe(['1', '3'])
+        ->and($messages[0]['components'][0]['components'][0]['url'])->toEndWith('/dm/1')
+        ->and(json_encode($messages))->not->toContain('Geheim');
+
+    // Meine Antwort meldet mir nichts, die nächste Nachricht nach dem Zeitfenster schon
+    $write(1, $this->anna);
+    $this->travel(20)->minutes();
+    expect(sendDms())->toHaveCount(2);
+    $write(1);
+    expect(sendDms())->toHaveCount(3);
 });
