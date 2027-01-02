@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.108 – 2027-01-02
+
+### Behoben
+- 3D-Ansicht: Maps werden jetzt auch gefunden, wenn das Archiv eine 7z-Datei ist, mehrere pk3 enthält, Klammern im Namen hat, unter Windows gepackt wurde oder die Map lose darin liegt.
+
 ## 2.1.107 – 2027-01-02
 
 ### Geändert
