@@ -348,6 +348,8 @@ return [
     'direct_message' => 'Wiadomość prywatna',
     'disabled' => 'Wyłączony',
     'disconnect' => 'Rozłącz',
+    'discord_used_by_other_account' => 'To konto Discord jest już połączone z innym kontem Wolffiles. Najpierw rozłącz je tam.',
+    'discord_login_link_first' => 'Konto z tym adresem e-mail już istnieje. Zaloguj się hasłem i połącz Discord w swoim profilu.',
     'discord_account_connected' => 'Połączono konto Discord!',
     'discord_account_disconnected' => 'Odłączono konto Discord.',
     'discord_account_has_no_email_please_register' => 'Konto Discord nie ma adresu e-mail. Najpierw zarejestruj się przez e-mail, a potem połącz Discord.',

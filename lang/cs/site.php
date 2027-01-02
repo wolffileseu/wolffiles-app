@@ -348,6 +348,8 @@ return [
     'direct_message' => 'Soukromá zpráva',
     'disabled' => 'Vypnuto',
     'disconnect' => 'Odpojit',
+    'discord_used_by_other_account' => 'Tento účet Discord je už propojený s jiným účtem Wolffiles. Nejprve ho tam odpojte.',
+    'discord_login_link_first' => 'Účet s touto e-mailovou adresou už existuje. Přihlaste se heslem a propojte Discord ve svém profilu.',
     'discord_account_connected' => 'Účet Discord propojen!',
     'discord_account_disconnected' => 'Účet Discord odpojen.',
     'discord_account_has_no_email_please_register' => 'Účet Discord nemá e-mail. Nejdřív se zaregistrujte e-mailem a pak Discord propojte.',

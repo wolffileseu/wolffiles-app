@@ -348,6 +348,8 @@ return [
     'direct_message' => 'Direct message',
     'disabled' => 'Disabled',
     'disconnect' => 'Disconnect',
+    'discord_used_by_other_account' => 'This Discord account is already connected to another Wolffiles account. Disconnect it there first.',
+    'discord_login_link_first' => 'An account with this email address already exists. Log in with your password and connect Discord in your profile.',
     'discord_account_connected' => 'Discord account connected!',
     'discord_account_disconnected' => 'Discord account disconnected.',
     'discord_account_has_no_email_please_register' => 'Discord account has no email. Please register with email first, then connect Discord.',

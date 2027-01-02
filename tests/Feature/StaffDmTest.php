@@ -642,10 +642,10 @@ it('explains when the Discord account belongs to another account', function () {
     $fake = fn (string $id) => Http::swap(new Factory) ?? Http::fake(['*/oauth2/token' => Http::response(['access_token' => 'x']), '*/users/@me' => Http::response(['id' => $id, 'username' => 'wolf'])]);
 
     $fake($this->anna->discord_id);
-    $this->actingAs($this->bob)->withCookie('locale', 'de')->get('/auth/discord/callback?code=1')->assertRedirect(route('profile.settings'))->assertSessionHas('error');
+    $this->actingAs($this->bob)->withCookie('locale', 'de')->withSession(['discord_state' => 's'])->get('/auth/discord/callback?code=1&state=s')->assertRedirect(route('profile.settings'))->assertSessionHas('error');
     expect($this->bob->fresh()->discord_id)->toBeNull();
 
     $fake('12345');
-    $this->get('/auth/discord/callback?code=1')->assertSessionHas('success');
+    $this->withSession(['discord_state' => 's'])->get('/auth/discord/callback?code=1&state=s')->assertSessionHas('success');
     expect($this->bob->fresh()->discord_id)->toBe('12345');
 });

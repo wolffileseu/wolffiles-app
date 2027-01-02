@@ -348,6 +348,8 @@ return [
     'direct_message' => 'Privébericht',
     'disabled' => 'Uitgeschakeld',
     'disconnect' => 'Ontkoppelen',
+    'discord_used_by_other_account' => 'Dit Discord-account is al aan een ander Wolffiles-account gekoppeld. Ontkoppel het daar eerst.',
+    'discord_login_link_first' => 'Er bestaat al een account met dit e-mailadres. Log in met je wachtwoord en koppel Discord in je profiel.',
     'discord_account_connected' => 'Discord-account gekoppeld!',
     'discord_account_disconnected' => 'Discord-account ontkoppeld.',
     'discord_account_has_no_email_please_register' => 'Je Discord-account heeft geen e-mailadres. Registreer je eerst met e-mail en koppel daarna Discord.',

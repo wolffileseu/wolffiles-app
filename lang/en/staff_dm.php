@@ -80,5 +80,4 @@ return [
     'list_support_tickets' => 'Support tickets',
     'test_title' => 'It works',
     'test_text' => 'From now on you receive the messages you selected in your settings.',
-    'account_taken' => 'This Discord account is already connected to another Wolffiles account. Disconnect it there first.',
 ];
