@@ -69,11 +69,15 @@ var bspViewer = {
         var meta = document.querySelector('meta[name=viewport]');
         pageState = { y: window.scrollY, css: document.body.style.cssText, meta: meta, content: meta && meta.content };
         document.body.style.cssText += ';position:fixed;left:0;right:0;width:100%;overflow:hidden;top:-' + pageState.y + 'px';
+        // Mit Tab oder Vorlesehilfe nicht auf die verdeckte Seite geraten
+        pageState.inert = Array.from(document.body.children).filter(function (el) { return el !== root && !el.inert; });
+        pageState.inert.forEach(function (el) { el.inert = true; });
         if (meta) meta.content = 'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover';
     }
 
     function unlockPage() {
         document.body.style.cssText = pageState.css;
+        pageState.inert.forEach(function (el) { el.inert = false; });
         if (pageState.meta) pageState.meta.content = pageState.content;
         window.scrollTo({ top: pageState.y, left: 0, behavior: 'instant' });
     }
@@ -99,7 +103,7 @@ var bspViewer = {
         });
 
         // Bei feinen Bildschirmen sieht man Kantenglättung kaum, sie kostet aber viel Speicher
-        var options = { antialias: v.ratio < 1.5 };
+        var options = { antialias: (window.devicePixelRatio || 1) < 1.5 };
         var gl = v.gl = canvas.getContext('webgl2', options) || canvas.getContext('webgl', options);
         if (!gl) return fail('webgl');
         gl.clearColor(0.1, 0.12, 0.19, 1.0);
@@ -502,9 +506,10 @@ var bspViewer = {
     }, { passive: false });
 
     window.addEventListener('keydown', function (e) {
-        if (!v.open) return;
+        if (!v.open || e.metaKey) return; // mit Cmd meldet macOS das Loslassen nicht, die Taste bliebe hängen
         var key = e.key.toLowerCase();
         if (key === 'escape') {
+            if (v.locked) return; // gibt nur die Maus frei
             if (!$('bsp-hint').hidden) return hideHint();
             if (root.classList.contains('is-menu')) return toggleMenu(false);
             return closeViewer();
@@ -516,7 +521,7 @@ var bspViewer = {
         if (key === '+' || key === '=') setFarClip(v.farClip * 2);
         if (key === '-' || key === '_') setFarClip(v.farClip / 2);
     });
-    window.addEventListener('keyup', function (e) { v.keys[e.key.toLowerCase()] = false; });
+    window.addEventListener('keyup', function (e) { if (v.open) v.keys[e.key.toLowerCase()] = false; });
 
     // Anderes Fenster, Anruf, App-Wechsel: nichts gedrückt lassen
     window.addEventListener('blur', releaseAll);

@@ -34,6 +34,13 @@ it('has every element the 3D viewer script asks for', function () {
     }
 });
 
-it('does not run code from a map name', function () {
-    expect(mapViewer('en', '</script><img src=x onerror=alert(1)>'))->not->toContain('<img src=x');
+it('does not run code from a map name', function (string $name) {
+    $tags = fn (string $html) => preg_match_all('/<[a-z!\/]/i', $html);
+    expect(mapViewer('en', $name))->not->toContain($name)
+        ->and($tags(mapViewer('en', $name)))->toBe($tags(mapViewer('en', 'oasis')));
+})->with(['</script><img src=x onerror=alert(1)>', '" autofocus onfocus="alert(1)', "' onclick='alert(1)"]);
+
+it('loads every viewer file with a version, so browsers never keep an old one', function () {
+    preg_match_all('#(?:src|href)="(/js/bsp-viewer/[^"]+)"#', mapViewer('en'), $urls);
+    expect($urls[1])->toHaveCount(9)->each->toMatch('/\?v=\d+$/');
 });

@@ -62,6 +62,13 @@
 #bsp-brand { position: absolute; right: 24px; bottom: 24px; color: #4b5563; pointer-events: none; }
 #bsp-brand b { color: rgba(245, 158, 11, .6); }
 .is-touch #bsp-help, .is-touch #bsp-info, .is-touch #bsp-brand { display: none; }
+/* Schmales Fenster mit Maus: Werkzeuge in die zweite Zeile, sonst läge der Schließen-Knopf außerhalb */
+@media (max-width: 720px) {
+    #bsp-viewer:not(.is-touch) #bsp-top { flex-wrap: wrap; padding-bottom: 8px; }
+    #bsp-viewer:not(.is-touch) #bsp-tools { order: 1; width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+    #bsp-info { top: 152px; }
+    #bsp-brand { display: none; }
+}
 
 /* Laden, Fehler, Erklärung */
 .bsp-center { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: calc(72px + var(--t)) calc(24px + var(--r)) calc(24px + var(--b)) calc(24px + var(--l)); text-align: center; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; z-index: 4; }
