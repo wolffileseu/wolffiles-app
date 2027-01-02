@@ -23,8 +23,10 @@ class SetLocale
         $locale = null;
 
         // 1. Explicit switch via URL param
-        if ($request->has('lang') && in_array($request->get('lang'), $supportedLocales)) {
-            $locale = $request->get('lang');
+        // ?locale= stand lange in der Seitenleiste des Wikis und steckt noch in geteilten Links
+        $wanted = $request->get('lang') ?? $request->query('locale');
+        if (is_string($wanted) && in_array($wanted, $supportedLocales, true)) {
+            $locale = $wanted;
 
             cookie()->queue('locale', $locale, 60 * 24 * 365);
             session(['locale' => $locale]);

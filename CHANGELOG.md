@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.88 – 2027-01-02
+
+### Behoben
+- Wiki: Die Sprachauswahl in der Seitenleiste hatte keine Wirkung. Auch alte Links mit `?locale=en` funktionieren jetzt.
+
 ## 2.1.87 – 2027-01-02
 
 ### Geändert
