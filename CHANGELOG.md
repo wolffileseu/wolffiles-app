@@ -7,6 +7,19 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.89 – 2027-01-02
+
+### Neu
+- Abzeichen komplett überarbeitet: 41 Medaillen in Bronze, Silber, Gold, Platin und Diamant, mit eigener Übersichtsseite, Fortschritt und nächsten Zielen.
+- Die besten Abzeichen stehen im Profil und im Forum, in allen acht Sprachen.
+- Admins können besondere Abzeichen von Hand vergeben.
+
+### Behoben
+- Bisher wurde fast nur „First Upload“ vergeben, weil die Vergabe nach Namen suchte, die es nicht gab.
+
+### Hinweis
+- Vor einer späteren Rückkehr zu 2.1.88 oder älter zuerst mit dem neuen Code `php artisan migrate:rollback --step=1` ausführen. Das passt nur, solange `rework_badges` die letzte Migration ist.
+
 ## 2.1.88 – 2027-01-02
 
 ### Behoben
