@@ -170,18 +170,18 @@ class MatchLifecycleHandler extends AbstractHandler
      * Debounced trigger for the 30-day player-ranking (ELO) rebuild.
      *
      * Fires whenever a match closes. A rebuild reads 30 days of sessions (15 s),
-     * so a cache lock allows at most one per 10 minutes; the job runs at the end
-     * of that window and thus includes every match closed in it. The 30-minute
+     * so a cache lock allows at most one per 10 minutes. The lock ends just before
+     * the job runs: every match is either in that job or starts the next one. The 30-minute
      * scheduled rebuild stays as a safety net. afterCommit() so it never fires
      * on a rolled-back transaction.
      */
     private function scheduleRankingRebuild(): void
     {
-        if (Cache::add('tracker:rankings:rebuild-lock', 1, now()->addMinutes(10))) {
+        if (Cache::add('tracker:rankings:rebuild-lock', 1, now()->addSeconds(590))) {
             RebuildPlayerRankings30dJob::dispatch()
                 ->onQueue('tracker-low')
                 ->afterCommit()
-                ->delay(now()->addSeconds(590));
+                ->delay(now()->addMinutes(10));
         }
     }
 

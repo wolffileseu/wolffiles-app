@@ -16,6 +16,9 @@ class SettingStore
 
     private const TTL = 60;
 
+    /** Solange steht nach einer Änderung eine Marke im Cache, damit niemand eben noch gelesene alte Werte ablegt. */
+    private const CHANGED_SECONDS = 5;
+
     /** Längere Werte (Merklisten der Hintergrundläufe) kommen nicht in den Cache, sonst lädt sie jede Seite mit. */
     private const MAX_LENGTH = 8000;
 
@@ -48,10 +51,10 @@ class SettingStore
     public function flush(): void
     {
         $this->rows = null;
-        $this->forget();
+        $this->markChanged();
         if (DB::transactionLevel() > 0) {
             // Erst nach dem Commit sehen andere den neuen Wert, bis dahin könnten sie den alten wieder ablegen
-            DB::afterCommit(fn () => $this->forget());
+            DB::afterCommit(fn () => $this->markChanged());
         }
     }
 
@@ -69,7 +72,7 @@ class SettingStore
             return $rows;
         }
         $rows = $this->read();
-        rescue(fn () => Cache::put(self::CACHE_KEY, $rows, self::TTL), report: false);
+        rescue(fn () => Cache::add(self::CACHE_KEY, $rows, self::TTL), report: false); // überschreibt die Marke nicht
 
         return $rows;
     }
@@ -81,8 +84,8 @@ class SettingStore
             ->all();
     }
 
-    private function forget(): void
+    private function markChanged(): void
     {
-        rescue(fn () => Cache::forget(self::CACHE_KEY), report: false);
+        rescue(fn () => Cache::put(self::CACHE_KEY, 'changed', self::CHANGED_SECONDS), report: false);
     }
 }

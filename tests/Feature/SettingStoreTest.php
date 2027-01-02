@@ -45,6 +45,7 @@ it('keeps types and defaults', function () {
 it('asks the database once, then the cache', function () {
     Setting::set('a', '1');
     nextRequest();
+    $this->travel(6)->seconds();
     expect(countQueries(fn () => array_map(fn ($i) => Setting::get($i % 2 ? 'a' : "fehlt{$i}"), range(1, 33))))->toBe(1);
     nextRequest();
     expect(countQueries(fn () => Setting::get('a')))->toBe(0);
@@ -85,18 +86,36 @@ it('does not put uncommitted values into the shared cache', function () {
     expect(Setting::get('a'))->toBe('neu');
 });
 
+it('does not let a slow reader put the old value back', function () {
+    Setting::set('a', 'alt');
+    nextRequest();
+    $this->travel(1)->minutes();
+    $once = true;
+    DB::listen(function ($query) use (&$once) {
+        if ($once && str_starts_with($query->sql, 'select')) {
+            $once = false;
+            (new Setting)->newQuery()->toBase()->where('key', 'a')->update(['value' => 'neu']); // andere Anfrage speichert genau jetzt
+            (new SettingStore)->flush();
+        }
+    });
+    Setting::get('a');
+    nextRequest();
+    expect(Setting::get('a'))->toBe('neu');
+});
+
 it('reads long lists on their own', function () {
     $long = range(1, 5000);
     Setting::set('lang', $long, 'json');
     nextRequest();
+    $this->travel(6)->seconds();
     expect(Setting::get('lang'))->toBe($long)
-        ->and(strlen(serialize(Cache::get(SettingStore::CACHE_KEY))))->toBeLessThan(500);
+        ->and(strlen(serialize(Cache::get(SettingStore::CACHE_KEY))))->toBeBetween(15, 500);
 });
 
 it('works without the cache server', function () {
     Setting::set('a', 'da');
     nextRequest();
-    Cache::shouldReceive('get', 'put', 'forget')->andThrow(new RuntimeException('Redis weg'));
+    Cache::shouldReceive('get', 'put', 'add')->andThrow(new RuntimeException('Redis weg'));
     expect(Setting::get('a'))->toBe('da');
     Setting::set('a', 'neu');
     expect(Setting::get('a'))->toBe('neu');

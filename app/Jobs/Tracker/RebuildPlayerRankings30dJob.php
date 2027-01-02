@@ -29,7 +29,7 @@ class RebuildPlayerRankings30dJob implements ShouldQueue
     public function handle(Ranking30dService $service): void
     {
         $start = microtime(true);
-        $count = $service->recalculatePlayers(300);
+        $count = $service->recalculatePlayers();
         $elapsed = round(microtime(true) - $start, 2);
 
         Log::info('Event-triggered 30d player ranking rebuild', [

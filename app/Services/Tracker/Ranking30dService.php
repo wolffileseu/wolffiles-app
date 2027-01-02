@@ -5,6 +5,7 @@ namespace App\Services\Tracker;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class Ranking30dService
 {
@@ -68,15 +69,18 @@ class Ranking30dService
         });
     }
 
-    /** Austausch in einem Zug: Besucher sehen nie eine leere oder halbe Rangliste (TRUNCATE bestätigt sofort). */
+    /**
+     * Austausch in einem Zug: Besucher sehen nie eine leere oder halbe Rangliste (TRUNCATE bestätigt sofort).
+     * Ohne Fremdschlüssel-Prüfung, denn die sperrt jeden Spieler bis zum Ende: Poller und ELO-Rechnung müssten warten.
+     */
     private function replace(string $table, array $rows): void
     {
-        DB::transaction(function () use ($table, $rows) {
+        Schema::withoutForeignKeyConstraints(fn () => DB::transaction(function () use ($table, $rows) {
             DB::table($table)->delete();
             foreach (array_chunk($rows, 500) as $chunk) {
                 DB::table($table)->insert($chunk);
             }
-        });
+        }));
     }
 
     private function doRecalculateServers(): int

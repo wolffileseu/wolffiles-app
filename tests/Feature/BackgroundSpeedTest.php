@@ -70,6 +70,13 @@ it('rebuilds the 30 day ranking at most every few minutes and never shows it emp
     expect($service->recalculatePlayers(300))->toBe(2)
         ->and(DB::table('tracker_player_rankings_30d')->orderBy('rank')->pluck('player_id')->all())->toBe([2, 1]);
 
+    // Mit Fremdschlüssel-Prüfung sperrt der Austausch alle Spieler, solange er läuft, und Poller und ELO warten
+    $queries = [];
+    DB::listen(function ($q) use (&$queries) { $queries[] = strtolower($q->sql); });
+    $service->recalculatePlayers();
+    $first = fn (string $part) => array_key_first(array_filter($queries, fn ($sql) => str_contains($sql, $part)));
+    expect($first('foreign_keys = 0') ?? $first('foreign_keys = off'))->toBeInt()->toBeLessThan($first('insert into "tracker_player_rankings_30d"'));
+
     Schema::create('tracker_player_snapshots', fn ($t) => [$t->id(), $t->integer('player_id'), $t->string('name')->nullable(), $t->timestamp('polled_at')]);
     $page = fn () => app(TrackerExtendedController::class)->playerRankings(new Request)->getData()['rankings'];
     expect($page()->total())->toBe(2);
@@ -88,6 +95,26 @@ it('rebuilds the 30 day ranking at most every few minutes and never shows it emp
     $this->travel(6)->minutes();
     $trigger();
     Queue::assertPushed(RebuildPlayerRankings30dJob::class, 2);
+});
+
+it('includes every match that ended while a ranking rebuild was waiting', function () {
+    Queue::fake();
+    $this->freezeTime();
+    $handler = app(MatchLifecycleHandler::class);
+    $trigger = fn () => (new ReflectionMethod($handler, 'scheduleRankingRebuild'))->invoke($handler);
+    $trigger();
+    $runs = Queue::pushed(RebuildPlayerRankings30dJob::class)->first()->delay;
+    $this->travelTo($runs->copy()->subMinute()); // Match vor dem Lauf: schon enthalten
+    $trigger();
+    Queue::assertPushed(RebuildPlayerRankings30dJob::class, 1);
+    $this->travelTo($runs->copy()); // spätestens ab dem Lauf muss ein neuer folgen
+    $trigger();
+    Queue::assertPushed(RebuildPlayerRankings30dJob::class, 2);
+
+    // Auch wenn der Zeitplan gerade erst gerechnet hat: der Job rechnet neu, sonst fehlt das letzte Match
+    $service = Mockery::mock(Ranking30dService::class);
+    $service->shouldReceive('recalculatePlayers')->once()->withNoArgs()->andReturn(1);
+    (new RebuildPlayerRankings30dJob)->handle($service);
 });
 
 it('recalculates server statistics only after a new match and leaves bots out', function () {
