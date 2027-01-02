@@ -7,6 +7,15 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.86 – 2027-01-02
+
+### Neu
+- Forum: Beim Bearbeiten eines Beitrags gibt es dieselbe BBCode-Leiste mit Vorschau wie beim Schreiben. Nach dem Speichern geht es zurück zum Beitrag.
+
+### Behoben
+- Forum: Die geteilte Ansicht zeigt auch, was über die Knöpfe eingefügt wird.
+- Forum: Die Vorschau sichert Anführungszeichen ab. Fremder Text konnte sonst beim Zitieren Code in die Vorschau bringen.
+
 ## 2.1.85 – 2027-01-02
 
 ### Neu

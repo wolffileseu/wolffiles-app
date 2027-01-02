@@ -1,3 +1,4 @@
+{{-- value: vorhandener Text beim Bearbeiten, rows: Höhe des Felds --}}
 <div x-data="bbcodeEditor()" class="bbcode-editor">
     {{-- Toolbar --}}
     <div class="flex flex-wrap items-center gap-1 p-2 bg-gray-900 border border-gray-700 rounded-t-lg">
@@ -70,14 +71,14 @@
         {{-- Textarea --}}
         <div x-show="tab !== 'preview'">
             <textarea x-ref="textarea"
-                      name="body"
-                      :rows="tab === 'split' ? '12' : '8'"
+                      name="body" id="body"
+                      :rows="tab === 'split' ? {{ max(12, $rows ?? 8) }} : {{ $rows ?? 8 }}"
                       class="w-full bg-gray-900 border-0 px-4 py-3 text-white placeholder-gray-500 focus:ring-0 resize-y font-mono text-sm"
                       :class="tab === 'split' ? 'rounded-bl-lg' : 'rounded-b-lg'"
                       placeholder="{{ __('messages.forum_thread_body_placeholder') }}"
                       required
                       minlength="3"
-                      @input="if(tab === 'split') updatePreview()">{{ old('body') }}</textarea>
+                      @input="if(tab === 'split') updatePreview()">{{ old('body', $value ?? '') }}</textarea>
         </div>
 
         {{-- Preview --}}
@@ -105,6 +106,7 @@ function bbcodeEditor() {
             const after = ta.value.substring(e);
             ta.value = before + '[' + tag + ']' + sel + '[/' + tag + ']' + after;
             ta.focus();
+            ta.dispatchEvent(new Event('input'));
             ta.selectionStart = s + tag.length + 2;
             ta.selectionEnd = s + tag.length + 2 + sel.length;
         },
@@ -118,6 +120,7 @@ function bbcodeEditor() {
             const s = ta.selectionStart;
             ta.value = ta.value.substring(0, s) + '[url=' + url + ']' + text + '[/url]' + ta.value.substring(ta.selectionEnd);
             ta.focus();
+            ta.dispatchEvent(new Event('input'));
         },
 
         insertImg() {
@@ -127,6 +130,7 @@ function bbcodeEditor() {
             const s = ta.selectionStart;
             ta.value = ta.value.substring(0, s) + '[img]' + url + '[/img]' + ta.value.substring(ta.selectionEnd);
             ta.focus();
+            ta.dispatchEvent(new Event('input'));
         },
 
         insertList() {
@@ -134,6 +138,7 @@ function bbcodeEditor() {
             const s = ta.selectionStart;
             ta.value = ta.value.substring(0, s) + '[list]\n[*]Item 1\n[*]Item 2\n[*]Item 3\n[/list]' + ta.value.substring(ta.selectionEnd);
             ta.focus();
+            ta.dispatchEvent(new Event('input'));
         },
 
         insertYoutube() {
@@ -143,6 +148,7 @@ function bbcodeEditor() {
             const s = ta.selectionStart;
             ta.value = ta.value.substring(0, s) + '[youtube]' + url + '[/youtube]' + ta.value.substring(ta.selectionEnd);
             ta.focus();
+            ta.dispatchEvent(new Event('input'));
         },
 
         insertHr() {
@@ -150,6 +156,7 @@ function bbcodeEditor() {
             const s = ta.selectionStart;
             ta.value = ta.value.substring(0, s) + '[hr]' + ta.value.substring(ta.selectionEnd);
             ta.focus();
+            ta.dispatchEvent(new Event('input'));
         },
 
         updatePreview() {
@@ -160,8 +167,8 @@ function bbcodeEditor() {
         parseBBCode(text) {
             if (!text.trim()) return '<span class="text-gray-600 italic">Preview...</span>';
 
-            // Escape HTML
-            text = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+            // HTML absichern, auch Anführungszeichen: Der Text kann von jemand anderem sein (Zitat, Bearbeiten)
+            text = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
 
             // BBCode to HTML
             const rules = [

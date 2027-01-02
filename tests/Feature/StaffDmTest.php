@@ -712,3 +712,17 @@ it('shows who wrote a forum post, with picture, role and numbers', function () {
     $this->actingAs($this->bob)->get($url)->assertOk()->assertDontSee('/toggle-pin"', false);
     $this->get('/forum')->assertOk();
 });
+
+it('edits a forum post with the full toolbar and returns to the post', function () {
+    DB::table('forum_categories')->insert(['id' => 1, 'name' => 'Mapping', 'slug' => 'mapping', 'is_locked' => 0]);
+    DB::table('forum_threads')->insert(['id' => 1, 'forum_category_id' => 1, 'user_id' => $this->bob->id, 'title' => 'Terrain', 'slug' => 'terrain', 'is_locked' => 0, 'posts_count' => 16]);
+    foreach (range(1, 16) as $i) {
+        DB::table('forum_posts')->insert(['id' => $i, 'forum_thread_id' => 1, 'user_id' => $this->bob->id, 'body' => '[b]Alt[/b] </textarea>', 'created_at' => now()->addSeconds($i)]);
+    }
+    $this->actingAs($this->anna)->get('/forum/post/16/edit')->assertOk()
+        ->assertSee('bbcodeEditor()', false)->assertSee('[b]Alt[/b] &lt;/textarea&gt;', false)->assertSee('terrain?page=2#post-16', false);
+    $this->put('/forum/post/16', ['body' => '[i]Neu[/i]'])->assertRedirect(route('forum.thread', ['mapping', 'terrain', 'page' => 2]).'#post-16');
+    $this->put('/forum/post/3', ['body' => 'x'])->assertSessionHasErrors('body');
+    $this->put('/forum/post/3', ['body' => 'Neu'])->assertRedirect(route('forum.thread', ['mapping', 'terrain']).'#post-3');
+    expect(DB::table('forum_posts')->find(16)->body)->toBe('[i]Neu[/i]');
+});

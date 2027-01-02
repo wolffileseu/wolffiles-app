@@ -11,6 +11,9 @@ class ForumPost extends Model
 {
     use HasReactions, SoftDeletes;
 
+    /** Beiträge je Seite im Thema */
+    public const PER_PAGE = 15;
+
     protected $fillable = [
         'forum_thread_id', 'user_id', 'body',
         'is_solution', 'edited_at', 'edited_by',
@@ -34,6 +37,15 @@ class ForumPost extends Model
     public function editor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'edited_by');
+    }
+
+    /** Adresse des Beitrags, auch wenn er nicht auf der ersten Seite steht. */
+    public function url(): string
+    {
+        $before = $this->created_at ? $this->thread->posts()->where('created_at', '<', $this->created_at)->count() : 0;
+        $page = intdiv($before, self::PER_PAGE) + 1;
+
+        return route('forum.thread', array_filter([$this->thread->category, $this->thread, 'page' => $page > 1 ? $page : null])).'#post-'.$this->id;
     }
 
     public function getIsFirstPostAttribute(): bool
