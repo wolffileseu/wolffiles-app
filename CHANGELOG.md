@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.104 – 2027-01-02
+
+### Behoben
+- Etwa jeder hundertste Seitenaufruf hing bis zu 25 Sekunden, weil dabei alte Sitzungen aufgeräumt wurden. Das passiert jetzt nachts im Hintergrund, und Suchroboter legen keine Sitzungen mehr an.
+
 ## 2.1.103 – 2027-01-02
 
 ### Neu

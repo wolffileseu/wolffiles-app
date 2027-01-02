@@ -168,3 +168,5 @@ Schedule::command('youtube:sync')->everyTenMinutes()->when(fn () => filled(confi
 Schedule::command('stats:storage')->dailyAt('06:45')->runInBackground()->withoutOverlapping(120);
 // Sitemap für Suchmaschinen (fertige Dateien, /sitemap.xml baut nichts mehr selbst)
 Schedule::command('sitemap:build')->hourlyAt(35)->runInBackground()->withoutOverlapping(30);
+// Abgelaufene Sitzungen löschen (session.lottery ist aus)
+Schedule::command('sessions:prune')->dailyAt('04:10')->runInBackground()->withoutOverlapping(60);
