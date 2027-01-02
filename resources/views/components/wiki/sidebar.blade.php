@@ -51,7 +51,6 @@
 @endif
 
 {{-- Theme Toggle --}}
-<h6>{{ __('site.ad') }}</h6>
 <button type="button" class="wiki-theme-toggle">☀️ {{ __('messages.light_mode') }}</button>
 
 {{-- Custom slot content --}}

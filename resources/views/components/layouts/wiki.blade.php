@@ -27,7 +27,7 @@
 
     <div class="wiki-skin">
         <div class="wiki-container">
-            <button class="wiki-mobile-toggle" type="button">☰ {{ __('site.menu') }}</button>
+            <button class="wiki-mobile-toggle" type="button" aria-expanded="false" aria-controls="wiki-sidebar">☰ {{ __('site.menu') }}</button>
 
             <x-wiki.tabs
                 :article="$article"
@@ -35,7 +35,7 @@
                 :page-type="$pageType" />
 
             <div class="wiki-shell">
-            <aside class="wiki-sidebar">
+            <aside class="wiki-sidebar" id="wiki-sidebar">
                 <x-wiki.sidebar :article="$article">
                     @isset($sidebarSlot){{ $sidebarSlot }}@endisset
                 </x-wiki.sidebar>
