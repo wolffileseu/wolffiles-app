@@ -63,3 +63,38 @@ it('never overwrites what somebody entered', function () use ($analyse) {
 it('leaves files alone that are not maps', function () use ($analyse) {
     expect($analyse(['category_id' => 3])->only(['map_type', 'released', 'objectives']))->toBe(['map_type' => null, 'released' => null, 'objectives' => null]);
 });
+
+it('keeps what an admin enters while the archive is still being read', function () use ($analyse) {
+    // Der Job merkt sich die Textdateien nach dem Durchsuchen: genau dann speichert jemand im Admin
+    Illuminate\Support\Facades\Event::listen(Illuminate\Cache\Events\KeyWritten::class, fn () => DB::table('files')->where('id', 7)
+        ->update(['released' => '2001', 'map_type' => 'fun', 'map_name' => 'face_final', 'game' => 'RtCW']));
+
+    expect($analyse([])->only(['released', 'released_approx', 'map_type', 'map_name', 'game']))
+        ->toBe(['released' => '2001', 'released_approx' => false, 'map_type' => 'fun', 'map_name' => 'face_final', 'game' => 'RtCW']);
+});
+
+it('reads only a limited amount of text from an upload, no matter how many pk3 are in it', function () {
+    $path = tempnam(sys_get_temp_dir(), 'wf-bomb-');
+    $inner = tempnam(sys_get_temp_dir(), 'wf-bomb-');
+    $zip = new ZipArchive;
+    $zip->open($inner, ZipArchive::OVERWRITE);
+    $zip->addFromString('maps/a.bsp', 'x');
+    for ($i = 0; $i < 30; $i++) {
+        $zip->addFromString("maps/a{$i}.objdata", str_repeat('a', 250000));
+    }
+    $zip->close();
+    $zip->open($path, ZipArchive::OVERWRITE);
+    for ($i = 0; $i < 4; $i++) {
+        $zip->addFile($inner, "{$i}.pk3");
+    }
+    $zip->close();
+    $analyzer = new App\Services\FileAnalyzerService;
+    $facts = $analyzer->analyze($path, 'x.zip')['map_facts'];
+    $analyzer->cleanup();
+    unlink($path);
+    unlink($inner);
+
+    expect($facts)->toHaveCount(4)
+        ->and(array_sum(array_map(fn ($pk3) => strlen(implode('', $pk3['objdata'])), $facts)))->toBeLessThanOrEqual(4 * 1024 * 1024)
+        ->and(App\Support\MapFacts::derive($facts, ['ctf_a'], 'ET', new DateTimeImmutable))->toBe([]); // nicht alles gelesen: nichts behaupten
+});

@@ -174,3 +174,38 @@ it('shows the suggestion in the file list of the admin', function () use ($login
     $list->callTableAction('dismiss_version', $other);
     expect($other->fresh()->versionSuggestion())->toBeNull()->and(FileVersionSuggestion::whereNotNull('dismissed_at')->count())->toBe(1);
 });
+
+it('never lets the hint of the uploader break an upload', function () use ($new) {
+    $file = $new(['title' => 'Radar b3']);
+    Schema::drop('file_version_suggestions');
+    VersionSuggestions::fromUploader($file, 10);
+
+    expect(File::find(50))->not->toBeNull();
+});
+
+it('offers the uploader no file that is not public', function () {
+    DB::table('files')->whereIn('id', [9, 10])->update(['status' => 'pending']);
+    expect(VersionSuggestions::find('Radar b3', null, 2, 'ET'))->toBeNull();
+
+    DB::table('files')->whereIn('id', [9, 10])->update(['family_id' => 10]);
+    DB::table('files')->where('id', 9)->update(['status' => 'approved']);
+    expect(VersionSuggestions::find('Radar b3', null, 2, 'ET')->id)->toBe(9);
+});
+
+it('refuses every action on the review page without the admin role', function () use ($login, $families) {
+    $login();
+    $page = Livewire::test(VersionReview::class)->assertOk();
+    $user = new class extends App\Models\User
+    {
+        public function hasRole($roles, ?string $guard = null): bool
+        {
+            return false;
+        }
+    };
+    $user->id = 2;
+    auth()->setUser($user);
+
+    $page->call('joinFiles', [1, 2], 2)->assertForbidden();
+    Livewire::test(VersionReview::class)->assertForbidden();
+    expect($families())->toBe([])->and(VersionReview::canAccess())->toBeFalse();
+});

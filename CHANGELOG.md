@@ -16,6 +16,7 @@ Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `D
 
 ### Verbessert
 - API-Listen und -Suche, RSS, Telegram-Bot und die hervorgehobenen Dateien der Startseite zeigen je Map nur die neueste Version, wie die Dateilisten. Abfragen einer einzelnen Datei bleiben gleich.
+- Die API-Listen brauchen nur noch eine Handvoll Datenbankabfragen statt zwei bis drei je Datei.
 
 ### Behoben
 - Datei löschen: Ohne `MISTRAL_API_KEY` brach es mittendrin ab, die Datei war im Speicher schon weg, der Eintrag noch da. Jetzt verschwindet zuerst der Eintrag, ganz oder gar nicht, und erst danach die gespeicherte Datei. Gehört sie noch zu einem anderen Eintrag, bleibt sie.

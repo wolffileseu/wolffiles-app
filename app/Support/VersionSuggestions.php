@@ -44,12 +44,17 @@ class VersionSuggestions
         }
     }
 
-    /** Der Hochlader sagt „neue Version von …“. Gilt nur für die Datei, die ihm das Formular angeboten hat. */
+    /**
+     * Der Hochlader sagt „neue Version von …“. Gilt nur für die Datei, die ihm das Formular angeboten hat.
+     * Wirft nie: die Datei ist da schon gespeichert, ein Hinweis darf den Upload nicht abbrechen.
+     */
     public static function fromUploader(File $file, int $other): void
     {
-        if (self::find($file->title, null, (int) $file->category_id, $file->game, $file)?->id === $other && $other < $file->id) {
-            FileVersionSuggestion::updateOrCreate(['file_id' => $file->id, 'other_id' => $other], ['by_uploader' => true]);
-        }
+        rescue(function () use ($file, $other) {
+            if (self::find($file->title, null, (int) $file->category_id, $file->game, $file)?->id === $other && $other < $file->id) {
+                FileVersionSuggestion::updateOrCreate(['file_id' => $file->id, 'other_id' => $other], ['by_uploader' => true]);
+            }
+        });
     }
 
     /**

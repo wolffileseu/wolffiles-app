@@ -12,6 +12,7 @@ use App\Support\MapFacts;
 class FileAnalyzerService
 {
     protected string $tempDir;
+    private int $mapTextBudget = MapFacts::MAX_TOTAL_BYTES;
     protected array $imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tga', 'webp'];
 
     public function __construct()
@@ -37,6 +38,7 @@ class FileAnalyzerService
         ];
 
         @mkdir($this->tempDir, 0755, true);
+        $this->mapTextBudget = MapFacts::MAX_TOTAL_BYTES;
 
         try {
             if ($extension === 'pk3') {
@@ -154,7 +156,7 @@ class FileAnalyzerService
         }
 
         // Store comprehensive metadata
-        $result['map_facts'] = [MapFacts::read($zip)];
+        $result['map_facts'] = [MapFacts::read($zip, $this->mapTextBudget)];
         $result['extracted_metadata']['total_files'] = $zip->numFiles;
         $result['extracted_metadata']['total_uncompressed_size'] = $totalUncompressed;
         $result['extracted_metadata']['has_bots'] = $this->hasBotFiles($allFiles);

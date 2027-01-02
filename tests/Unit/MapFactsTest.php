@@ -13,7 +13,7 @@ it('names the game type only when it is clear', function () {
         ->and(MapFacts::mapType(['Arena'], ['wolfmp wolflms']))->toBeNull()
         ->and(MapFacts::mapType(['Oasis'], ['wolfmp']))->toBeNull()
         ->and(MapFacts::mapType(['Oasis'], []))->toBeNull()
-        ->and(MapFacts::mapType(['actfast', 'jtj', 'tjena'], []))->toBeNull()
+        ->and(MapFacts::mapType(['actfast', 'jtj', 'tjena', "TJ's Beach"], []))->toBeNull()
         ->and(MapFacts::mapType(['ctf_trickjump'], []))->toBeNull() // widersprüchlich
         ->and(MapFacts::mapType(['ctf_pack'], [], 3))->toBeNull();
 });
@@ -50,6 +50,7 @@ it('takes the month of the newest BSP, never a repacked or impossible date', fun
         ->and($one('2002-06-01', 'RtCW'))->toBe('2002-06')
         ->and($one('2031-01-01'))->toBeNull()
         ->and(MapFacts::released([$facts(['bsps' => ['a' => $same], 'times' => [$same, $same, $same + 2]])], 'ET', $now))->toBeNull()
+        ->and(MapFacts::released([$facts(['bsps' => ['a' => $same], 'times' => [$same, $same]])], 'ET', $now))->toBeNull() // auch bei nur zwei Dateien
         ->and(MapFacts::released([], 'ET', $now))->toBeNull();
 });
 

@@ -60,3 +60,23 @@ it('lists every map once in the Telegram bot', function () {
     app(TelegramBotService::class)->handleUpdate(['inline_query' => ['id' => 'x', 'query' => '1.0.9']]);
     expect(urldecode(Http::recorded()->last()[0]->body()))->toContain('Falkenstein 1.0.10');
 });
+
+it('needs the same number of queries for a long API list as for a short one', function () {
+    Illuminate\Support\Facades\Storage::fake('s3');
+    $api = app(FileApiController::class);
+    $count = function (string $method, array $input) use ($api): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $api->$method(new Request($input));
+
+        return count(DB::getQueryLog());
+    };
+    DB::table('users')->insert([['id' => 1, 'name' => 'a'], ['id' => 2, 'name' => 'b']]);
+    foreach ([1, 2, 3] as $id) {
+        DB::table('files')->where('id', $id)->update(['user_id' => $id % 2 + 1, 'map_name' => "demo{$id}"]);
+        DB::table('file_screenshots')->insert(['file_id' => $id, 'path' => "s/{$id}.jpg"]);
+    }
+    foreach (['search' => ['q' => 'demo'], 'latest' => [], 'top' => ['period' => 'all'], 'trending' => []] as $method => $input) {
+        expect($count($method, $input + ['limit' => 2]))->toBe($count($method, $input + ['limit' => 1]), $method);
+    }
+});

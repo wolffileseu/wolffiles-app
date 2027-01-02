@@ -24,7 +24,9 @@
         <form method="POST" action="{{ route('files.store') }}" enctype="multipart/form-data"
               x-data="{
                   similar: null,
+                  asked: 0,
                   async look() {
+                      const no = ++this.asked;
                       const f = this.$root.elements, q = new URLSearchParams({ title: f.title.value.trim(), category_id: f.category_id.value, game: f.game.value });
                       let hit = null;
                       if (q.get('title') && q.get('category_id')) {
@@ -33,7 +35,10 @@
                               hit = r.ok ? await r.json() : null;
                           } catch (e) {}
                       }
-                      this.similar = hit && hit.id ? hit : null;
+                      if (no !== this.asked || (hit?.id && hit.id === this.similar?.id)) return;
+                      this.similar = null; // andere Map: der Haken gilt nicht weiter
+                      await this.$nextTick();
+                      if (no === this.asked && hit?.id) this.similar = hit;
                   }
               }" x-init="look()" x-on:change="if (['title', 'category_id', 'game'].includes($event.target.name)) look()"
               class="bg-gray-800 rounded-lg border border-gray-700 p-8 space-y-6">

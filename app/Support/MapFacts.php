@@ -12,23 +12,23 @@ use ZipArchive;
  * Liest aus den pk3 eines Uploads Spielart, Spielziele und ungefähres Erscheinungsdatum.
  * Im Zweifel bleibt eine Angabe leer: ein falscher Wert ist schlechter als keiner.
  *
- * Fakten je pk3: ['bsps' => [name => zeit], 'times' => [zeit, …], 'arenas' => [['map' => …, 'longname' => …, 'type' => …]], 'objdata' => [name => text]]
+ * Fakten je pk3: ['bsps' => [name => zeit], 'times' => [zeit, …], 'arenas' => [['map' => …, 'longname' => …, 'type' => …]], 'objdata' => [name => text], 'cut' => true, wenn nicht alles gelesen wurde]
  */
 class MapFacts
 {
     public const MAX_ENTRIES = 20000;
 
-    public const MAX_TEXTS = 40;
-
     public const MAX_TEXT_BYTES = 262144;
+
+    /** Text je Upload, über alle pk3 darin: gepackt passt beliebig viel davon in eine kleine Datei. */
+    public const MAX_TOTAL_BYTES = 4194304;
 
     private const MAX_GOALS = 16;
 
     /** Nur lesen, nichts entpacken; Archive kommen von Fremden. */
-    public static function read(ZipArchive $zip): array
+    public static function read(ZipArchive $zip, int &$budget = self::MAX_TOTAL_BYTES): array
     {
-        $facts = ['bsps' => [], 'times' => [], 'arenas' => [], 'objdata' => []];
-        $texts = 0;
+        $facts = ['bsps' => [], 'times' => [], 'arenas' => [], 'objdata' => [], 'cut' => $zip->numFiles > self::MAX_ENTRIES];
         for ($i = 0; $i < min($zip->numFiles, self::MAX_ENTRIES); $i++) {
             $stat = $zip->statIndex($i);
             if ($stat === false || str_ends_with($stat['name'], '/')) {
@@ -45,9 +45,12 @@ class MapFacts
 
                 continue;
             }
-            if ($stat['size'] > self::MAX_TEXT_BYTES || ++$texts > self::MAX_TEXTS) {
+            if ($stat['size'] > min($budget, self::MAX_TEXT_BYTES)) {
+                $facts['cut'] = true;
+
                 continue;
             }
+            $budget -= $stat['size'];
             $text = ReadmeCandidateService::clean((string) $zip->getFromIndex($i, self::MAX_TEXT_BYTES));
             if (isset($m[3])) {
                 array_push($facts['arenas'], ...self::arenas($text));
@@ -79,7 +82,7 @@ class MapFacts
         foreach ($facts as $pk3) {
             $bsps += $pk3['bsps'];
         }
-        if (! $bsps) {
+        if (! $bsps || array_filter(array_column($facts, 'cut'))) {
             return [];
         }
         $arenas = array_values(array_filter(array_merge(...array_column($facts, 'arenas')), fn ($a) => isset($bsps[strtolower($a['map'] ?? '')])));
@@ -112,7 +115,7 @@ class MapFacts
             if (preg_match('/(?<![a-z])ctf(?![a-z])/', $name)) {
                 $found['ctf'] = true;
             }
-            if (preg_match('/trick[\s_-]?jump|gamma[\s_-]?jump|(?<![a-z0-9])tj(?![a-z])/', $name)) {
+            if (preg_match('/trick[\s_-]?jump|gamma[\s_-]?jump|(?<![a-z0-9])tj(?![a-z\'’])/u', $name)) {
                 $found['trickjump'] = true;
             }
         }
@@ -133,7 +136,7 @@ class MapFacts
                 continue;
             }
             // Alles in derselben Minute: neu gepackt, die echten Daten sind weg
-            if (count($pk3['times']) > 2 && max($pk3['times']) - min($pk3['times']) <= 120) {
+            if (count($pk3['times']) > 1 && max($pk3['times']) - min($pk3['times']) <= 120) {
                 return null;
             }
             $newest = max($newest, ...array_values($pk3['bsps']));

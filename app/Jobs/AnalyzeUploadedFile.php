@@ -66,14 +66,6 @@ class AnalyzeUploadedFile implements ShouldQueue
                 'extracted_metadata' => $result['extracted_metadata'] ?? null,
             ];
 
-            if (!empty($result['map_name']) && (!$this->file->map_name || $this->replaced)) {
-                $updateData['map_name'] = $result['map_name'];
-            }
-
-            if (!empty($result['game']) && !$this->file->game) {
-                $updateData['game'] = $result['game'];
-            }
-
             // Readme: alle Textdateien sammeln (auch für die Auswahlseite) und die
             // passendste nehmen (readme.txt im Hauptordner vor changelog usw.).
             // Hat der Uploader/Admin selbst gewählt (readme_locked), bleibt die Wahl.
@@ -87,6 +79,16 @@ class AnalyzeUploadedFile implements ShouldQueue
                     $readme = $best['content'];
                     $readmePath = $best['path'];
                 }
+            }
+
+            // Das Lesen großer Archive dauert: was inzwischen jemand eingetragen hat, bleibt
+            $this->file->refresh();
+            if (!empty($result['map_name']) && (!$this->file->map_name || $this->replaced)) {
+                $updateData['map_name'] = $result['map_name'];
+            }
+
+            if (!empty($result['game']) && !$this->file->game) {
+                $updateData['game'] = $result['game'];
             }
 
             if (!empty($readme) && !$this->file->readme_locked) {
