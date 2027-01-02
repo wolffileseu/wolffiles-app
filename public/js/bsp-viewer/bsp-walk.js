@@ -71,6 +71,10 @@
     ];
     this._mins = mins;
     this._maxs = maxs;
+    // Brushes immer gegen die ganze Strecke prüfen: der Abstieg zerlegt sie in Teilstücke,
+    // und ein Anteil am Teilstück wäre als Anteil an der Strecke falsch (man fiel durch Böden).
+    this._start = start;
+    this._end = end;
 
     this._node(0, 0, 1, start, end, out);
 
@@ -85,13 +89,15 @@
   BoxTracer.prototype._node = function (nodeIdx, startFrac, endFrac, start, end, out) {
     var bsp = this.bsp;
 
+    if (out.fraction <= startFrac) { return; } // weiter vorn schon getroffen
+
     if (nodeIdx < 0) { // Leaf
       var leaf = bsp.leaves[-(nodeIdx + 1)];
       for (var i = 0; i < leaf.leafBrushCount; i++) {
         var brush = bsp.brushes[bsp.leafBrushes[leaf.leafBrush + i]];
         var surface = bsp.surfaces[brush.shader];
         if (brush.brushSideCount > 0 && (surface.contents & MASK_PLAYERSOLID)) {
-          this._brush(brush, surface, start, end, out);
+          this._brush(brush, surface, this._start, this._end, out);
         }
       }
       return;
