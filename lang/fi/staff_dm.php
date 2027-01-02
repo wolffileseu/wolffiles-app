@@ -80,4 +80,5 @@ return [
     'list_support_tickets' => 'Tukipyynnöt',
     'test_title' => 'Se toimii',
     'test_text' => 'Saat tästä lähtien asetuksissa valitsemasi viestit.',
+    'account_taken' => 'Tämä Discord-tili on jo yhdistetty toiseen Wolffiles-tiliin. Katkaise yhteys ensin siellä.',
 ];

@@ -80,4 +80,5 @@ return [
     'list_support_tickets' => 'Tickets d’assistance',
     'test_title' => 'Ça fonctionne',
     'test_text' => 'Vous recevez désormais les messages choisis dans vos paramètres.',
+    'account_taken' => 'Ce compte Discord est déjà connecté à un autre compte Wolffiles. Déconnectez-le d’abord là-bas.',
 ];

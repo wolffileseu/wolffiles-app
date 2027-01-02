@@ -146,7 +146,8 @@ class StaffDmMessage
                 'admin' => "tutorials/{$m->id}/edit",
             ],
             $m instanceof WikiArticle => [
-                'head' => $m->revisions()->count() > 1 ? 'changed_wiki' : 'new_wiki',
+                // War schon online: geändert, auch wenn er (im Admin-Bereich angelegt) noch keine Revision hatte
+                'head' => $m->published_at || $m->revisions()->count() > 1 ? 'changed_wiki' : 'new_wiki',
                 'title' => $m->title, 'who' => $m->user?->name, 'text' => $m->excerpt ?: $m->content,
                 'admin' => "wiki-articles/{$m->id}/edit",
             ],

@@ -80,4 +80,5 @@ return [
     'list_support_tickets' => 'Destek talepleri',
     'test_title' => 'Çalışıyor',
     'test_text' => 'Artık ayarlarınızda seçtiğiniz mesajları alacaksınız.',
+    'account_taken' => 'Bu Discord hesabı zaten başka bir Wolffiles hesabına bağlı. Önce oradan bağlantısını kesin.',
 ];

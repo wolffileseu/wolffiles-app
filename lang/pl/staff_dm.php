@@ -80,4 +80,5 @@ return [
     'list_support_tickets' => 'Zgłoszenia do pomocy',
     'test_title' => 'Działa',
     'test_text' => 'Od teraz dostajesz wiadomości wybrane w ustawieniach.',
+    'account_taken' => 'To konto Discord jest już połączone z innym kontem Wolffiles. Najpierw odłącz je tam.',
 ];

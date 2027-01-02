@@ -80,4 +80,5 @@ return [
     'list_support_tickets' => 'Tikety podpory',
     'test_title' => 'Funguje to',
     'test_text' => 'Od teď dostáváte zprávy, které jste si vybrali v nastavení.',
+    'account_taken' => 'Tento účet Discord je už propojen s jiným účtem Wolffiles. Nejprve ho tam odpojte.',
 ];
