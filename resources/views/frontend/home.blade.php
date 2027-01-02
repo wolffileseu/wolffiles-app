@@ -1,4 +1,4 @@
-<x-layouts.app :title="__('messages.home')">
+<x-layouts.app>
     {{-- Hero Section --}}
     <div class="bg-gradient-to-b from-gray-900/40 via-gray-900/20 to-transparent py-12">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -137,7 +137,7 @@
                         <article class="bg-gray-800 rounded-lg border border-gray-700 p-4 hover:border-gray-600 transition-colors">
                             <div class="flex items-start gap-3">
                                 @if($imageUrl)
-                                    <img src="{{ $imageUrl }}" alt="{{ $post->translated_title }}"
+                                    <img width="80" height="64" src="{{ $imageUrl }}" alt="{{ $post->translated_title }}"
                                          class="w-20 h-16 object-cover rounded flex-shrink-0" loading="lazy"
                                          onerror="this.style.display='none'">
                                 @endif

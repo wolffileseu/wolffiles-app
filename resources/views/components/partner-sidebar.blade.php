@@ -27,7 +27,7 @@
                             <a href="{{ $partner->url }}" target="_blank" rel="noopener noreferrer"
                                class="opacity-80 hover:opacity-100 transition-opacity" title="{{ $partner->name }}">
                                 @if($partner->image)
-                                    <img src="{{ Str::startsWith($partner->image, 'http') ? $partner->image : Storage::disk('s3')->url($partner->image) }}"
+                                    <img loading="lazy" src="{{ Str::startsWith($partner->image, 'http') ? $partner->image : Storage::disk('s3')->url($partner->image) }}"
                                          alt="{{ $partner->name }}" class="h-10 max-w-[160px] object-contain">
                                 @else
                                     <span class="text-gray-400 text-sm bg-gray-700 px-3 py-1.5 rounded hover:bg-gray-600">{{ $partner->name }}</span>
@@ -97,7 +97,7 @@
                                 <a href="{{ $partner->url }}" target="_blank" rel="noopener noreferrer"
                                    class="flex-shrink-0 opacity-80 hover:opacity-100 transition-opacity" title="{{ $partner->name }}">
                                     @if($partner->image)
-                                        <img src="{{ Str::startsWith($partner->image, 'http') ? $partner->image : Storage::disk('s3')->url($partner->image) }}"
+                                        <img loading="lazy" src="{{ Str::startsWith($partner->image, 'http') ? $partner->image : Storage::disk('s3')->url($partner->image) }}"
                                              alt="{{ $partner->name }}" draggable="false" class="h-10 max-w-[160px] object-contain pointer-events-none">
                                     @else
                                         <span class="text-gray-400 text-sm bg-gray-700 px-3 py-1.5 rounded hover:bg-gray-600">{{ $partner->name }}</span>

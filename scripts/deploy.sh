@@ -191,4 +191,8 @@ done
 [ "$ok" = 1 ] || false   # löst Rollback aus
 
 trap - ERR
+
+# /sitemap.xml baut nichts selbst. Erst jetzt, damit die Wartung nicht länger dauert; sonst holt es der stündliche Lauf nach
+artisan sitemap:build || echo "WARNUNG: Sitemap nicht gebaut – folgt mit dem stündlichen Lauf"
+
 echo "=== Deploy $REF erfolgreich – jetzt: $(git describe --tags --always HEAD) ==="

@@ -7,6 +7,25 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.103 – 2027-01-02
+
+### Neu
+- Jede Seite hat einen eigenen Titel und eine eigene Beschreibung, in allen Sprachen der Website.
+- Dateien ohne Beschreibung bekommen eine kurze Zusammenfassung aus dem, was wirklich bekannt ist.
+- Dateiseiten zeigen verwandte Dateien und den passenden Wiki-Artikel, Wiki-Artikel die passenden Dateien.
+
+### Verbessert
+- Suchmaschinen finden auch die anderen Sprachen, nicht nur Englisch.
+- Die Sitemap ist in Teile geteilt, enthält Bilder, Videos, Forum, Demos und bespielte Server, nennt echte Änderungsdaten und wird stündlich im Hintergrund gebaut.
+- Google, Bing und DuckDuckGo lesen ohne Wartezeit. Sortierungen, Tag-Filter, Suche und Einbettungen sind für sie gesperrt, damit sie die Dateien und das Wiki finden.
+- Bewertungen von Maps sind so angegeben, dass Google sie als Sterne anzeigen kann.
+- www.wolffiles.eu und /index.php führen zur Hauptadresse. Jeder Wiki-Artikel und jeder Clan hat nur noch eine.
+
+### Behoben
+- Die Adresse einer Datei, Demo, News, Seite oder eines Lua-Skripts bleibt gleich, auch nach einer Bewertung oder Umbenennung.
+- Ein Dateititel konnte aus dem Datenblock für Suchmaschinen ausbrechen.
+- Leere Listen, Filter, ausgeblendete Kategorien und noch nicht erschienene News kommen nicht mehr in Suchmaschinen.
+
 ## 2.1.102 – 2027-01-02
 
 ### Neu

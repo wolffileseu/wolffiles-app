@@ -1,4 +1,4 @@
-<x-layouts.app :title="__('messages.clans_card')">
+<x-layouts.app :title="__('messages.clans_card')" :seo="['empty' => $clans->isEmpty()]">
 <div class="max-w-7xl mx-auto px-4 py-8">
     <div class="flex flex-wrap items-center justify-between mb-6">
         <div><h1 class="text-3xl font-bold text-amber-500">{{ __('messages.clans_card') }}</h1><p class="text-gray-400 mt-1">{{ __('site.community_clans_and_teams') }}</p></div>
@@ -49,7 +49,7 @@
                     @endif
                     @if($clan->country_code)
                     <div class="flex items-center gap-1 mt-0.5">
-                        <img src="/images/flags/{{ strtolower($clan->country_code) }}.svg" class="w-3 h-2" alt="{{ __('site.country_flag', ['country' => strtoupper($clan->country_code)]) }}">
+                        <img width="12" height="8" loading="lazy" src="/images/flags/{{ strtolower($clan->country_code) }}.svg" class="w-3 h-2" alt="{{ __('site.country_flag', ['country' => strtoupper($clan->country_code)]) }}">
                         <span class="text-gray-500 text-xs">{{ $clan->country ?? strtoupper($clan->country_code) }}</span>
                     </div>
                     @endif

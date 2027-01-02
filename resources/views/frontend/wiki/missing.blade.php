@@ -1,4 +1,4 @@
-<x-layouts.wiki :title="__('wiki.page_missing')" :article="null">
+<x-layouts.wiki :title="__('wiki.page_missing')" :article="null" :seo="['error' => true]">
     <h1 class="wiki-firstheading">{{ __('wiki.page_missing') }}</h1>
     <p class="wiki-intro">{{ __('wiki.page_missing_text', ['page' => $name]) }}</p>
     @auth

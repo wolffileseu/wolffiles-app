@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ForumCategory;
 use App\Models\ForumThread;
 use App\Models\ForumPost;
+use App\Services\SeoService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -29,7 +30,9 @@ class ForumController extends Controller
 
         $subcategories = $category->children()->get();
 
-        return view('forum.category', compact('category', 'threads', 'subcategories'));
+        $seo = SeoService::forForumCategory($category, $threads->isEmpty() && $subcategories->isEmpty());
+
+        return view('forum.category', compact('category', 'threads', 'subcategories', 'seo'));
     }
 
     public function thread(ForumCategory $category, ForumThread $thread)
@@ -44,7 +47,9 @@ class ForumController extends Controller
             ->orderBy('created_at')
             ->paginate(ForumPost::PER_PAGE);
 
-        return view('forum.thread', compact('category', 'thread', 'posts'));
+        $seo = SeoService::forThread($thread, $posts->items(), $posts->isEmpty());
+
+        return view('forum.thread', compact('category', 'thread', 'posts', 'seo'));
     }
 
     public function createThread(ForumCategory $category)

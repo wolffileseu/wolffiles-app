@@ -1,4 +1,4 @@
-<x-layouts.app :title="$user->name">
+<x-layouts.app :title="$user->name" :seo="['description' => __('seo.profile_text', ['name' => $user->name])]">
 <style>
 .profile-hero { background: linear-gradient(180deg,#1c1204 0%,transparent 100%); border-bottom:1px solid #374151; position:relative; overflow:hidden; }
 .profile-hero::after { content:''; position:absolute; inset:0; background-image:linear-gradient(rgba(245,158,11,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(245,158,11,.03) 1px,transparent 1px); background-size:48px 48px; pointer-events:none; }
@@ -219,7 +219,7 @@
                             @if($file->screenshots->first())
                                 <img src="{{ \Storage::disk('s3')->url($file->screenshots->first()->thumb_path ?? $file->screenshots->first()->path) }}"
                                      onerror="this.parentNode.innerHTML='<div style=\'display:flex;align-items:center;justify-content:center;height:100%;font-size:28px;color:#374151\'>📄</div>'"
-                                     class="w-full h-full object-cover transition-transform duration-300" alt="{{ $file->title }}">
+                                     class="w-full h-full object-cover transition-transform duration-300" loading="lazy" alt="{{ $file->title }}">
                             @else
                                 <div class="flex items-center justify-center h-full text-3xl text-gray-700">📄</div>
                             @endif
@@ -258,7 +258,7 @@
                             @if($file->screenshots->first())
                                 <img src="{{ \Storage::disk('s3')->url($file->screenshots->first()->thumb_path ?? $file->screenshots->first()->path) }}"
                                      onerror="this.parentNode.innerHTML='<div style=\'display:flex;align-items:center;justify-content:center;height:100%;font-size:28px;color:#374151\'>📄</div>'"
-                                     class="w-full h-full object-cover transition-transform duration-300" alt="{{ $file->title }}">
+                                     class="w-full h-full object-cover transition-transform duration-300" loading="lazy" alt="{{ $file->title }}">
                             @else
                                 <div class="flex items-center justify-center h-full text-3xl text-gray-700">📄</div>
                             @endif
@@ -312,7 +312,7 @@
                         @foreach($claimedPlayers as $p)
                         <a href="{{ route('tracker.player.show', $p) }}" class="fcard flex items-center gap-3 bg-gray-900 border border-gray-700 rounded-lg p-3 hover:border-amber-500">
                             @if($p->country_code)
-                                <img src="/images/flags/{{ strtolower($p->country_code) }}.svg" class="w-6 h-4 rounded-sm flex-shrink-0" alt="{{ $p->country_code }}">
+                                <img width="24" height="16" loading="lazy" src="/images/flags/{{ strtolower($p->country_code) }}.svg" class="w-6 h-4 rounded-sm flex-shrink-0" alt="{{ $p->country_code }}">
                             @endif
                             <div class="min-w-0 flex-1">
                                 <div class="text-amber-400 font-mono text-sm truncate">{{ $p->name_clean ?? $p->name }}</div>
@@ -334,7 +334,7 @@
                         <div class="fcard bg-gray-900 border border-gray-700 rounded-lg p-3 hover:border-amber-500">
                             <div class="flex items-start gap-3">
                                 @if($c->logo)
-                                    <img src="{{ $c->logo }}" class="w-12 h-12 rounded-lg object-cover bg-gray-800 flex-shrink-0" alt="">
+                                    <img width="48" height="48" loading="lazy" src="{{ $c->logo }}" class="w-12 h-12 rounded-lg object-cover bg-gray-800 flex-shrink-0" alt="">
                                 @else
                                     <div class="w-12 h-12 rounded-lg bg-gray-800 flex items-center justify-center text-amber-400 font-mono text-xs flex-shrink-0">{{ Str::upper(Str::substr($c->tag_display ?? '['.$c->tag.']', 0, 4)) }}</div>
                                 @endif

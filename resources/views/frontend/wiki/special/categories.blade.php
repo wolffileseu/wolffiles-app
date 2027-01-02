@@ -1,5 +1,5 @@
 <x-layouts.wiki :title="__('wiki.all_categories')" :article="null"
-    :seo="['description' => __('wiki.categories_intro'), 'og:title' => __('wiki.all_categories'), 'og:url' => route('wiki.special.categories')]">
+    :seo="['description' => __('wiki.categories_intro'), 'title' => __('seo.wiki_title', ['title' => __('wiki.all_categories')]), 'canonical' => route('wiki.special.categories')]">
     <h1 class="wiki-firstheading">{{ __('wiki.all_categories') }}</h1>
     <p class="wiki-intro">{{ __('wiki.categories_intro') }}</p>
 

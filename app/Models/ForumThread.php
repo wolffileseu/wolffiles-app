@@ -53,7 +53,7 @@ class ForumThread extends Model
 
     public function incrementViews(): void
     {
-        $this->increment('views_count');
+        static::withoutTimestamps(fn () => $this->increment('views_count'));
     }
 
     public function refreshPostsCount(): void

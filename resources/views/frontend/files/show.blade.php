@@ -1,4 +1,4 @@
-<x-layouts.app :title="$file->title" :seo="$seo ?? []" :jsonLd="$jsonLd ?? []">
+<x-layouts.app :title="$file->title" :seo="$seo">
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 {{-- Breadcrumb --}}
 <nav class="text-sm text-gray-400 mb-6">
@@ -43,7 +43,7 @@
                         <div class="flex space-x-2 mt-3 overflow-x-auto pb-2">
                             @foreach($file->screenshots as $screenshot)
                                 <a href="{{ $screenshot->url }}" target="_blank" rel="noopener">
-                                    <img src="{{ $screenshot->thumbnail_url }}" alt="{{ __('site.screenshot_of_name', ['name' => $file->title]) }}"
+                                    <img src="{{ $screenshot->thumbnail_url }}" alt="{{ __('seo.shot_alt', ['name' => $file->title, 'n' => $loop->iteration]) }}"
                                          class="h-32 object-cover rounded border border-gray-700 hover:border-amber-400 transition-colors"
                                          loading="lazy">
                                 </a>
@@ -101,7 +101,13 @@
 
             {{-- Description --}}
             <div class="bg-gray-800 rounded-lg border border-gray-700 p-6 mb-6 prose prose-invert max-w-none break-words" style="overflow-wrap: anywhere;">
-                {!! $file->description_html ?? nl2br(e($file->description ?? __('messages.no_description'))) !!}
+                @if(filled($file->description))
+                    {!! $file->description_html ?? nl2br(e($file->description)) !!}
+                @endif
+                {{-- Ohne oder mit sehr knapper Beschreibung: was über die Datei bekannt ist, in ganzen Sätzen --}}
+                @if(! \App\Support\FileSeo::ownText($file))
+                    <p>{{ \App\Support\FileSeo::summary($file) }}</p>
+                @endif
             </div>
 
             {{-- Spielziele --}}
@@ -114,7 +120,7 @@
                                 <div>
                                     @if($side !== 'goals')
                                         <h3 class="flex items-center gap-2 text-amber-400 font-semibold mb-2">
-                                            @if(is_file(public_path("et-assets/ui/flag_{$side}.png")))<img src="/et-assets/ui/flag_{{ $side }}.png" alt="" width="40" height="40">@endif
+                                            @if(is_file(public_path("et-assets/ui/flag_{$side}.png")))<img loading="lazy" src="/et-assets/ui/flag_{{ $side }}.png" alt="" width="40" height="40">@endif
                                             {{ __('messages.objectives_'.$side) }}
                                         </h3>
                                     @endif
@@ -413,25 +419,45 @@
             {{-- #32 Detailed Rating Criteria --}}
             @include('components.criteria-rating', ['file' => $file])
 
-            {{-- Related --}}
-            @if($related->isNotEmpty())
+            {{-- Passender Wiki-Artikel --}}
+            @if($article)
             <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
-                <h3 class="text-lg font-semibold text-white mb-4">{{ __('messages.related_files') }}</h3>
+                <h3 class="text-lg font-semibold text-white mb-4">{{ __('seo.wiki_about') }}</h3>
+                <a href="{{ route('wiki.show', $article->slug) }}" class="text-amber-400 hover:underline">{{ $article->localizedTitle() }}</a>
+            </div>
+            @endif
+
+            {{-- Gleiche Reihe, gleicher Autor, ähnliche Dateien --}}
+            @foreach($related as $group)
+            <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+                <h3 class="text-lg font-semibold text-white mb-4">{{ $group['title'] }}</h3>
                 <div class="space-y-3">
-                    @foreach($related as $rel)
+                    @foreach($group['files'] as $rel)
                         <a href="{{ route('files.show', $rel) }}" class="flex items-center space-x-3 hover:bg-gray-700 rounded p-2 -mx-2 transition-colors">
                             <div class="w-16 h-10 bg-gray-700 rounded overflow-hidden flex-shrink-0">
                                 @if($rel->thumbnail_url)
-                                    <img src="{{ $rel->thumbnail_url }}" class="w-full h-full object-cover" loading="lazy" width="320" height="180">
+                                    <img src="{{ $rel->thumbnail_url }}" alt="{{ $rel->display_title }}" class="w-full h-full object-cover" loading="lazy" width="320" height="180">
                                 @endif
                             </div>
                             <div class="min-w-0">
-                                <div class="text-sm text-gray-200 truncate">{{ $rel->title }}</div>
+                                <div class="text-sm text-gray-200 truncate">{{ $rel->display_title }}</div>
                                 <div class="text-xs text-gray-500">↓ {{ $rel->download_count }}</div>
                             </div>
                         </a>
                     @endforeach
                 </div>
+            </div>
+            @endforeach
+
+            {{-- Neueste Maps --}}
+            @if($file->isMap() && ($newest = \App\Support\RelatedFiles::newestMaps()->where('id', '!=', $file->id)->take(5))->isNotEmpty())
+            <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+                <h3 class="text-lg font-semibold text-white mb-4">{{ __('seo.newest_maps') }}</h3>
+                <ul class="space-y-1 text-sm">
+                    @foreach($newest as $map)
+                        <li><a href="{{ route('files.show', $map) }}" class="text-gray-300 hover:text-amber-400">{{ $map->display_title }}</a></li>
+                    @endforeach
+                </ul>
             </div>
             @endif
             {{-- Recently Viewed --}}

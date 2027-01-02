@@ -120,7 +120,7 @@
 
                         <div class="p-4">
                             <div class="flex items-center justify-center h-10 mb-3">
-                                <img src="{{ asset('img/tracker/weapons/'.$weapon['icon']) }}"
+                                <img loading="lazy" src="{{ asset('img/tracker/weapons/'.$weapon['icon']) }}"
                                      alt="{{ $weapon['name'] }}"
                                      class="object-contain opacity-60 group-hover:opacity-100 transition group-hover:drop-shadow-[0_0_8px_rgba(245,158,11,0.6)]"
                                      style="max-height: 16px; filter: brightness(0.85) sepia(0.8) hue-rotate(355deg) saturate(2);">

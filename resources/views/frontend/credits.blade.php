@@ -1,4 +1,4 @@
-<x-layouts.app>
+<x-layouts.app :seo="$seo">
 <div class="max-w-4xl mx-auto px-4 py-8">
 
     <div class="text-center mb-12">
@@ -120,7 +120,7 @@
                 <div class="bg-gray-800/50 border border-gray-700 rounded-xl p-5 hover:border-amber-500/30 transition-all">
                     <div class="flex items-start gap-4">
                         @if(!empty($person['avatar_url']))
-                            <img src="{{ $person['avatar_url'] }}" alt="{{ $person['name'] }}" class="w-12 h-12 rounded-full object-cover flex-shrink-0 border-2 border-gray-600">
+                            <img width="48" height="48" loading="lazy" src="{{ $person['avatar_url'] }}" alt="{{ $person['name'] }}" class="w-12 h-12 rounded-full object-cover flex-shrink-0 border-2 border-gray-600">
                         @else
                             <div class="w-12 h-12 rounded-full bg-gray-700 flex items-center justify-center flex-shrink-0 text-lg font-bold text-amber-500">
                                 {{ strtoupper(substr($person['name'] ?? '?', 0, 1)) }}

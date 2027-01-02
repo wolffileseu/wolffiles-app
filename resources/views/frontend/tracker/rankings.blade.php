@@ -63,7 +63,7 @@
                    class="flex items-center gap-3 py-2 px-2 rounded hover:bg-gray-700/50 transition">
                     <span class="text-gray-500 w-6 text-center text-sm font-bold">#{{ $p->rank }}</span>
                     @if($p->country_code)
-                    <img src="/images/flags/{{ strtolower($p->country_code) }}.svg" class="w-4 h-3 rounded-sm" alt="{{ __('site.country_flag', ['country' => strtoupper($p->country_code)]) }}">
+                    <img width="16" height="12" loading="lazy" src="/images/flags/{{ strtolower($p->country_code) }}.svg" class="w-4 h-3 rounded-sm" alt="{{ __('site.country_flag', ['country' => strtoupper($p->country_code)]) }}">
                     @endif
                     <span class="flex-1 text-sm text-gray-200 truncate">{!! (!empty($rawNames[$p->player_id] ?? null) ? \App\Services\Tracker\ColorCodeService::toHtml($rawNames[$p->player_id]) : ($p->name_html ?? e($p->name_clean ?? __('site.unknown')))) !!}</span>
                     <span class="text-xs text-gray-400 whitespace-nowrap">
@@ -110,7 +110,7 @@
                         @if($w)
                         <div class="flex items-center gap-3 bg-gray-900/60 rounded-lg p-3">
                             <div class="flex-shrink-0 w-10 h-10 flex items-center justify-center">
-                                <img src="{{ asset('img/tracker/weapons/'.$w['icon']) }}"
+                                <img loading="lazy" src="{{ asset('img/tracker/weapons/'.$w['icon']) }}"
                                      alt="{{ $w['name'] }}"
                                      class="max-h-6 max-w-[70%] object-contain"
                                      style="filter: brightness(0.85) sepia(0.8) hue-rotate(355deg) saturate(2);">

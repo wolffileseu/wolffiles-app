@@ -26,6 +26,8 @@ function createFileTables(): void
         $t->integer('download_count')->default(0);
         $t->decimal('average_rating')->default(0);
         $t->timestamp('published_at')->nullable();
+        $t->timestamp('content_updated_at')->nullable();
+        $t->timestamp('youtube_published_at')->nullable();
         $t->timestamps();
         $t->softDeletes();
     });

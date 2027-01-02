@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Locales;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,6 +21,17 @@ class SetLocale
     public function handle(Request $request, Closure $next): Response
     {
         $supportedLocales = array_keys(config('languages', ['en' => [], 'de' => []]));
+
+        // Suchmaschinen: nur die Adresse entscheidet, nie Cookie, Sitzung oder Accept-Language
+        if (Locales::isCrawler($request->userAgent())) {
+            $locale = $request->query('lang') ?? $request->query('locale');
+            $locale = is_string($locale) && in_array($locale, $supportedLocales, true) ? $locale : Locales::MAIN;
+            app()->setLocale($locale);
+            $request->attributes->set('locale', $locale);
+
+            return $next($request);
+        }
+
         $locale = null;
 
         // 1. Explicit switch via URL param

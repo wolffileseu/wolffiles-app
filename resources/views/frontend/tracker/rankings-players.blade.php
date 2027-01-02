@@ -1,4 +1,4 @@
-<x-layouts.app :title="__('site.player_rankings')">
+<x-layouts.app :title="__('site.player_rankings')" :seo="['empty' => $rankings->isEmpty()]">
 <div class="max-w-7xl mx-auto px-4 py-8">
 
     <div class="flex flex-wrap items-center justify-between mb-6">
@@ -74,7 +74,7 @@
                         <td class="px-3 py-2.5">
                             @if($p->country_code)
                             <span class="flex items-center gap-1.5">
-                                <img src="/images/flags/{{ strtolower($p->country_code) }}.svg" class="w-4 h-3 rounded-sm" alt="{{ __('site.country_flag', ['country' => strtoupper($p->country_code)]) }}">
+                                <img width="16" height="12" loading="lazy" src="/images/flags/{{ strtolower($p->country_code) }}.svg" class="w-4 h-3 rounded-sm" alt="{{ __('site.country_flag', ['country' => strtoupper($p->country_code)]) }}">
                                 <span class="text-gray-400 text-xs">{{ strtoupper($p->country_code) }}</span>
                             </span>
                             @else
