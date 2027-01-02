@@ -155,9 +155,15 @@ class StaffDm
 
     private function queue(string $kind, Model $model, ?int $actor): void
     {
-        // Private Nachrichten zählen je Unterhaltung, sonst stünden fremde mit in der Zahl
-        [$window, $end] = $this->window($model instanceof PmMessage ? $kind.$model->conversation_id : $kind);
+        // Private Nachrichten: Zeitfenster je Unterhaltung und Absender. Die erste wird sofort gemeldet,
+        // was danach im selben Zeitfenster kommt, zusammen an dessen Ende.
+        $key = $model instanceof PmMessage ? "{$kind}{$model->conversation_id}.{$actor}" : $kind;
+        $now = $model instanceof PmMessage && ! Cache::has("staff-dm:window:{$key}");
+        [$window, $end] = $this->window($key);
         $this->count($window, $actor);
+        if ($now) {
+            [$window, $end] = [$window.'-sofort', 0];
+        }
 
         // Erst am Ende des Zeitfensters: dann steht fest, ob einzeln oder zusammengefasst
         SendStaffDm::dispatch($kind, $model::class, (int) $model->getKey(), $actor, $window)

@@ -670,6 +670,8 @@ it('tells only the receiver about a private message, once per conversation, with
     $write = fn ($c, $as = null) => duringRequest($this, $as ?? $this->bob, fn () => PmMessage::create(['conversation_id' => $c, 'sender_id' => ($as ?? $this->bob)->id, 'body' => 'Geheim '.$c]));
 
     array_map($write, [1, 1, 1, 2, 3, 4]);
+    // Die erste je Unterhaltung geht sofort raus, der Rest am Ende des Zeitfensters
+    expect(Queue::pushed(SendStaffDm::class)->map(fn ($job) => $job->delay)->all())->toBe([5, 185, 185, 5, 5, 5]);
     $messages = sendDms();
     expect($messages)->toHaveCount(2)
         ->and($messages[0]['embeds'][0]['title'])->toBe('Neue private Nachricht')
@@ -684,6 +686,13 @@ it('tells only the receiver about a private message, once per conversation, with
     expect(sendDms())->toHaveCount(2);
     $write(1);
     expect(sendDms())->toHaveCount(3);
+    // Was kurz danach kommt, wird nachgemeldet; gelesen wird nichts mehr gemeldet
+    $write(1);
+    $write(1);
+    expect(sendDms())->toHaveCount(4);
+    $write(1);
+    DB::table('pm_conversation_participants')->where(['conversation_id' => 1, 'user_id' => $this->anna->id])->update(['last_read_at' => now()->addSecond()]);
+    expect(sendDms())->toHaveCount(4);
 });
 
 it('shows who wrote a forum post, with picture, role and numbers', function () {
