@@ -26,6 +26,8 @@ Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `D
 - `/api/v1/files/my` war nicht erreichbar, Fehler kamen teils als HTML, und `limit=-1` lieferte ganze Listen.
 - Die Clan-Liste der API enthielt E-Mail-Adressen und Verwaltungsfelder; versteckte Profile und Bots standen in Spielerlisten, Ranglisten und Clans.
 - Blättern in Bestenlisten ohne doppelte oder fehlende Spieler.
+- Virenprüfung: Ein abgebrochener Lauf galt als erledigt und wurde nie wiederholt. Jetzt wird stündlich neu geprüft, und die Meldung nennt den Grund.
+- Admin: Speichern machte aus „noch nicht geprüft“ einen Virusfund. Dazu neu: Knopf „Neu auf Viren prüfen“.
 
 ### Geändert
 - `players_online` ist eine Zahl, ungültige Filterwerte geben 422, `limit` ist höchstens 500.

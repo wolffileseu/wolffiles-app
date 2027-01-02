@@ -55,6 +55,12 @@ class ClamAv
         return ['code' => $code, 'threats' => self::threats($out), 'output' => implode("\n", array_slice($out, -5))];
     }
 
+    /** Grund eines Fehlers; ohne Ausgabe wurde clamscan meist von außen beendet (Neustart, Speicher). */
+    public static function error(array $scan): string
+    {
+        return trim($scan['output']) !== '' ? trim($scan['output']) : "clamscan stopped without a message (code {$scan['code']})";
+    }
+
     /**
      * Zeilen wie "/tmp/x/123: Win.Trojan.Agent-1 FOUND" => ['123' => 'Win.Trojan.Agent-1']
      *

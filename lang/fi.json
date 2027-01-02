@@ -18,5 +18,7 @@
     "to": "–",
     "of": "/",
     "results": "tulosta",
-    "Verify your email address": "Vahvista sähköpostiosoite"
+    "Verify your email address": "Vahvista sähköpostiosoite",
+    "Scan for viruses again": "Tarkista virukset uudelleen",
+    "The scan is running. Reload the page in about a minute.": "Tarkistus on käynnissä. Lataa sivu uudelleen noin minuutin kuluttua."
 }

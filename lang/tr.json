@@ -18,5 +18,7 @@
     "to": "–",
     "of": "/",
     "results": "sonuç",
-    "Verify your email address": "E-posta adresini doğrula"
+    "Verify your email address": "E-posta adresini doğrula",
+    "Scan for viruses again": "Virüs taramasını yenile",
+    "The scan is running. Reload the page in about a minute.": "Tarama sürüyor. Sayfayı yaklaşık bir dakika sonra yenileyin."
 }
