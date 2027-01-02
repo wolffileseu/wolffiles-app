@@ -5,7 +5,7 @@
     $head = $ok ? $file->familyHead() : null;
     $button = 'flex h-10 w-10 items-center justify-center rounded border border-gray-600 text-gray-300 hover:border-amber-500 hover:text-amber-400 disabled:opacity-30 disabled:hover:border-gray-600 disabled:hover:text-gray-300';
 @endphp
-<li class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-gray-700 bg-gray-800 p-2 sm:flex-nowrap sm:p-3"
+<li class="aria-busy:opacity-40 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-gray-700 bg-gray-800 p-2 sm:flex-nowrap sm:p-3"
     @if($owner) data-item="{{ $row->id }}" data-title="{{ $title }}" data-note="{{ $row->note }}" data-available="{{ $ok && ! $file->has_historical_symbols ? 1 : 0 }}" @endif>
     @if($owner && $sortable)
         {{-- Ziehen mit Maus oder Finger; für die Tastatur gibt es die Pfeile --}}
@@ -48,7 +48,7 @@
                 <button type="button" data-act="down" @click="step($el, 1)" @disabled($last) class="{{ $button }}" aria-label="{{ __('lists.down', ['file' => $title]) }}"><span aria-hidden="true">↓</span></button>
             @endif
             <button type="button" data-act="more" @click="openItem($el)" class="{{ $button }}" aria-haspopup="dialog" aria-label="{{ __('lists.more', ['file' => $title]) }}"><span aria-hidden="true">✎</span></button>
-            <button type="button" data-act="remove" @click="removeItem($el)" class="{{ $button }}" aria-label="{{ __('lists.remove_file', ['file' => $title]) }}"><span aria-hidden="true">✕</span></button>
+            <button type="button" data-act="remove" @click="removeItem($el, $event)" class="{{ $button }}" aria-label="{{ __('lists.remove_file', ['file' => $title]) }}"><span aria-hidden="true">✕</span></button>
         </div>
     @elseif($ok)
         <x-file-list-button :file="$file" class="ml-auto flex h-10 w-10 flex-shrink-0 items-center justify-center rounded border border-gray-600 text-gray-300 hover:border-amber-500 hover:text-amber-400" />

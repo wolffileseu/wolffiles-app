@@ -14,9 +14,10 @@
                 <button type="button" @click="close()" class="-mr-2 -mt-2 p-2 text-gray-400 hover:text-white" aria-label="{{ __('site.close') }}">✕</button>
             </div>
 
-            <p x-show="loading" class="mt-4 text-sm text-gray-400">…</p>
-            <p x-show="loaded && !lists.length" class="mt-4 text-sm text-gray-400">{{ __('lists.none_yet') }}</p>
-            <ul x-show="lists.length" class="mt-4 -mx-2 max-h-64 overflow-y-auto">
+            <p :hidden="!loading" class="mt-4 text-sm text-gray-400">…</p>
+            <p :hidden="!loaded || lists.length > 0" class="mt-4 text-sm text-gray-400">{{ __('lists.none_yet') }}</p>
+            {{-- hidden statt x-show: das wirkt sofort, sonst landet der Fokus noch nicht im Feld --}}
+            <ul :hidden="!lists.length" class="mt-4 -mx-2 max-h-64 overflow-y-auto">
                 <template x-for="list in lists" :key="list.id">
                     <li>
                         <label class="flex items-center gap-3 rounded px-2 py-2.5 hover:bg-gray-700 cursor-pointer">
@@ -32,7 +33,7 @@
                 </template>
             </ul>
 
-            <form x-show="loaded" @submit.prevent="create()" class="mt-4 border-t border-gray-700 pt-4">
+            <form :hidden="!loaded" @submit.prevent="create()" class="mt-4 border-t border-gray-700 pt-4">
                 <label for="file-list-new" class="block text-sm text-gray-300 mb-1">{{ __('lists.new_list') }}</label>
                 <div class="flex gap-2">
                     <input id="file-list-new" data-new-name type="text" x-model="name" required maxlength="{{ \App\Models\FileList::MAX_NAME }}" autocomplete="off" placeholder="{{ __('lists.name') }}"

@@ -62,7 +62,7 @@ export function fileListDialog(text, urls) {
         async open(button) {
             this.opener = button;
             const file = Number(button.dataset.addToList);
-            Object.assign(this, { file, title: button.dataset.title, lists: [], loaded: false, loading: true, name: '', say: '', error: '' });
+            Object.assign(this, { file, title: button.dataset.title, lists: [], loaded: false, loading: true, name: '', saving: false, say: '', error: '' });
             this.$refs.dialog.showModal();
             try {
                 const { lists } = await send(text, 'GET', urls.menu.replace('/0', `/${file}`));
@@ -70,6 +70,7 @@ export function fileListDialog(text, urls) {
                 this.lists = lists.map((l) => ({ ...l, busy: false }));
                 this.loaded = true;
             } catch (e) {
+                if (this.file !== file) return;
                 this.error = e.message;
             }
             this.loading = false;
@@ -80,8 +81,12 @@ export function fileListDialog(text, urls) {
             this.$refs.dialog.close();
         },
 
-        /** Schnelles Hin und Her: eine Anfrage nach der anderen, am Ende gilt der letzte Klick. */
+        /**
+         * Schnelles Hin und Her: eine Anfrage nach der anderen, am Ende gilt der letzte Klick.
+         * Die Datei steht von Anfang an fest, denn das Fenster kann inzwischen zu einer anderen gehören.
+         */
         async toggle(list, box) {
+            const file = this.file;
             list.has = box.checked;
             if (list.busy) return;
             list.busy = true;
@@ -90,28 +95,33 @@ export function fileListDialog(text, urls) {
             try {
                 while (done !== list.has) {
                     const want = list.has;
-                    list.count = (await send(text, want ? 'PUT' : 'DELETE', `${urls.base}/${list.id}/files/${this.file}`)).count;
+                    list.count = (await send(text, want ? 'PUT' : 'DELETE', `${urls.base}/${list.id}/files/${file}`)).count;
                     done = want;
                 }
-                this.say = fill(list.has ? text.added : text.removed, { list: list.name });
+                if (this.file === file) this.say = fill(list.has ? text.added : text.removed, { list: list.name });
             } catch (e) {
                 list.has = done;
-                this.say = '';
-                this.error = e.message;
+                if (this.file === file) Object.assign(this, { say: '', error: e.message });
             }
             list.busy = false;
+            // Dasselbe Fenster neu geöffnet, bevor alles gesendet war: den Haken nachziehen
+            const shown = this.file === file && this.lists.find((l) => l.id === list.id);
+            if (shown && !shown.busy) Object.assign(shown, { has: list.has, count: list.count });
         },
 
         async create() {
             if (this.saving || !this.name.trim()) return;
+            const file = this.file;
             this.saving = true;
             this.error = '';
             try {
-                const { list } = await send(text, 'POST', urls.base, { name: this.name.trim(), file: this.file });
-                this.lists.push({ ...list, busy: false });
+                const { list } = await send(text, 'POST', urls.base, { name: this.name.trim(), file });
+                if (this.file !== file) return;
+                if (!this.lists.some((l) => l.id === list.id)) this.lists.push({ ...list, busy: false });
                 this.say = fill(text.added, { list: list.name });
                 this.name = '';
             } catch (e) {
+                if (this.file !== file) return;
                 this.say = '';
                 this.error = e.message;
             }
@@ -123,11 +133,14 @@ export function fileListDialog(text, urls) {
 /** Seite einer Liste: ordnen, Notiz, Bild, verschieben, entfernen, Mapnamen. Die Zeilen selbst kommen fertig vom Server. */
 export function fileListPage(text, urls) {
     let timer = null, sending = false, again = false, frame = 0;
-    let list = null, total = null; // $refs gibt es nicht mehr, sobald die geklickte Zeile weg ist
+    let list = null, total = null, none = null, undoButton = null; // $refs gibt es nicht mehr, sobald die geklickte Zeile weg ist
+    let hide = null, queue = Promise.resolve(), gone = [], last = null;
 
     return {
         say: '',
         error: '',
+        undo: false, // „Rückgängig“ gehört zur Meldung, die gerade zu sehen ist
+        unsaved: '', // Fehler beim Speichern der Reihenfolge; bleibt stehen, bis sie gespeichert ist
         item: null,
         title: '',
         note: '',
@@ -140,7 +153,15 @@ export function fileListPage(text, urls) {
         init() {
             list = this.$refs.rows;
             total = this.$refs.total;
-            window.addEventListener('pagehide', () => { if (timer) this.saveOrder({ keepalive: true }); });
+            none = this.$refs.none;
+            undoButton = this.$refs.undo;
+            window.addEventListener('pagehide', () => { if (timer || this.unsaved) this.saveOrder({ keepalive: true }); });
+            // Nach dem Entfernen rutscht die nächste Zeile unter den Finger: ein zweites Tippen dort zählt kurz nicht
+            list?.addEventListener('click', (e) => {
+                if (!last || Date.now() - last.at > 600 || (e.detail && Math.hypot(e.clientX - last.x, e.clientY - last.y) > 40)) return;
+                e.preventDefault();
+                e.stopPropagation();
+            }, true);
         },
 
         rows() {
@@ -150,9 +171,22 @@ export function fileListPage(text, urls) {
             return el.closest('[data-item]');
         },
         tell(key, values = {}) {
-            this.error = '';
-            this.say = '';
-            this.$nextTick(() => { this.say = fill(text[key], values); });
+            this.show(fill(text[key], values));
+        },
+        show(message, undo = false) {
+            if (!undo) gone = [];
+            clearTimeout(hide);
+            Object.assign(this, { error: '', say: '', undo });
+            this.$nextTick(() => { this.say = message; });
+            // Mit „Rückgängig“ bleibt die Meldung stehen, bis man sie schließt
+            if (!undo) hide = setTimeout(() => { this.say = ''; }, 6000);
+        },
+        fail(e) {
+            Object.assign(this, { error: e.message, say: '' });
+        },
+        dismiss() {
+            gone = [];
+            Object.assign(this, { error: '', say: '', undo: false });
         },
 
         /* ---------- Reihenfolge ---------- */
@@ -191,8 +225,11 @@ export function fileListPage(text, urls) {
             sending = true;
             try {
                 await send(text, 'PUT', `${urls.list}/order`, { items: this.rows().map((row) => Number(row.dataset.item)) }, extra);
+                if (this.unsaved) this.tell('saved');
+                this.unsaved = '';
             } catch (e) {
-                this.error = e.message;
+                this.say = '';
+                this.unsaved = e.message;
             }
             sending = false;
             if (again) { again = false; this.saveOrder(); }
@@ -208,9 +245,12 @@ export function fileListPage(text, urls) {
                 if (over && over !== row && list.contains(over)) this.moveTo(row, this.rows().indexOf(over));
             };
             const follow = (ev) => { y = ev.clientY; look(); };
-            const edge = () => {
-                const by = y < 120 ? -10 : y > innerHeight - 90 ? 10 : 0;
-                if (by) { window.scrollBy(0, by); look(); }
+            // Nach der Zeit, nicht je Bild: lange Listen zeichnen langsam. 'instant', weil die Seite sonst jeden Schritt weich rollt
+            let then = performance.now();
+            const edge = (now) => {
+                const by = (y < 120 ? -1 : y > innerHeight - 90 ? 1 : 0) * Math.min(60, Math.max(0, now - then) * 0.7);
+                then = now;
+                if (by) { window.scrollBy({ top: by, behavior: 'instant' }); look(); }
                 frame = requestAnimationFrame(edge);
             };
             const end = () => {
@@ -252,7 +292,7 @@ export function fileListPage(text, urls) {
                 line.hidden = !note;
                 this.$refs.itemDialog.close();
                 this.tell('saved');
-                if (urls.sortable && this.moveTo(row, Number(this.place) - 1)) this.placed(row);
+                if (urls.sortable && Number(this.place) >= 1 && this.moveTo(row, Number(this.place) - 1)) this.placed(row);
             });
         },
         setCover() {
@@ -269,26 +309,61 @@ export function fileListPage(text, urls) {
                 this.drop(this.item, count);
             });
         },
-        removeItem(button) {
-            return this.run(async () => {
-                const row = this.row(button), { count } = await send(text, 'DELETE', this.itemUrl(row));
-                this.drop(row, count);
+        /** Eine Anfrage nach der anderen; die Zeile wird sofort blass. */
+        queued(row, work) {
+            if (row.ariaBusy === 'true') return;
+            row.ariaBusy = 'true';
+            queue = queue.then(work).catch((e) => this.fail(e)).finally(() => { row.ariaBusy = 'false'; });
+            return queue;
+        },
+        removeItem(button, event) {
+            const row = this.row(button);
+            return this.queued(row, async () => {
+                const { count } = await send(text, 'DELETE', this.itemUrl(row));
+                last = { at: Date.now(), x: event.clientX, y: event.clientY };
+                this.drop(row, count, true);
             });
         },
         newest(button) {
-            return this.run(async () => {
-                await send(text, 'POST', `${this.itemUrl(this.row(button))}/newest`);
+            const row = this.row(button);
+            return this.queued(row, async () => {
+                await send(text, 'POST', `${this.itemUrl(row)}/newest`);
                 location.reload();
             });
         },
-        drop(row, count) {
-            const next = row.nextElementSibling ?? row.previousElementSibling;
+        drop(row, count, undo = false) {
+            const next = row.nextElementSibling, focus = next ?? row.previousElementSibling;
             row.remove();
-            if (!next) return location.reload();
             total.textContent = count;
+            none.hidden = !!focus;
             if (urls.sortable) this.numbers();
-            next.querySelector('[data-act="remove"]').focus();
-            this.tell('removed_file', { file: row.dataset.title });
+            this.show(fill(text.removed_file, { file: row.dataset.title }), undo);
+            if (undo) gone.push({ row, next });
+            if (focus) focus.querySelector('[data-act="remove"]').focus();
+            else if (undo) this.$nextTick(() => undoButton.focus());
+        },
+        /** Holt den zuletzt entfernten Eintrag zurück, mit Notiz und an seinen Platz. */
+        restore() {
+            const entry = gone.at(-1);
+            if (!entry) return;
+            const { row, next } = entry;
+            return this.queued(row, async () => {
+                const { count, restored } = await send(text, 'POST', `${this.itemUrl(row)}/restore`);
+                if (!restored) return location.reload(); // inzwischen in einem anderen Fenster wieder hinzugefügt
+                gone = gone.filter((g) => g !== entry);
+                if (next?.parentNode === list) next.before(row);
+                else list.append(row);
+                last = null;
+                total.textContent = count;
+                none.hidden = true;
+                if (urls.sortable) {
+                    this.numbers();
+                    this.saveOrder();
+                }
+                const before = gone.at(-1);
+                this.show([fill(text.restored, { file: row.dataset.title }), before ? fill(text.removed_file, { file: before.row.dataset.title }) : ''].join(' ').trim(), !!before);
+                row.querySelector('[data-act="remove"]').focus();
+            });
         },
 
         /* ---------- Mapnamen und Link ---------- */

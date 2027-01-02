@@ -11,9 +11,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** Eigene Listen: /my/lists/{Nummer} für den Besitzer, /lists/{token} für alle anderen. */
 class FileListController extends Controller
@@ -120,7 +122,7 @@ class FileListController extends Controller
 
     private function page(Request $request, Collection $rows): LengthAwarePaginator
     {
-        $page = LengthAwarePaginator::resolveCurrentPage();
+        $page = min(LengthAwarePaginator::resolveCurrentPage(), max(1, (int) ceil($rows->count() / 60)));
 
         return new LengthAwarePaginator($rows->forPage($page, 60)->values(), $rows->count(), 60, $page, ['path' => $request->url(), 'query' => $request->only('q', 'sort')]);
     }
@@ -188,9 +190,24 @@ class FileListController extends Controller
     public function removeItem(int $list, int $item): JsonResponse
     {
         $list = $this->own($list);
-        FileLists::remove($list, ['id' => $item]);
+        $row = $list->items()->find($item);
+        if (FileLists::remove($list, ['id' => $item]) && $row) {
+            Cache::put("file-list-gone:{$list->id}:{$item}", Arr::only($row->getRawOriginal(), ['id', 'file_id', 'position', 'note', 'created_at']), now()->addHour());
+        }
 
         return response()->json(['count' => $list->items()->count()]);
+    }
+
+    /** „Rückgängig“ nach dem Entfernen: derselbe Eintrag mit Notiz und Platz. */
+    public function restoreItem(int $list, int $item): JsonResponse
+    {
+        $list = $this->own($list);
+        $row = Cache::get($key = "file-list-gone:{$list->id}:{$item}");
+        abort_unless(is_array($row), 404);
+        $restored = FileLists::restore($list, $row);
+        Cache::forget($key);
+
+        return response()->json(['count' => $list->items()->count(), 'restored' => $restored]);
     }
 
     public function moveItem(Request $request, int $list, int $item): JsonResponse
@@ -232,20 +249,41 @@ class FileListController extends Controller
         $user = $request->user();
         abort_unless($list->visibility === FileList::PUBLIC && $list->user_id !== $user->id, 404);
         $key = "file-list-copy:{$user->id}:{$list->id}";
-        $id = Cache::lock($key.':lock', 15)->block(10, fn () => Cache::remember($key, 10, fn () => FileLists::copy($list, $user)->id));
+        try {
+            $id = Cache::lock($key.':lock', 15)->block(10, function () use ($key, $list, $user) {
+                $id = Cache::get($key);
+                if (! $id || ! $user->fileLists()->whereKey($id)->exists()) {
+                    Cache::put($key, $id = FileLists::copy($list, $user)->id, 10);
+                }
+
+                return $id;
+            });
+        } catch (ValidationException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('lists.edit', $id)->with('success', __('lists.copied'));
     }
 
+    /** Hinter der Anmeldung: wer als Gast kommt, landet danach wieder bei der Liste. */
+    public function login(string $token): RedirectResponse
+    {
+        return redirect()->route('lists.show', $token);
+    }
+
     /** Moderatoren blenden eine Liste aus oder wieder ein. Private Listen erreichen sie hier nicht. */
-    public function hide(string $token): RedirectResponse
+    public function hide(Request $request, string $token): RedirectResponse
     {
         abort_unless(auth()->user()->isModerator(), 404);
         $list = $this->shared($token);
-        $hide = $list->hidden_at === null;
-        $list->timestamps = false;
-        $list->forceFill(['hidden_at' => $hide ? now() : null, 'hidden_by' => $hide ? auth()->id() : null])->save();
-        ActivityLogger::log($hide ? 'list_hide' : 'list_show', FileList::class, $list->id, ['owner' => $list->user_id]);
+        $request->validate(['hidden' => ['required', 'boolean']]);
+        $hide = $request->boolean('hidden');
+        // Der gewünschte Zustand, kein Umschalten: zwei Moderatoren heben sich sonst gegenseitig auf
+        $changed = FileList::query()->whereKey($list->id)->toBase()->whereNull('hidden_at', not: ! $hide)
+            ->update(['hidden_at' => $hide ? now() : null, 'hidden_by' => $hide ? auth()->id() : null]);
+        if ($changed) {
+            ActivityLogger::log($hide ? 'list_hide' : 'list_show', FileList::class, $list->id, ['owner' => $list->user_id]);
+        }
 
         return back()->with('success', __($hide ? 'lists.hidden_done' : 'lists.shown_done'));
     }

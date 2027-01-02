@@ -256,6 +256,7 @@ Route::get('/user/{user}', [ProfileController::class, 'show'])->name('profile.sh
 Route::where(['token' => '[a-z0-9]{32}'])->prefix('lists/{token}')->name('lists.')->group(function () {
     Route::get('/', [FileListController::class, 'show'])->name('show');
     Route::get('/maps', [FileListController::class, 'sharedMaps'])->middleware('throttle:30,1,file-list-maps')->name('maps');
+    Route::get('/login', [FileListController::class, 'login'])->middleware('auth')->name('login');
     Route::post('/copy', [FileListController::class, 'copy'])->middleware(['auth', 'throttle:20,1,file-lists-new'])->name('copy');
     Route::post('/hide', [FileListController::class, 'hide'])->middleware(['auth', 'throttle:30,1,file-lists-hide'])->name('hide');
 });
@@ -332,6 +333,7 @@ Route::post('/files/{file}/rate-criterion', function (\Illuminate\Http\Request $
             Route::delete('/{list}/files/{file}', [FileListController::class, 'removeFile'])->name('files.remove');
             Route::patch('/{list}/items/{item}', [FileListController::class, 'updateItem'])->name('items.update');
             Route::delete('/{list}/items/{item}', [FileListController::class, 'removeItem'])->name('items.remove');
+            Route::post('/{list}/items/{item}/restore', [FileListController::class, 'restoreItem'])->name('items.restore');
             Route::post('/{list}/items/{item}/move', [FileListController::class, 'moveItem'])->name('items.move');
             Route::post('/{list}/items/{item}/newest', [FileListController::class, 'newestItem'])->name('items.newest');
         });

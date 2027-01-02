@@ -1,7 +1,7 @@
 <x-layouts.app :title="$file->title" :seo="$seo ?? []" :jsonLd="$jsonLd ?? []">
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 {{-- Breadcrumb --}}
-<nav class="text-sm text-gray-400 mb-6">
+<nav class="text-sm text-gray-400 mb-6" style="overflow-wrap: anywhere;">
 <a href="{{ route('home') }}" class="hover:text-amber-400">{{ __('messages.home') }}</a> /
 <a href="{{ route('files.index') }}" class="hover:text-amber-400">{{ __('messages.files') }}</a> /
 @if($file->category?->parent)
@@ -54,7 +54,7 @@
             @endif
 
             <div class="flex items-start justify-between gap-4 mb-4">
-                <h1 class="text-3xl font-bold text-white">{{ $file->display_title }}</h1>
+                <h1 class="text-3xl font-bold text-white" style="overflow-wrap: anywhere;">{{ $file->display_title }}</h1>
                 @auth
                     @can('update', $file)
                         <a href="{{ route('filament.admin.resources.files.edit', ['record' => $file->slug]) }}"

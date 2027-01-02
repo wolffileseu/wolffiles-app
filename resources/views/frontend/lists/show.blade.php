@@ -3,20 +3,20 @@
     $count = trans_choice('lists.files_count', $total);
     $url = $list->visibility === 'private' ? null : route('lists.show', $list->token);
     $sortable = $owner && $q === '' && $sort === 'own';
-    $text = Arr::only(trans('lists'), ['moved', 'saved', 'cover_done', 'removed_file', 'copied_text', 'error', 'slow', 'login']);
+    $text = Arr::only(trans('lists'), ['moved', 'saved', 'cover_done', 'removed_file', 'restored', 'copied_text', 'error', 'slow', 'login']);
     $urls = ['list' => route('lists.edit', $list->id, false), 'sortable' => $sortable,
         'maps' => $owner ? route('lists.own-maps', $list->id, false) : route('lists.maps', $list->token, false)];
     $action = 'inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-600 px-3 py-2 text-sm text-gray-200 hover:border-amber-500 hover:text-amber-400 transition-colors';
     $box = 'w-[calc(100%-2rem)] max-w-md rounded-lg border border-gray-700 bg-gray-800 p-0 text-gray-100 backdrop:bg-black/60';
     $seo = $owner ? [] : array_filter([
         'title' => $list->name, 'description' => $list->description ?: __('lists.by', ['name' => $list->user->name]).' · '.$count,
-        'og:title' => $list->name, 'og:description' => $list->description, 'og:url' => $url, 'canonical' => $url, 'og:image' => $cover,
+        'og:title' => $list->name, 'og:description' => $list->description, 'og:url' => $url, 'canonical' => $url, 'og:image' => $cover, 'image' => $cover,
         'robots' => $list->visibility === 'public' ? null : 'noindex, nofollow',
     ]);
 @endphp
 <x-layouts.app :title="$list->name" :seo="$seo">
 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8" x-data="fileListPage(@js($text), @js($urls))">
-    <nav class="text-sm text-gray-400 mb-4">
+    <nav class="text-sm text-gray-400 mb-4" style="overflow-wrap: anywhere;">
         @if($owner)
             <a href="{{ route('profile.favorites') }}" class="hover:text-amber-400">{{ __('lists.menu') }}</a> /
         @else
@@ -42,7 +42,7 @@
                 @else
                     {!! str_replace('§', '<a href="'.e(route('profile.show', $list->user)).'" class="text-amber-400 hover:underline">'.e($list->user->name).'</a>', e(__('lists.by', ['name' => '§']))) !!} · {{ $count }} ·
                 @endif
-                <time datetime="{{ $list->updated_at->toIso8601String() }}">{{ __('lists.updated', ['date' => $list->updated_at->isoFormat('LL')]) }}</time>
+                <time datetime="{{ $list->updated_at->toIso8601String() }}">{{ __('lists.updated', ['date' => $list->updated_at->isoFormat(app()->getLocale() === 'fi' ? 'L' : 'LL')]) }}</time>
             </p>
             @if($list->description)
                 <p class="mt-3 text-sm text-gray-300 whitespace-pre-line" style="overflow-wrap: anywhere;">{{ $list->description }}</p>
@@ -53,6 +53,8 @@
                 @if($url)
                     <input x-ref="link" type="text" readonly value="{{ $url }}" class="sr-only" tabindex="-1" aria-hidden="true">
                     <button type="button" @click="copyLink($refs.link)" class="{{ $action }}"><span aria-hidden="true">🔗</span> {{ __('lists.share') }}</button>
+                @elseif($owner)
+                    <button type="button" @click="$refs.editDialog.showModal(); $refs.editDialog.querySelector('[name=visibility]:checked').focus()" aria-haspopup="dialog" class="{{ $action }}"><span aria-hidden="true">🔗</span> {{ __('lists.share_list') }}</button>
                 @endif
                 @if($owner)
                     <button type="button" @click="$refs.editDialog.showModal()" aria-haspopup="dialog" class="{{ $action }}"><span aria-hidden="true">✎</span> {{ __('lists.edit_list') }}</button>
@@ -67,12 +69,13 @@
                         </form>
                         <div class="flex items-center px-2">@include('components.report-button', ['type' => \App\Models\FileList::class, 'id' => $list->id])</div>
                     @else
-                        <a href="{{ route('login') }}" class="{{ $action }}">{{ __('lists.copy_login') }}</a>
+                        <a href="{{ route('lists.login', $list->token) }}" rel="nofollow" class="{{ $action }}">{{ __('lists.copy_login') }}</a>
                     @endauth
                 @endif
                 @if(! $owner && auth()->user()?->isModerator())
                     <form method="POST" action="{{ route('lists.hide', $list->token) }}">
                         @csrf
+                        <input type="hidden" name="hidden" value="{{ $list->hidden_at ? 0 : 1 }}">
                         <button class="{{ $action }}"><span aria-hidden="true">🛡️</span> {{ __($list->hidden_at ? 'lists.show_again' : 'lists.hide') }}</button>
                     </form>
                 @endif
@@ -80,11 +83,21 @@
         </div>
     </div>
 
-    <p role="status" class="mt-4 min-h-5 text-sm text-green-400" x-text="say"></p>
-    <p role="alert" class="text-sm text-red-400" x-text="error"></p>
+    {{-- Meldungen stehen immer unten im Bild, auch mitten in einer langen Liste; über dem Knopf „Effekte aus“ --}}
+    <div class="pointer-events-none fixed inset-x-4 bottom-16 z-40 mx-auto max-w-xl">
+        <div :class="{ 'sr-only': !(say || error || unsaved), flex: say || error || unsaved }" class="sr-only pointer-events-auto flex-wrap items-center justify-end gap-2 rounded-lg border border-gray-600 bg-gray-900 p-3 shadow-xl">
+            <div class="min-w-0 flex-1 basis-32 text-sm" style="overflow-wrap: anywhere;">
+                <p role="status" class="text-green-400" x-text="say"></p>
+                <p role="alert" class="text-red-400" x-text="error || unsaved"></p>
+            </div>
+            <button type="button" x-ref="undo" :class="{ hidden: !undo }" x-cloak @click="restore()" class="{{ $action }}">{{ __('messages.cc_undo') }}</button>
+            <button type="button" :class="{ hidden: !unsaved }" x-cloak @click="saveOrder()" class="{{ $action }}">{{ __('upload.try_again') }}</button>
+            <button type="button" :class="{ hidden: !say && !error }" x-cloak @click="dismiss()" class="flex h-10 w-10 items-center justify-center text-gray-400 hover:text-white" aria-label="{{ __('site.close') }}"><span aria-hidden="true">✕</span></button>
+        </div>
+    </div>
 
     @if($total)
-        <form method="GET" class="mt-2 mb-4 flex flex-wrap items-end gap-2">
+        <form method="GET" class="mt-6 mb-4 flex flex-wrap items-end gap-2">
             <label class="min-w-0 flex-1 basis-48 text-xs text-gray-400">{{ __('lists.search') }}
                 <input type="search" name="q" value="{{ $q }}" maxlength="80" class="mt-1 w-full rounded-lg border-gray-600 bg-gray-700 px-3 py-2 text-sm text-white"></label>
             <label class="text-xs text-gray-400">{{ __('lists.sort') }}
@@ -99,7 +112,7 @@
     @endif
 
     @if($rows->isEmpty())
-        <div class="rounded-lg border border-gray-700 bg-gray-800 p-10 text-center text-gray-400">
+        <div class="mt-6 rounded-lg border border-gray-700 bg-gray-800 p-10 text-center text-gray-400">
             <p>{{ __($total ? 'lists.no_hits' : 'lists.empty') }}</p>
             @if($owner && ! $total)
                 <p class="mt-2 text-sm">{{ __('lists.empty_hint') }}</p>
@@ -107,6 +120,7 @@
             @endif
         </div>
     @else
+        @if($owner)<p x-ref="none" hidden class="rounded-lg border border-gray-700 bg-gray-800 p-10 text-center text-gray-400">{{ __($q === '' ? 'lists.empty' : 'lists.no_hits') }}</p>@endif
         <ol class="space-y-2" x-ref="rows">
             @foreach($rows as $row)
                 @include('frontend.lists._row', ['number' => $loop->iteration, 'first' => $loop->first, 'last' => $loop->last])
@@ -177,7 +191,7 @@
                 @if($sortable)
                     <div>
                         <label for="item-place" class="block text-sm font-medium text-gray-300 mb-1">{{ __('lists.place') }}</label>
-                        <input id="item-place" type="number" x-model="place" min="1" :max="$refs.rows?.children.length" class="w-28 rounded-lg border-gray-600 bg-gray-700 px-3 py-2 text-white">
+                        <input id="item-place" type="number" x-model="place" required min="1" :max="$refs.rows?.children.length" class="w-28 rounded-lg border-gray-600 bg-gray-700 px-3 py-2 text-white">
                     </div>
                 @endif
                 @if($others->isNotEmpty())
@@ -188,15 +202,15 @@
                                 <option value="">…</option>
                                 @foreach($others as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
                             </select>
-                            <button type="button" @click="moveItem()" :disabled="!target" class="{{ $action }} disabled:opacity-40">{{ __('lists.move') }}</button>
+                            <button type="button" @click="moveItem()" :disabled="!target || busy" class="{{ $action }} disabled:opacity-40">{{ __('lists.move') }}</button>
                         </div>
                     </div>
                 @endif
-                <button type="button" x-show="available" @click="setCover()" class="{{ $action }}"><span aria-hidden="true">🖼️</span> {{ __('lists.set_cover') }}</button>
+                <button type="button" x-show="available" @click="setCover()" :disabled="busy" class="{{ $action }} disabled:opacity-40"><span aria-hidden="true">🖼️</span> {{ __('lists.set_cover') }}</button>
                 <p role="alert" class="text-sm text-red-400" x-text="error"></p>
                 <div class="flex justify-end gap-2">
                     <button type="button" @click="$refs.itemDialog.close()" class="{{ $action }}">{{ __('messages.cancel') }}</button>
-                    <button class="rounded-lg bg-amber-600 hover:bg-amber-700 px-4 py-2 text-sm font-medium text-white">{{ __('messages.save') }}</button>
+                    <button :aria-disabled="busy" class="aria-disabled:opacity-40 rounded-lg bg-amber-600 hover:bg-amber-700 px-4 py-2 text-sm font-medium text-white">{{ __('messages.save') }}</button>
                 </div>
             </form>
         </dialog>

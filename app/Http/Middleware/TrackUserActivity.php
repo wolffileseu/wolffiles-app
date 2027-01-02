@@ -53,7 +53,7 @@ class TrackUserActivity
             DB::table('site_analytics')->insert([
                 'ip' => $this->anonymizeIp($request->ip()),
                 'country' => $this->getCountryCached($request->ip()),
-                'path' => substr('/' . ltrim($path, '/'), 0, 500),
+                'path' => substr(self::withoutListAddress('/' . ltrim($path, '/')), 0, 500),
                 'referrer' => $this->getReferer($request),
                 'utm_source' => $request->get('utm_source') ? substr($request->get('utm_source'), 0, 100) : null,
                 'utm_medium' => $request->get('utm_medium') ? substr($request->get('utm_medium'), 0, 100) : null,
@@ -84,7 +84,7 @@ class TrackUserActivity
         // 2. Referrer Header
         $ref = $request->header('referer');
         if ($ref) {
-            return substr($ref, 0, 500);
+            return substr(self::withoutListAddress($ref), 0, 500);
         }
 
         // 3. Android/iOS App Referrer (manchmal in anderen Headers)
@@ -94,6 +94,12 @@ class TrackUserActivity
         }
 
         return null;
+    }
+
+    /** Die Adresse einer geteilten Liste ist ihr Schlüssel, und die Suche in einer Liste geht niemanden etwas an: /lists/… */
+    private static function withoutListAddress(string $address): string
+    {
+        return preg_replace('~^((?:https?://[^/?#]+)?/(?:my/)?lists/).+~is', '$1…', $address) ?? '';
     }
 
     /** Vom Browser per JavaScript bestätigter Besucher (siehe Route online.ping). */
@@ -124,6 +130,9 @@ class TrackUserActivity
         // Skip /servers - Bot-Magnet, hat eigene Stats im Tracker
         if ($path === 'servers' || str_starts_with($path, 'servers/')) return true;
         if (str_starts_with($path, 'tracker/')) return true;
+
+        // Listen: nur die Seiten selbst zählen, nicht die kleinen Anfragen im Hintergrund
+        if (preg_match('~^(my/)?lists(/|$)~', $path) && ! ($request->isMethod('GET') && preg_match('~^(my/lists/\d+|lists/[a-z0-9]{32})$~', $path))) return true;
 
         // Skip bots based on User-Agent
         if ($this->isBot($request->userAgent() ?? '')) return true;

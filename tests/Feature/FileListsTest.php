@@ -95,7 +95,7 @@ it('shows private lists to nobody but their owner', function () {
         $this->get("/lists/{$list->token}")->assertNotFound();
         $this->get("/lists/{$list->token}/maps")->assertNotFound();
         $this->post("/lists/{$list->token}/copy")->assertNotFound();
-        $this->post("/lists/{$list->token}/hide")->assertNotFound();
+        $this->post("/lists/{$list->token}/hide", ['hidden' => 1])->assertNotFound();
         $this->post('/reports', ['reportable_type' => FileList::class, 'reportable_id' => $list->id, 'reason' => 'spam'])->assertNotFound();
         $this->get(route('profile.show', $this->owner))->assertOk()->assertDontSee('Server maps');
     }
@@ -120,6 +120,7 @@ it('lets nobody change the list of someone else', function () {
         $this->deleteJson("{$base}/files/1")->assertNotFound();
         $this->patchJson("{$base}/items/{$item}", ['note' => 'x'])->assertNotFound();
         $this->deleteJson("{$base}/items/{$item}")->assertNotFound();
+        $this->postJson("{$base}/items/{$item}/restore")->assertNotFound();
         $this->postJson("{$base}/items/{$item}/newest")->assertNotFound();
         $this->getJson("{$base}/maps")->assertNotFound();
     }
@@ -179,21 +180,31 @@ it('lets moderators hide a public list that was reported', function () {
     $address = "/lists/{$list->token}";
     $this->actingAs($this->other)->post('/reports', ['reportable_type' => FileList::class, 'reportable_id' => $list->id, 'reason' => 'spam'])->assertRedirect();
     expect(DB::table('reports')->where('reportable_id', $list->id)->value('status'))->toBe('pending');
-    $this->post("{$address}/hide")->assertNotFound();
+    $this->post("{$address}/hide", ['hidden' => 1])->assertNotFound();
 
     $changed = $list->updated_at;
     $this->travel(5)->minutes();
     $this->actingAs($this->mod)->get($address)->assertSee('Hide list');
-    $this->post("{$address}/hide")->assertRedirect();
-    expect($list->fresh()->updated_at->equalTo($changed))->toBeTrue();
-    $this->get($address)->assertOk()->assertSee('Show list again');
+    $this->post("{$address}/hide")->assertSessionHasErrors('hidden');
+    foreach ([1, 2] as $click) {
+        $this->post("{$address}/hide", ['hidden' => 1])->assertRedirect();
+    }
+    expect($list->fresh()->updated_at->equalTo($changed))->toBeTrue()->and($list->fresh()->hidden_by)->toEqual($this->mod->id)
+        ->and(DB::table('activity_logs')->where('action', 'list_hide')->count())->toBe(1);
+    $this->get($address)->assertOk()->assertSee('Show list again')->assertSee('name="hidden" value="0"', false);
     $this->actingAs($this->other)->get($address)->assertNotFound();
     $this->get(route('profile.show', $this->owner))->assertDontSee('Server maps');
     $this->actingAs($this->owner)->get($address)->assertNotFound();
     $this->get("/my/lists/{$list->id}")->assertOk()->assertSee('A moderator has hidden this list');
 
+    $this->actingAs($this->mod);
+    foreach ([1, 2] as $click) {
+        $this->post("{$address}/hide", ['hidden' => 0])->assertRedirect();
+    }
+    expect($list->fresh()->hidden_at)->toBeNull()->and(DB::table('activity_logs')->where('action', 'list_show')->count())->toBe(1);
+
     // Privat gestellt ist die Liste auch für Moderatoren zu
-    $this->put("/my/lists/{$list->id}", ['name' => 'Server maps', 'visibility' => 'private']);
+    $this->actingAs($this->owner)->put("/my/lists/{$list->id}", ['name' => 'Server maps', 'visibility' => 'private']);
     $this->actingAs($this->mod)->get('/lists/'.$list->fresh()->token)->assertNotFound();
 });
 
@@ -450,4 +461,147 @@ it('puts the lists into the export and removes them with the account', function 
     fileList($this->other, 'Gone with the row', [1]);
     DB::table('users')->where('id', $this->other->id)->delete();
     expect(FileList::count())->toBe(0);
+});
+
+it('brings a removed file back with its note and its place', function () {
+    $this->actingAs($this->owner);
+    $list = fileList($this->owner, files: [1, 4, 2]);
+    $base = "/my/lists/{$list->id}";
+    $item = $list->items()->where('file_id', 4)->first();
+    $item->update(['note' => 'Keep me']);
+    DB::table('files')->where('id', 4)->update(['status' => 'rejected']); // auch ein nicht mehr verfügbarer Eintrag kommt zurück
+    $this->postJson("{$base}/items/{$item->id}/restore")->assertNotFound();
+    $this->deleteJson("{$base}/items/{$item->id}")->assertOk()->assertExactJson(['count' => 2]);
+    $this->actingAs($this->other)->postJson("{$base}/items/{$item->id}/restore")->assertNotFound();
+    $this->actingAs($this->owner)->postJson("{$base}/items/{$item->id}/restore")->assertOk()->assertExactJson(['count' => 3, 'restored' => true]);
+    expect(listFiles($list))->toBe([1, 4, 2])->and($item->fresh()->note)->toBe('Keep me')->and($item->fresh()->created_at->equalTo($item->created_at))->toBeTrue();
+    $this->postJson("{$base}/items/{$item->id}/restore")->assertNotFound();
+
+    // Steht die Datei inzwischen wieder in der Liste, bleibt es bei einer
+    $first = $list->items()->first()->id;
+    $this->deleteJson("{$base}/items/{$first}")->assertOk();
+    FileLists::add($list, 1);
+    $this->postJson("{$base}/items/{$first}/restore")->assertOk()->assertExactJson(['count' => 3, 'restored' => false]);
+
+    // Ganz gelöschte Datei: der Platz kommt als „nicht mehr verfügbar“ zurück
+    $second = $list->items()->where('file_id', 2)->value('id');
+    $this->deleteJson("{$base}/items/{$second}")->assertOk();
+    DB::table('files')->where('id', 2)->delete();
+    $this->postJson("{$base}/items/{$second}/restore")->assertOk()->assertJsonPath('restored', true);
+    expect(listFiles($list))->toContain(null)->toHaveCount(3);
+});
+
+it('copies again when the copy was deleted, and says when there is no room', function () {
+    $list = fileList($this->owner, visibility: 'public');
+    $this->actingAs($this->other);
+    $this->post("/lists/{$list->token}/copy")->assertRedirect();
+    $this->other->fileLists()->sole()->delete();
+    $this->post("/lists/{$list->token}/copy")->assertRedirect('/my/lists/'.$this->other->fileLists()->sole()->id);
+
+    $this->other->fileLists()->delete();
+    DB::table('file_lists')->insert(array_map(fn ($i) => ['user_id' => $this->other->id, 'name' => "L{$i}", 'token' => "t{$i}"], range(1, 50)));
+    $this->from("/lists/{$list->token}")->followingRedirects()->post("/lists/{$list->token}/copy")->assertOk()->assertSee('You can have up to 50 lists.');
+});
+
+it('brings guests back to the list after the login', function () {
+    $list = fileList($this->owner, visibility: 'public');
+    $login = "/lists/{$list->token}/login";
+    $this->get("/lists/{$list->token}")->assertOk()->assertSee($login, false);
+    $this->get($login)->assertRedirect('/login');
+    expect(session('url.intended'))->toEndWith($login);
+    $this->actingAs($this->other)->get($login)->assertRedirect("/lists/{$list->token}");
+});
+
+it('survives absurd page numbers', function () {
+    $list = fileList($this->owner, visibility: 'public');
+    foreach (['9223372036854775807', '99', '-1', 'x'] as $page) {
+        $this->get("/lists/{$list->token}?page={$page}")->assertOk()->assertSee('Falkenstein');
+    }
+});
+
+it('offers sharing on a private list and the link on a shared one', function () {
+    $this->actingAs($this->owner);
+    $list = fileList($this->owner);
+    $this->get("/my/lists/{$list->id}")->assertSee('🔗</span> Share', false)->assertDontSee('Copy link');
+    $list->update(['visibility' => 'link']);
+    $this->get("/my/lists/{$list->id}")->assertSee('Copy link')->assertDontSee('🔗</span> Share', false);
+});
+
+it('counts visits to lists without their address and ignores the small requests', function () {
+    $this->withMiddleware(TrackUserActivity::class);
+    DB::table('site_stats')->insert(['key' => 'total_pageviews', 'value' => 0]);
+    Schema::create('site_analytics', function (Blueprint $t) {
+        $t->id();
+        foreach (['ip', 'country', 'path', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'browser', 'os', 'device', 'locale', 'user_id', 'is_unique_today', 'created_at'] as $column) {
+            $t->text($column)->nullable();
+        }
+    });
+    $list = fileList($this->owner, visibility: 'link');
+    $own = "/my/lists/{$list->id}";
+    $this->withHeaders(['User-Agent' => 'Mozilla/5.0 Firefox/140.0'])->actingAs($this->owner);
+    $this->getJson('/my/lists/file/5')->assertOk();
+    $this->putJson("{$own}/files/5")->assertOk();
+    $this->getJson("{$own}/maps")->assertOk();
+    $this->getJson("/lists/{$list->token}/maps")->assertOk();
+    $this->postJson('/my/lists', ['name' => 'Quiet'])->assertCreated();
+    expect(DB::table('site_analytics')->count())->toBe(0)->and((int) DB::table('site_stats')->value('value'))->toBe(0);
+
+    $this->get("/lists/{$list->token}")->assertOk();
+    $this->get("{$own}?q=secret")->assertOk();
+    $this->get('/my/favorites', ['Referer' => "http://localhost/lists/{$list->token}?page=2"]);
+    $this->get('/my/favorites', ['Referer' => "http://localhost{$own}?q=secret"]);
+    $this->get('/my/favorites', ['Referer' => 'https://example.com/page?from=/lists/x']);
+    expect(DB::table('site_analytics')->orderBy('id')->pluck('path')->all())->toBe(['/lists/…', '/my/lists/…', '/my/favorites', '/my/favorites', '/my/favorites'])
+        ->and(DB::table('site_analytics')->orderBy('id')->pluck('referrer')->all())->toBe([null, null, 'http://localhost/lists/…', 'http://localhost/my/lists/…', 'https://example.com/page?from=/lists/x']);
+});
+
+/** Fährt die Fenster-Logik in node ab; fetch antwortet erst, wenn das Skript es sagt. */
+function runFileLists(string $script): array
+{
+    $node = (new ExecutableFinder)->find('node');
+    if (! $node) {
+        test()->markTestSkipped('node fehlt');
+    }
+    $code = str_replace('export function', 'function', file_get_contents(resource_path('js/components/file-lists.js')));
+    $setup = <<<'JS'
+        globalThis.document = { querySelector: () => null, addEventListener() {} };
+        const calls = [], waiting = [];
+        globalThis.fetch = (url, o) => { calls.push(`${o.method} ${url} ${o.body ?? ''}`.trim()); return new Promise((r) => waiting.push((data) => r({ ok: true, json: async () => data }))); };
+        const answer = async (data) => { waiting.shift()(data); await new Promise((r) => setTimeout(r)); };
+        const d = fileListDialog({ added: 'added :list', removed: 'removed :list' }, { base: '/b', menu: '/m/0' });
+        d.$refs = { dialog: { showModal() {}, querySelector: () => null } };
+        d.$nextTick = () => {};
+        const open = async (file, lists) => { d.open({ dataset: { addToList: file, title: 'x' } }); await answer({ lists }); };
+    JS;
+    $run = new Process([$node, '--input-type=module', '-e', "{$code}\n{$setup}\n{$script}"]);
+    $run->mustRun();
+
+    return json_decode($run->getOutput(), true);
+}
+
+it('never changes another file when the window moves on before the answer', function () {
+    $out = runFileLists(<<<'JS'
+        await open(1, [{ id: 7, name: 'A', count: 1, has: true }]);
+        const list = d.lists[0];
+        d.toggle(list, { checked: false });
+        d.toggle(list, { checked: true });
+        d.open({ dataset: { addToList: 2, title: 'y' } });
+        await answer({ count: 0 });
+        await answer({ lists: [{ id: 7, name: 'A', count: 0, has: false }] });
+        await answer({ count: 1 });
+        console.log(JSON.stringify({ calls, has: d.lists[0].has, say: d.say }));
+    JS);
+    expect($out['calls'])->toBe(['GET /m/1', 'DELETE /b/7/files/1', 'GET /m/2', 'PUT /b/7/files/1'])->and($out['has'])->toBeFalse()->and($out['say'])->toBe('');
+
+    $out = runFileLists(<<<'JS'
+        await open(1, []);
+        d.name = 'New';
+        d.create();
+        d.open({ dataset: { addToList: 2, title: 'y' } });
+        await answer({ list: { id: 8, name: 'New', count: 1, has: true } });
+        await answer({ lists: [{ id: 8, name: 'New', count: 1, has: false }] });
+        console.log(JSON.stringify({ calls, lists: d.lists, say: d.say, saving: d.saving }));
+    JS);
+    expect($out['calls'][1])->toBe('POST /b {"name":"New","file":1}')->and($out['lists'])->toHaveCount(1)
+        ->and($out['lists'][0]['has'])->toBeFalse()->and($out['say'])->toBe('')->and($out['saving'])->toBeFalse();
 });

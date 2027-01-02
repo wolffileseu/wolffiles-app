@@ -98,6 +98,27 @@ class FileLists
         });
     }
 
+    /**
+     * Setzt einen entfernten Eintrag wieder ein, auch wenn seine Datei nicht mehr verfügbar ist.
+     *
+     * @param  array{id: int, file_id: int|null, position: int, note: string|null, created_at: mixed}  $row
+     * @return bool false, wenn die Datei inzwischen wieder in der Liste steht
+     */
+    public static function restore(FileList $list, array $row): bool
+    {
+        return self::locked($list, function () use ($list, $row) {
+            $row['file_id'] = DB::table('files')->where('id', $row['file_id'])->value('id');
+            if (FileListItem::query()->whereKey($row['id'])->exists() || ($row['file_id'] && $list->items()->where('file_id', $row['file_id'])->exists())) {
+                return false;
+            }
+            self::free($list); // wirft, wenn die Liste voll ist
+            $list->items()->make()->forceFill($row)->save();
+            $list->touch();
+
+            return true;
+        });
+    }
+
     /** Neue Reihenfolge. Was die Anfrage nicht kennt (in einem anderen Fenster dazugekommen), bleibt dahinter stehen. */
     public static function order(FileList $list, array $ids): void
     {
