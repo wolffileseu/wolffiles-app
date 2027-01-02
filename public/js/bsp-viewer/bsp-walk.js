@@ -98,13 +98,16 @@
     return { planes: planes, flags: flags, contents: this.bsp.surfaces[brush.shader].contents, lo: lo, hi: hi, curve: false, floorOnly: false, round: 0 };
   };
 
-  // Strecke eines Quaders prüfen. Ergebnis: fraction (1 = frei), end, normal, flags, inside (ganz im Festen), startInside
+  // Strecke der Figur prüfen: wie im Spiel kein Kasten, sondern eine stehende Kapsel (oben und unten rund).
+  // Ergebnis: fraction (1 = frei), end, normal, flags, inside (ganz im Festen), startInside
   Collision.prototype.trace = function (start, end, mins, maxs, mask) {
     var t = this.now = { fraction: 1, end: null, normal: [0, 0, 0], flags: 0, inside: false, startInside: false };
     var half = this.half = [(maxs[0] - mins[0]) / 2, (maxs[1] - mins[1]) / 2, (maxs[2] - mins[2]) / 2];
     var middle = [(maxs[0] + mins[0]) / 2, (maxs[1] + mins[1]) / 2, (maxs[2] + mins[2]) / 2];
     this.from = add(start, middle, 1);
     this.to = add(end, middle, 1);
+    this.radius = Math.min(half[0], half[2]);
+    this.stem = half[2] - this.radius;      // von der Mitte bis zur Mitte der oberen und unteren Rundung
     this.still = start[0] === end[0] && start[1] === end[1] && start[2] === end[2];
     this.point = !half[0] && !half[1] && !half[2];
     this.mask = mask;
@@ -124,7 +127,7 @@
     return t;
   };
 
-  // Alle Blätter, die der bewegte Quader berühren kann, das nähere zuerst
+  // Alle Blätter, die der Kasten um die bewegte Kapsel berühren kann, das nähere zuerst
   Collision.prototype.walkTree = function (index) {
     var bsp = this.bsp, half = this.half, t = this.now;
     while (index >= 0) {
@@ -170,12 +173,12 @@
     if (body.round === this.round) return;
     body.round = this.round;
     if (!(body.contents & this.mask) || !body.flags.length || !this.overlaps(body)) return;
-    var p = body.planes, from = this.from, to = this.to, half = this.half, t = this.now;
+    var p = body.planes, from = this.from, to = this.to, radius = this.radius, stem = this.stem, t = this.now;
     var enter = -1, leave = 1, hit = -1, startOut = false, endOut = false;
     for (var i = 0, k = 0; k < p.length; i++, k += 4) {
       var x = p[k], y = p[k + 1], z = p[k + 2];
-      // Ebene um den Quader nach außen schieben, dann genügt dessen Mitte
-      var distance = p[k + 3] + Math.abs(x) * half[0] + Math.abs(y) * half[1] + Math.abs(z) * half[2];
+      // Ebene um die Kapsel nach außen schieben, dann genügt deren Mitte
+      var distance = p[k + 3] + radius + Math.abs(z) * stem;
       var d1 = x * from[0] + y * from[1] + z * from[2] - distance;
       var d2 = this.still ? d1 : x * to[0] + y * to[1] + z * to[2] - distance;
       if (d1 > 0) startOut = true;
@@ -432,11 +435,14 @@
 
   BSPWalk.prototype.landing = function (origin) {
     this.maxs[2] = HEAD;
-    if (this.world.leafAt(origin).cluster < 0 || this.trace(origin, origin).inside) return null;
+    if (!this.inMap(origin) || this.trace(origin, origin).inside) return null;
     var down = this.world.trace(origin, [origin[0], origin[1], this.world.floor - 64], this.mins, this.maxs, BLOCKS | LIQUID);
-    if (down.fraction === 1) return null;
+    if (down.fraction === 1 || !this.inMap(down.end)) return null;
     return [origin[0], origin[1], Math.min(origin[2], down.end[2] + DROP)];
   };
+
+  // Außerhalb der Wände liegt kein sichtbarer Bereich
+  BSPWalk.prototype.inMap = function (point) { return this.world.leafAt(point).cluster >= 0; };
 
   // Bildzeit in feste Schritte teilen und dazwischen gleiten. Gibt die Zahl der Schritte zurück.
   BSPWalk.prototype.advance = function (seconds, input) {
@@ -795,9 +801,12 @@
 
   BSPWalk.prototype.rememberSafePlace = function () {
     if (!this.walking || this.time - this.safeTime < 1000) return;
+    this.safeTime = this.time;
+    // Über die Dächer nach draußen geraten: zurück
+    if (!this.inMap(this.origin)) { if (this.safe && this.inMap(this.safe)) this.reset(this.safe); return; }
+    if (this.crouched) return;      // im Stehen wäre man dort vielleicht im Festen
     this.safe = this.safeNext || this.safe || copy(this.origin);
     this.safeNext = copy(this.origin);
-    this.safeTime = this.time;
   };
 
   // ── Kamera ──

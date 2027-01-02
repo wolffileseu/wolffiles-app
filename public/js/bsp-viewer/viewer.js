@@ -359,7 +359,8 @@ var bspViewer = {
         $('bsp-stamina').hidden = true;
         if (!v.noclip) {
             // Noch nicht geflogen: Der erste Blick auf die Map hängt oft in der Luft, das Spiel beginnt beim Team
-            var team = v.spawn && v.cameraPosition[2] === v.spawn.origin[2] + EYES && findSpawn(v.map.entities, ['team_CTF_bluespawn', 'team_CTF_redspawn']);
+            var p = v.cameraPosition, first = v.spawn && v.spawn.origin;
+            var team = first && p[0] === first[0] && p[1] === first[1] && p[2] === first[2] + EYES && findSpawn(v.map.entities, ['team_CTF_bluespawn', 'team_CTF_redspawn']);
             if (team) lookFrom(team);
             v.walk.place(v.cameraPosition);
         }
