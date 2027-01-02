@@ -77,7 +77,8 @@ build_assets() {   # $1 = "ci" -> vorher npm ci
         if [ "${1:-}" = "ci" ] || [ ! -d node_modules ]; then
             npm ci --no-audit --no-fund --loglevel=error
         fi
-        npm run build
+        # Ohne Zwischenspeicher in /tmp: liegt dort eine Datei eines anderen Benutzers, bricht der Build ab
+        JITI_CACHE=false npm run build
     else
         echo "WARNUNG: npm nicht gefunden – Frontend-Assets nicht neu gebaut"
     fi

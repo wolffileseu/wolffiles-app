@@ -54,8 +54,16 @@ q3bsp = function(gl) {
     // Spawn the web worker
     this.worker = new Worker('/js/bsp-viewer/q3bsp_worker.js?v=' + Date.now());
     this.worker.onmessage = function(msg) {
-        map.onMessage(msg);
+        try {
+            map.onMessage(msg);
+        } catch(e) {
+            console.error(e);
+            map.fail('load'); // sonst bliebe der Ladebalken für immer stehen
+        }
     };
+    // Skript nicht geladen oder Speicher voll
+    this.worker.onerror = function() { map.fail('load'); };
+    this.onerror = null;
     
     // Map elements
     this.skyboxBuffer = null;
@@ -85,6 +93,17 @@ q3bsp = function(gl) {
     // Effect elements
     this.startTime = new Date().getTime();
     this.bgMusic = null;
+};
+
+q3bsp.prototype.fail = function(reason) {
+    if(this.onerror) { this.onerror(reason); }
+};
+
+// Worker beenden und nichts mehr nachladen
+q3bsp.prototype.destroy = function() {
+    this.worker.onmessage = this.worker.onerror = null;
+    this.worker.terminate();
+    clearInterval(this.bindTimer);
 };
 
 q3bsp.prototype.highlightShader = function(name) {
@@ -129,7 +148,10 @@ q3bsp.prototype.onMessage = function(msg) {
             this.setVisibility(msg.data.visibleSurfaces);
             break;
         case 'status':
-            this.onLoadStatus(msg.data.message);
+            this.onLoadStatus(msg.data.message, msg.data.step, msg.data.part, msg.data.bytes);
+            break;
+        case 'error':
+            this.fail(msg.data.reason);
             break;
         default:
             throw 'Unexpected message type: ' + msg.data.type;
@@ -241,11 +263,11 @@ q3bsp.prototype.buildBuffers = function(vertices, indices) {
     
     this.vertexBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
     
     this.indexBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indexBuffer);
-    this.triIndices = new Uint32Array(indices); // für Wireframe (Linien werden erst bei Bedarf gebaut)
+    this.triIndices = indices; // für Wireframe (Linien werden erst bei Bedarf gebaut)
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, this.triIndices, gl.STATIC_DRAW);
     
     this.indexCount = indices.length;
@@ -355,7 +377,7 @@ q3bsp.prototype.bindShaders = function() {
     
     var map = this;
     
-    var interval = setInterval(function() {
+    var interval = this.bindTimer = setInterval(function() {
         if(map.unshadedSurfaces.length === 0) { // Have we processed all surfaces?
             // Sort to ensure correct order of transparent objects
             map.effectSurfaces.sort(function(a, b) {
@@ -552,7 +574,7 @@ q3bsp.prototype.drawViews = function(views) {
                 this.bindShaderMatrix(shaderProgram, views[v].viewMat, views[v].projMat);
 
                 gl.activeTexture(gl.TEXTURE0);
-                gl.bindTexture(gl.TEXTURE_2D, q3glshader.defaultTexture);
+                gl.bindTexture(gl.TEXTURE_2D, q3glshader.loading);
                 for(i = 0; i < this.unshadedSurfaces.length; ++i) {
                     var surface = this.unshadedSurfaces[i];
                     this.drawSurface(gl, surface);

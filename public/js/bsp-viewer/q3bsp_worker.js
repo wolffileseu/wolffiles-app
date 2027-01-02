@@ -61,8 +61,18 @@ q3bsp.load = function(url, tesselationLevel, errorCallback) {
     var request = new XMLHttpRequest();
     
     request.addEventListener("load", function () {
-        try { q3bsp.parse(new BinaryFile(request.response), tesselationLevel); } catch(e) { console.error("Parse error:", e.message, e.stack); postMessage({type:"status", message:"Parse error: " + e.message}); }
+        if (request.status !== 200 || !request.response) { postMessage({type: "error", reason: "load"}); return; }
+        try {
+            q3bsp.parse(new BinaryFile(request.response), tesselationLevel);
+        } catch(e) {
+            console.error("Parse error:", e.message, e.stack);
+            postMessage({type: "error", reason: /alloc|memory/i.test(e.message) ? "memory" : "format"});
+        }
     }, false);
+    request.addEventListener("error", function () { postMessage({type: "error", reason: "load"}); });
+    request.addEventListener("progress", function (e) {
+        postMessage({type: "status", step: "download", message: "Downloading map...", bytes: e.loaded, part: e.lengthComputable ? e.loaded / e.total : 0.5});
+    });
     
     request.open("GET", url, true);
     request.responseType = "arraybuffer";
@@ -73,6 +83,7 @@ q3bsp.load = function(url, tesselationLevel, errorCallback) {
 q3bsp.parse = function(src, tesselationLevel) {
     postMessage({
         type: 'status',
+        step: 'build',
         message: 'Map downloaded, parsing level geometry...'
     });
     
@@ -81,8 +92,8 @@ q3bsp.parse = function(src, tesselationLevel) {
     // Check for appropriate format
     if(header.tag != 'IBSP' || ( header.version != 46 && header.version != 47 )) {
         postMessage({
-            type: 'status',
-            message: 'Incompatible BSP version.'
+            type: 'error',
+            reason: 'format'
         });
 
         return;
@@ -105,6 +116,7 @@ q3bsp.parse = function(src, tesselationLevel) {
     
     postMessage({
         type: 'status',
+        step: 'finish',
         message: 'Geometry compiled, parsing collision tree...'
     });
     
@@ -553,6 +565,7 @@ q3bsp.colorToVec = function(color) {
 q3bsp.compileMap = function(verts, faces, meshVerts, lightmaps, shaders, tesselationLevel) {
     postMessage({
         type: 'status',
+        step: 'build',
         message: 'Map geometry parsed, compiling...'
     });
     
@@ -584,6 +597,8 @@ q3bsp.compileMap = function(verts, faces, meshVerts, lightmaps, shaders, tessela
             } else {
                 postMessage({
                     type: 'status',
+                    step: 'build',
+                    part: i / faces.length,
                     message: 'Tesselating face ' + i + " of " + faces.length
                 });
                 // Build Bezier curve
@@ -599,7 +614,7 @@ q3bsp.compileMap = function(verts, faces, meshVerts, lightmaps, shaders, tessela
     }
     
     // Compile vert list
-    var vertices = new Array(verts.length*14);
+    var vertices = new Float32Array(verts.length*14);
     var offset = 0;
     for(var i = 0; i < verts.length; ++i) {
         var vert = verts[i];
@@ -644,12 +659,14 @@ q3bsp.compileMap = function(verts, faces, meshVerts, lightmaps, shaders, tessela
     }
     
     // Send the compiled vertex/index data back to the render thread
+    // Übergeben statt kopieren, das spart auf Handys viel Speicher
+    indices = new Uint32Array(indices);
     postMessage({
         type: 'geometry',
         vertices: vertices,
         indices: indices,
         surfaces: shaders
-    });
+    }, [vertices.buffer, indices.buffer]);
 };
 
 //
