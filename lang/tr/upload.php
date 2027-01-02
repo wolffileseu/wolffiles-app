@@ -58,4 +58,8 @@ return [
     'readme_too_large' => 'Bu dosya taranamayacak kadar büyük.',
     'readme_change' => 'Readme\'yi değiştir',
     'readme_choose_link' => 'Arşivden readme seç',
+
+    // Neue Version einer vorhandenen Map
+    'version_question' => 'Bu, şunun yeni bir sürümü mü:',
+    'version_hint' => 'Öyleyse kutuyu işaretleyin. Ekibimiz sürümleri tek bir sayfada toplar.',
 ];

@@ -93,11 +93,11 @@ class FileSearch
         $in = "'!'";
 
         return [
-            "CASE WHEN title LIKE ? ESCAPE {$in} OR map_name LIKE ? ESCAPE {$in} OR map_name LIKE ? ESCAPE {$in} THEN 0
+            "CASE WHEN slug = ? OR title LIKE ? ESCAPE {$in} OR map_name LIKE ? ESCAPE {$in} OR map_name LIKE ? ESCAPE {$in} THEN 0
                   WHEN title LIKE ? ESCAPE {$in} OR map_name LIKE ? ESCAPE {$in} THEN 1
                   WHEN title LIKE ? ESCAPE {$in} OR map_name LIKE ? ESCAPE {$in} THEN 2
                   WHEN file_name LIKE ? ESCAPE {$in} OR original_author LIKE ? ESCAPE {$in} THEN 3 ELSE 4 END",
-            [$t, $t, $u, "{$t}%", "{$u}%", "%{$t}%", "%{$u}%", "%{$u}%", "%{$t}%"],
+            [mb_strtolower($text), $t, $t, $u, "{$t}%", "{$u}%", "%{$t}%", "%{$u}%", "%{$u}%", "%{$t}%"],
         ];
     }
 

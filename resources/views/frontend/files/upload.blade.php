@@ -22,6 +22,20 @@
         <p class="text-gray-400 mb-8">{{ __('upload.page_subtitle') }}</p>
 
         <form method="POST" action="{{ route('files.store') }}" enctype="multipart/form-data"
+              x-data="{
+                  similar: null,
+                  async look() {
+                      const f = this.$root.elements, q = new URLSearchParams({ title: f.title.value.trim(), category_id: f.category_id.value, game: f.game.value });
+                      let hit = null;
+                      if (q.get('title') && q.get('category_id')) {
+                          try {
+                              const r = await fetch(@js(route('files.similar')) + '?' + q, { headers: { Accept: 'application/json' } });
+                              hit = r.ok ? await r.json() : null;
+                          } catch (e) {}
+                      }
+                      this.similar = hit && hit.id ? hit : null;
+                  }
+              }" x-init="look()" x-on:change="if (['title', 'category_id', 'game'].includes($event.target.name)) look()"
               class="bg-gray-800 rounded-lg border border-gray-700 p-8 space-y-6">
             @csrf
 
@@ -79,6 +93,18 @@
                            class="w-full bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-3">
                 </div>
             </div>
+
+            {{-- Gibt es die Map schon? Nur ein Hinweis für den Admin --}}
+            <template x-if="similar">
+                <label class="flex items-start gap-3 bg-amber-900/20 border border-amber-600/40 rounded-lg p-4 cursor-pointer">
+                    <input type="checkbox" name="version_of" :value="similar.id" class="mt-1 rounded bg-gray-700 border-gray-600 text-amber-500 focus:ring-amber-500">
+                    <span class="min-w-0 break-words">
+                        <span class="block text-white font-medium">{{ __('upload.version_question') }}
+                            <a :href="similar.url" target="_blank" rel="noopener" class="text-amber-400 hover:underline" x-text="similar.title"></a></span>
+                        <span class="block text-gray-400 text-sm">{{ __('upload.version_hint') }}</span>
+                    </span>
+                </label>
+            </template>
 
             {{-- Tags Section --}}
             <div x-data="{

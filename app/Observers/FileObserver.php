@@ -7,6 +7,7 @@ use Exception;
 use Throwable;
 use App\Models\File;
 use App\Models\Badge;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use App\Services\OmnibotWaypointService;
 use App\Services\EmbeddingService;
@@ -57,30 +58,11 @@ class FileObserver
 
     public function deleting(File $file): void
     {
-        // Delete the file from S3
-        if ($file->file_path) {
-            try {
-                Storage::disk('s3')->delete($file->file_path);
-            } catch (Exception $e) {
-                Log::warning("Failed to delete S3 file: {$file->file_path} - {$e->getMessage()}");
-            }
-        }
-
-        // Delete all screenshots from S3
-        foreach ($file->screenshots as $screenshot) {
-            if ($screenshot->path) {
-                try {
-                    Storage::disk('s3')->delete($screenshot->path);
-                } catch (Exception $e) {
-                    Log::warning("Failed to delete S3 screenshot: {$screenshot->path}");
-                }
-                if ($screenshot->thumbnail_path) {
-                    try {
-                        Storage::disk('s3')->delete($screenshot->thumbnail_path);
-                    } catch (Exception $e) {}
-                }
-            }
-        }
+        // Gespeicherte Dateien erst löschen, wenn der Eintrag wirklich weg ist (File::delete() läuft in einer
+        // Transaktion): Scheitert das Löschen, bleibt alles; scheitert nur der Speicher, bleibt höchstens ein Rest.
+        $paths = $file->screenshots()->get()->flatMap(fn ($s) => [$s->path, $s->thumbnail_path])->prepend($file->file_path)->filter()->unique()->values()->all();
+        $old = $file->versions()->pluck('file_path')->filter()->all();
+        DB::afterCommit(fn () => $this->removeStored((int) $file->id, $paths, $old));
 
         // Delete screenshot records
         $file->screenshots()->delete();
@@ -94,11 +76,30 @@ class FileObserver
         $file->favorites()->delete();
         $file->downloads()->delete();
         $file->versions()->delete();
+    }
 
-        // Remove from Qdrant index
+    /** Nach dem Löschen des Eintrags: Dateien im Speicher und Suchindex aufräumen. Wirft nie. */
+    private function removeStored(int $id, array $paths, array $oldVersions): void
+    {
+        foreach ($paths as $path) {
+            try {
+                // Gehört die Datei noch zu einem anderen Eintrag, bleibt sie
+                if (DB::table('files')->where('file_path', $path)->exists() || DB::table('file_versions')->where('file_path', $path)->exists()) {
+                    Log::warning("Datei {$id} gelöscht, {$path} bleibt: gehört noch zu einem anderen Eintrag");
+                } elseif (! Storage::disk('s3')->delete($path)) {
+                    Log::warning("Datei {$id} gelöscht, {$path} liegt noch im Speicher");
+                }
+            } catch (Throwable $e) {
+                Log::warning("Datei {$id} gelöscht, {$path} liegt noch im Speicher: {$e->getMessage()}");
+            }
+        }
+        if ($oldVersions) {
+            Log::warning("Datei {$id} gelöscht, ausgetauschte alte Dateien liegen noch im Speicher: ".implode(', ', $oldVersions));
+        }
+
         try {
-            app(EmbeddingService::class)->deleteFile($file->id);
-        } catch (Exception $e) {
+            app(EmbeddingService::class)->deleteFile($id);
+        } catch (Throwable $e) {
             Log::warning("Failed to remove file from Qdrant: {$e->getMessage()}");
         }
     }
@@ -154,8 +155,9 @@ class FileObserver
     protected function indexEmbedding(File $file): void
     {
         try {
-            app(EmbeddingService::class)->indexFile($file);
-            Log::info("Embedding indexed for file {$file->id}");
+            if (app(EmbeddingService::class)->indexFile($file)) {
+                Log::info("Embedding indexed for file {$file->id}");
+            }
         } catch (Exception $e) {
             Log::warning("Embedding indexing failed: " . $e->getMessage());
         }

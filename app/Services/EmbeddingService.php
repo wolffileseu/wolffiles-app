@@ -9,13 +9,13 @@ use Illuminate\Support\Facades\Log;
 
 class EmbeddingService
 {
-    private string $mistralKey;
+    private ?string $mistralKey; // leer = keine Embeddings, alles andere läuft weiter
     private string $qdrantUrl;
     private string $collection = 'wolffiles';
 
     public function __construct()
     {
-        $this->mistralKey = config('services.mistral.key');
+        $this->mistralKey = config('services.mistral.key') ?: null;
         $this->qdrantUrl  = config('services.qdrant.url', 'http://localhost:6333');
     }
 
@@ -103,6 +103,10 @@ class EmbeddingService
 
     private function getEmbedding(string $text): ?array
     {
+        if ($this->mistralKey === null) {
+            return null;
+        }
+
         $response = Http::withToken($this->mistralKey)
             ->post('https://api.mistral.ai/v1/embeddings', [
                 'model' => 'mistral-embed',

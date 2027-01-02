@@ -17,6 +17,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Toggle;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Actions\EditAction;
 use Filament\Actions\Action;
@@ -35,6 +36,7 @@ use App\Models\Tag;
 use App\Services\DiscordWebhookService;
 use App\Services\SocialMedia\SocialMediaService;
 use App\Support\FileFamily;
+use App\Support\VersionSuggestions;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -251,8 +253,12 @@ class FileResource extends Resource
                 TextColumn::make('family_id')->label(__('Versions'))->badge()->sortable()
                     ->formatStateUsing(fn ($state, File $record) => (int) $state === $record->id ? __('Newest') : '→ #'.$state)
                     ->toggleable(),
+                TextColumn::make('version_suggestion')->label(__('New version of'))->badge()->color('info')->limit(40)->toggleable()
+                    ->state(fn (File $record) => $record->versionSuggestion()?->other->display_title)
+                    ->description(fn (File $record) => $record->versionSuggestion()?->by_uploader ? __('says the uploader') : null),
                 TextColumn::make('created_at')->dateTime('d.m.Y H:i')->sortable(),
             ])
+            ->modifyQueryUsing(fn ($query) => $query->with('versionSuggestions.other'))
             ->defaultSort('created_at', 'desc')
             ->defaultPaginationPageOption(25)
             ->filters([
@@ -277,6 +283,7 @@ class FileResource extends Resource
                     ->multiple()
                     ->preload()
                     ->label(__('Tags')),
+                Filter::make('version_suggestion')->label(__('Possible new versions'))->query(fn ($query) => $query->whereHas('versionSuggestions')),
             ])
             ->recordActions([
                 EditAction::make(),
@@ -320,6 +327,8 @@ class FileResource extends Resource
                         ]);
                         Notification::make()->title(__('File rejected.'))->warning()->send();
                     }),
+
+                ...self::versionSuggestionActions(),
 
                 Action::make('leave_family')
                     ->label(__('Separate version'))
@@ -444,6 +453,53 @@ class FileResource extends Resource
                         }
                     }),
             ]);
+    }
+
+    /** „Als neue Version von … übernehmen“ und „Nicht zusammengehörig“, für die Liste und die Bearbeiten-Seite. */
+    public static function versionSuggestionActions(): array
+    {
+        return [
+            Action::make('accept_version')
+                ->label(fn (File $record) => __('Accept as new version of :title', ['title' => Str::limit((string) $record->versionSuggestion()?->other->display_title, 40)]))
+                ->icon('heroicon-o-square-3-stack-3d')
+                ->color('info')
+                ->visible(fn (File $record) => $record->versionSuggestion() !== null)
+                ->authorize('update')
+                ->modalDescription(__('The lists then show only the newest version, its page shows all downloads. Every file keeps its page, comments and ratings.'))
+                ->schema(function (File $record) {
+                    $other = $record->versionSuggestion()?->other;
+
+                    return [Radio::make('newest')
+                        ->label(__('Which one is the newest version?'))
+                        ->options(collect([$record, $other])->filter()->mapWithKeys(fn (File $f) => [$f->id => "#{$f->id} {$f->display_title} ({$f->file_name})"])->all())
+                        ->default($other && $record->released && $other->released > $record->released ? $other->id : $record->id)
+                        ->required()];
+                })
+                ->action(function (File $record, array $data) {
+                    $other = $record->versionSuggestion()?->other;
+                    $count = $other ? VersionSuggestions::join((int) $data['newest'] === $other->id ? $other : $record, [$record->id, $other->id]) : 0;
+                    $record->refresh();
+                    $count
+                        ? Notification::make()->title(__(':count versions joined.', ['count' => $count]))->success()->send()
+                        : Notification::make()->title(__('This suggestion is no longer valid.'))->warning()->send();
+                }),
+
+            Action::make('dismiss_version')
+                ->label(__('Not related'))
+                ->icon('heroicon-o-x-mark')
+                ->color('gray')
+                ->visible(fn (File $record) => $record->versionSuggestion() !== null)
+                ->authorize('update')
+                ->requiresConfirmation()
+                ->modalDescription(__('The two files are never suggested as versions again.'))
+                ->action(function (File $record) {
+                    if ($other = $record->versionSuggestion()?->other) {
+                        VersionSuggestions::dismiss([$record->id, $other->id], auth()->id());
+                    }
+                    $record->refresh();
+                    Notification::make()->title(__('Remembered.'))->success()->send();
+                }),
+        ];
     }
 
     public static function getRelations(): array

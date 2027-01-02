@@ -14,6 +14,8 @@ use App\Services\BspExtractorService;
 use App\Services\FileAnalyzerService;
 use App\Services\FileUploadService;
 use App\Services\ReadmeCandidateService;
+use App\Support\MapFacts;
+use App\Support\VersionSuggestions;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -21,6 +23,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 class AnalyzeUploadedFile implements ShouldQueue
 {
@@ -94,7 +97,19 @@ class AnalyzeUploadedFile implements ShouldQueue
                 }
             }
 
+            if (in_array($this->file->category?->slug, File::MAP_CATEGORIES, true)) {
+                $updateData += MapFacts::missing($this->file, $result['map_facts'] ?? [], $updateData['game'] ?? null);
+            }
+
             $this->file->update($updateData);
+
+            if (! $this->replaced) {
+                try {
+                    VersionSuggestions::suggest($this->file);
+                } catch (Throwable $e) {
+                    Log::warning("Versionsvorschlag [{$this->file->id}]: {$e->getMessage()}");
+                }
+            }
 
             // Store extracted images as screenshots BEFORE cleanup
             if ($this->withImages && !empty($result['extracted_images'])) {

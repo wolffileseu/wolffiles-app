@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\File;
 use App\Models\Category;
 use App\Models\Post;
+use App\Support\FileSearch;
 use Illuminate\Support\Facades\Cache;
 
 class HomeController extends Controller
@@ -13,8 +14,7 @@ class HomeController extends Controller
     public function index()
     {
         $featuredFiles = Cache::remember('home_featured', 600, function () {
-            return File::where('status', 'approved')
-                ->where('is_featured', true)
+            return FileSearch::families(File::approved()->featured())
                 ->with(['category', 'screenshots', 'familyMembers:id,family_id'])
                 ->limit(5)->get();
         });

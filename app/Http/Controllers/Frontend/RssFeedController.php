@@ -10,7 +10,7 @@ class RssFeedController extends Controller
 {
     public function files(): Response
     {
-        $files = File::where('status', 'approved')
+        $files = File::familyHeads()
             ->orderBy('created_at', 'desc')
             ->with(['category', 'user'])
             ->limit(50)

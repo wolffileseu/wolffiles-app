@@ -89,10 +89,7 @@ it('keeps the head right when files join, leave or are deleted', function () use
 
 it('finds a new head when several versions are deleted at once', function () use ($families) {
     FileFamily::join(3, [4]);
-    foreach (['comments', 'ratings', 'favorites', 'downloads', 'file_versions'] as $table) {
-        Schema::create($table, fn ($t) => [$t->id(), $t->integer('file_id')->nullable(), $t->integer('commentable_id')->nullable(), $t->string('commentable_type')->nullable(), $t->integer('parent_id')->nullable(), $t->timestamps(), $t->softDeletes()]);
-    }
-    config(['services.mistral.key' => 'x']);
+    createFileRelationTables();
     Http::fake();
     File::whereIn('id', [2, 3])->orderByDesc('id')->get()->each->delete(); // wie die Sammelaktion im Admin: alle vorher geladen
 

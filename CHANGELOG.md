@@ -7,6 +7,19 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.75 – 2027-01-02
+
+### Neu
+- Neue Maps füllen sich selbst: Beim Prüfen des Uploads kommen Spielziele (aus der `.objdata`), das ungefähre Erscheinungsdatum (Monat der neuesten BSP) und die Spielart aus der Datei. Nur leere Felder, und nur wenn es eindeutig ist (Spielart: CTF, Trickjump, reines Last Man Standing).
+- Neue Versionen werden erkannt: Heißt ein Upload ohne Versionsangabe wie eine vorhandene Map derselben Kategorie, steht in der Dateiliste im Admin „Als neue Version von … übernehmen“. Im Upload-Formular kann der Hochlader es selbst ankreuzen. Zusammengefasst wird erst, wenn ein Admin zustimmt.
+- Admin-Seite „Versionen prüfen“: schlägt vor, welche vorhandenen Dateien Versionen derselben Map sind. Mit einem Klick zusammenfassen oder „Nicht zusammengehörig“, das wird gemerkt.
+
+### Verbessert
+- API-Listen und -Suche, RSS, Telegram-Bot und die hervorgehobenen Dateien der Startseite zeigen je Map nur die neueste Version, wie die Dateilisten. Abfragen einer einzelnen Datei bleiben gleich.
+
+### Behoben
+- Datei löschen: Ohne `MISTRAL_API_KEY` brach es mittendrin ab, die Datei war im Speicher schon weg, der Eintrag noch da. Jetzt verschwindet zuerst der Eintrag, ganz oder gar nicht, und erst danach die gespeicherte Datei. Gehört sie noch zu einem anderen Eintrag, bleibt sie.
+
 ## 2.1.74 – 2027-01-02
 
 ### Neu

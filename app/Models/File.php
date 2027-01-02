@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
@@ -46,6 +47,9 @@ class File extends Model
         'objective' => '🎯', 'ctf' => '🚩', 'tdm' => '⚔️', 'dm' => '💀', 'lms' => '🛡️', 'trickjump' => '🤸',
         'sniper' => '🔭', 'panzer' => '🚀', 'frag' => '💥', 'fun' => '🎉', 'race' => '🏁', 'sp' => '👤', 'coop' => '🤝',
     ];
+
+    /** Kategorien mit Maps (Slugs) */
+    public const MAP_CATEGORIES = ['maps', 'rtcw-maps-mp', 'rtcw-maps-sp', 'maps-1', 'etfortress-maps', 'et-quake-wars-maps', 'et-domination-maps'];
 
     protected $fillable = [
         'user_id', 'category_id', 'reviewed_by', 'title', 'slug',
@@ -184,6 +188,12 @@ class File extends Model
         return 'slug';
     }
 
+    /** Eintrag und alles, was daran hängt, ganz oder gar nicht; gespeicherte Dateien räumt der FileObserver danach weg. */
+    public function delete(): ?bool
+    {
+        return DB::transaction(fn () => parent::delete());
+    }
+
     // Relationships
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
     public function category(): BelongsTo { return $this->belongsTo(Category::class); }
@@ -222,10 +232,29 @@ class File extends Model
         return $all->count() > 1 ? $all : new Collection;
     }
 
+    /** Die Version, die in den Listen steht; ohne weitere Versionen die Datei selbst. */
+    public function familyHead(): File
+    {
+        return ($this->family_id ? $this->familyMembers->first() : null) ?? $this;
+    }
+
     /** Neueste zuerst: die festgelegte Spitze, dann nach Erscheinung, dann nach Upload. */
     public static function versionOrder(string $table = 'files'): string
     {
         return "CASE WHEN {$table}.id = {$table}.family_id THEN 0 ELSE 1 END, CASE WHEN {$table}.released IS NULL THEN 1 ELSE 0 END, {$table}.released DESC, {$table}.id DESC";
+    }
+
+    /** Offene Vorschläge „neue Version von …“, der des Hochladers zuerst (siehe VersionSuggestions). */
+    public function versionSuggestions(): HasMany
+    {
+        return $this->hasMany(FileVersionSuggestion::class)->whereNull('dismissed_at')->orderByDesc('by_uploader')->orderByDesc('other_id');
+    }
+
+    /** Der Vorschlag für den Admin; null, wenn er erledigt ist oder die andere Datei nicht (mehr) sichtbar ist. */
+    public function versionSuggestion(): ?FileVersionSuggestion
+    {
+        return $this->status === 'rejected' ? null : $this->versionSuggestions->first(fn (FileVersionSuggestion $s) => $s->other?->status === 'approved'
+            && ($this->family_id === null || $this->family_id !== $s->other->family_id));
     }
 
     public function ratings(): HasMany { return $this->hasMany(Rating::class); }
@@ -273,20 +302,6 @@ class File extends Model
               ->orWhere('file_name', 'LIKE', $like)
               ->orWhere('readme_content', 'LIKE', $like);
         });
-    }
-
-    /** Beste Treffer zuerst: genauer Name, Name beginnt so, Name enthält es, Dateiname, zuletzt nur im Text. */
-    public function scopeBestMatchFirst($query, string $term)
-    {
-        $term = trim($term);
-
-        return $query->orderByRaw(
-            'CASE WHEN slug = ? THEN 0 WHEN title LIKE ? OR map_name LIKE ? THEN 1'
-            . ' WHEN title LIKE ? OR map_name LIKE ? THEN 2'
-            . ' WHEN title LIKE ? OR map_name LIKE ? THEN 3'
-            . ' WHEN file_name LIKE ? THEN 4 ELSE 5 END',
-            [$term, $term, $term, "{$term}%", "{$term}%", "%{$term}%", "%{$term}%", "%{$term}%"]
-        )->orderByDesc('download_count')->orderBy('id');
     }
 
     // Helpers

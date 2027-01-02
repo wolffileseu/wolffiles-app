@@ -24,8 +24,6 @@ class YoutubeSync extends Command
 
     private const API = 'https://www.googleapis.com/youtube/v3/playlistItems';
 
-    private const MAP_CATEGORIES = ['maps', 'rtcw-maps-mp', 'rtcw-maps-sp', 'maps-1', 'etfortress-maps', 'et-quake-wars-maps', 'et-domination-maps'];
-
     private const FULL_PASS = 'youtube-sync:full';
 
     /** Name => [Familie => true] */
@@ -162,7 +160,7 @@ class YoutubeSync extends Command
             return $this->names;
         }
         $this->names = [];
-        File::approved()->whereHas('category', fn ($q) => $q->whereIn('slug', self::MAP_CATEGORIES))
+        File::approved()->whereHas('category', fn ($q) => $q->whereIn('slug', File::MAP_CATEGORIES))
             ->select(['id', 'family_id', 'title', 'version', 'map_name'])
             ->chunkById(1000, function (Collection $files) {
                 foreach ($files as $file) {
