@@ -13,6 +13,8 @@ use App\Models\ForumThread;
 use App\Models\LuaScript;
 use App\Models\Page;
 use App\Models\Post;
+use App\Models\Clan;
+use App\Models\Tracker\TrackerClan;
 use App\Models\Tracker\TrackerPlayer;
 use App\Models\Tracker\TrackerServer;
 use App\Models\Tutorial;
@@ -26,7 +28,7 @@ use Illuminate\Support\Str;
  * und Open Graph. Jede Seite gibt höchstens ihre Angaben mit (for…()), resolve() macht daraus die fertigen Werte.
  *
  * Angaben: title, description, canonical, paged (?page= gehört zur Adresse), locales (Sprachen mit eigener Fassung),
- * alternates (fertige hreflang-Liste), robots, empty (Liste ohne Treffer), image, og:type, breadcrumbs, schema.
+ * main (Sprache der Adresse ohne ?lang=, sonst Englisch), robots, empty (Liste ohne Treffer), image, og:type, breadcrumbs, schema.
  */
 class SeoService
 {
@@ -40,13 +42,23 @@ class SeoService
         'demos.index' => 'demos', 'statistics' => 'statistics', 'posts.index' => 'news', 'lua.index' => 'lua', 'tutorials.index' => 'tutorials',
     ];
 
+    /** Kleinere Seiten mit eigenem Titel => Text für die Beschreibung */
+    private const TEXTS = [
+        'achievements.index' => 'badges.subtitle', 'wayback.home' => 'wayback.meta', 'testserver.index' => 'testserver.intro_text',
+        'tracker.rankings.players' => 'seo.rankings_players_text', 'tracker.rankings.servers' => 'seo.rankings_servers_text',
+        'tracker.scrims' => 'seo.scrims_text', 'clans.recruiting' => 'seo.recruiting_text', 'contact' => 'seo.contact_text', 'donate' => 'seo.donate_text',
+    ];
+
     /** Listen mit Filtern in der Adresse => Parameter, die keine Filter sind, sondern die Seite bestimmen. */
     private const LISTS = [
         'files.index' => [], 'categories.show' => [], 'tracker.servers' => [], 'tracker.players' => [], 'tracker.rankings' => [],
         'tracker.rankings.players' => [], 'tracker.rankings.servers' => [], 'tracker.clans' => [], 'tracker.matches.browse' => [],
         'tracker.weapons.index' => [], 'tracker.weapons.show' => [], 'tracker.scrims' => [], 'demos.index' => [], 'posts.index' => [],
-        'lua.index' => [], 'tutorials.index' => [], 'tools.omnibot' => ['game'], 'wiki.index' => ['category'], 'wiki.special.all' => [],
+        'lua.index' => [], 'tutorials.index' => [], 'tools.omnibot' => ['game'], 'wiki.index' => ['category'], 'wiki.special.all' => [], 'clans.recruiting' => [],
     ];
+
+    /** Davon ohne Blättern: ?page= ändert dort nichts und zählt nicht als eigene Seite */
+    private const ONE_PAGE = ['tracker.rankings', 'tracker.weapons.index', 'tracker.weapons.show', 'tools.omnibot', 'wiki.index'];
 
     /** Ändern nichts am Inhalt oder nur die Reihenfolge: canonical ohne sie genügt. */
     private const IGNORED = ['page', 'lang', 'locale', 'sort', 'ref', 'fbclid', 'gclid', 'msclkid'];
@@ -70,11 +82,11 @@ class SeoService
 
         $number = $request->query('page');
         $number = is_string($number) && ctype_digit($number) && strlen($number) < 7 ? (int) $number : 1;
-        $paged = $number > 1 && ($seo['paged'] ?? ($page || isset(self::LISTS[$route])));
+        $paged = $number > 1 && ($seo['paged'] ?? (isset(self::LISTS[$route]) && ! in_array($route, self::ONE_PAGE, true)));
 
         $name = $seo['title'] ?? ($page ? __("seo.{$page}_title") : $title) ?? '';
         $name = trim((string) preg_replace('/\s+[-–—|]\s+Wolffiles(\.eu)?$/u', '', $name));
-        $text = $seo['description'] ?? ($page ? __("seo.{$page}_text") : null);
+        $text = $seo['description'] ?? ($page ? __("seo.{$page}_text") : (! $error && isset(self::TEXTS[$route]) ? __(self::TEXTS[$route]) : null));
         if ($paged) {
             $name .= ' – '.__('seo.page', ['n' => $number]);
             $text = $text ? $text.' '.__('seo.page', ['n' => $number]).'.' : null;
@@ -84,19 +96,22 @@ class SeoService
         $canonical = $seo['canonical'] ?? null;
         // Eigene Hosts (bug.…, dl.…) behalten ihre Adresse, alles andere zählt unter der Hauptadresse
         $canonical = $canonical === null && $request->route()?->getDomain() ? $request->url() : self::absolute($canonical ?? $request->path());
-        $alternates = $seo['alternates'] ?? [];
+        $base = $canonical;
+        $alternates = [];
         if ($paged) {
             // Blätterseiten stehen für sich, aber nur in der Hauptsprache
             $canonical = self::with($canonical, ['page' => $number]);
-        } elseif (! $alternates && count($locales) > 1) {
-            $alternates = self::alternates($canonical, $locales);
+        } elseif (count($locales) > 1) {
+            $alternates = self::alternates($canonical, $locales, $seo['main'] ?? Locales::MAIN);
             $canonical = $alternates[Locales::fromUrl()] ?? $canonical;
         }
 
         return [
             'title' => self::brand($name),
             'description' => filled($text) ? $text : null,
-            'canonical' => $error ? null : $canonical,
+            // Neben noindex kein canonical: „nicht aufnehmen“ und „dasselbe wie jene Seite“ widersprechen sich
+            'canonical' => $robots ? null : $canonical,
+            'url' => $error ? null : $canonical,
             'alternates' => $error || $robots ? [] : $alternates,
             'robots' => $robots,
             'og:title' => $name !== '' ? $name : self::BRAND,
@@ -106,7 +121,7 @@ class SeoService
             'image:alt' => isset($seo['image']) ? ($seo['image:alt'] ?? $name) : null,
             'schema' => array_values(array_filter([
                 ...($route === 'home' && ! $error ? [StructuredData::website()] : []),
-                ...($seo['schema'] ?? []),
+                ...array_map(fn ($schema) => $paged ? $schema : self::moved($schema, $base, $canonical), $seo['schema'] ?? []),
                 StructuredData::breadcrumbs($seo['breadcrumbs'] ?? []),
             ])),
             'verification' => $route === 'home' ? array_filter([
@@ -116,15 +131,27 @@ class SeoService
         ];
     }
 
+    /** Strukturierte Daten nennen dieselbe Adresse wie canonical, auch bei ?lang= */
+    private static function moved(?array $schema, string $from, string $to): ?array
+    {
+        foreach (['url', 'mainEntityOfPage'] as $key) {
+            if (($schema[$key] ?? null) === $from) {
+                $schema[$key] = $to;
+            }
+        }
+
+        return $schema;
+    }
+
     /** Adressen einer Seite in allen Sprachen, in denen es sie wirklich gibt: [Sprache => Adresse] samt x-default. */
-    public static function alternates(string $url, array $locales): array
+    public static function alternates(string $url, array $locales, string $main = Locales::MAIN): array
     {
         if (count($locales) < 2) {
             return [];
         }
         $out = [];
         foreach ($locales as $locale) {
-            $out[$locale] = $locale === Locales::MAIN ? $url : self::with($url, ['lang' => $locale]);
+            $out[$locale] = $locale === $main ? $url : self::with($url, ['lang' => $locale]);
         }
 
         return $out + ['x-default' => $url];
@@ -207,7 +234,7 @@ class SeoService
         ];
     }
 
-    public static function forCategory(Category $category, int $count): array
+    public static function forCategory(Category $category, int $count, bool $empty): array
     {
         $root = $category->parent ?? $category;
         $name = $category->getTranslatedName();
@@ -223,11 +250,13 @@ class SeoService
 
         return [
             'title' => __($own ? 'seo.category_title' : 'seo.category_root', $values),
-            'description' => __($own ? 'seo.category_text' : 'seo.category_root_text', $values),
+            'description' => trans_choice($own ? 'seo.category_text' : 'seo.category_root_text', $count, $values),
             'canonical' => route('categories.show', $category),
             'paged' => true,
             'locales' => Locales::site(),
-            'empty' => $count === 0,
+            'empty' => $empty,
+            // Ausgeblendete Kategorien fehlen auch in Übersicht und Sitemap
+            'robots' => $category->is_active && $category->is_visible ? null : 'noindex,follow',
             'breadcrumbs' => $crumbs,
         ];
     }
@@ -238,6 +267,8 @@ class SeoService
 
         return [
             'locales' => self::germanFirst($post->content_translations),
+            // Noch nicht erschienen: wie in Liste und Sitemap
+            'robots' => $post->published_at?->isPast() ? null : 'noindex,follow',
             'title' => $post->translated_title,
             'description' => $description,
             'canonical' => route('posts.show', $post),
@@ -292,7 +323,7 @@ class SeoService
 
         return [
             'title' => __('seo.thread_title', ['title' => $thread->title]),
-            'description' => $first ? self::excerpt(self::forumText($first)) : null,
+            'description' => ($first ? self::excerpt(self::forumText($first)) : null) ?? __('seo.thread_text', ['title' => $thread->title, 'category' => $category->translated_name]),
             'canonical' => $url,
             'paged' => true,
             'empty' => $empty,
@@ -305,9 +336,18 @@ class SeoService
     /** Text eines Beitrags ohne BBCode und ohne Zitate anderer. */
     public static function forumText(ForumPost $post): string
     {
-        $body = preg_replace('/\[quote(=[^\]]*)?\].*?\[\/quote\]/is', ' ', $post->body) ?? $post->body;
+        return trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace('<', ' <', BBCode::parse(self::withoutQuotes($post)))), ENT_QUOTES, 'UTF-8')) ?? '');
+    }
 
-        return trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace('<', ' <', BBCode::parse($body))), ENT_QUOTES, 'UTF-8')) ?? '');
+    /** Erstes Bild, das der Verfasser selbst gezeigt hat. */
+    public static function forumImage(ForumPost $post): ?string
+    {
+        return preg_match('/\[img(?: width=\d+)?\](https?:\/\/[^\[\s"<>]+)\[\/img\]/i', self::withoutQuotes($post), $m) ? $m[1] : null;
+    }
+
+    private static function withoutQuotes(ForumPost $post): string
+    {
+        return preg_replace('/\[quote(=[^\]]*)?\].*?\[\/quote\]/is', ' ', $post->body) ?? $post->body;
     }
 
     private static function forumCrumbs(ForumCategory $category): array
@@ -360,6 +400,25 @@ class SeoService
             'canonical' => route('tracker.player.show', $player->id),
             // Versteckte und gesperrte Profile, Bots und zusammengelegte Spieler gehören nicht in Suchmaschinen
             'robots' => $player->status === 'active' && ! $player->is_bot && ! $player->merged_into ? null : 'noindex,nofollow',
+        ];
+    }
+
+    /** /clan/5 und /clan/kurzname zeigen denselben Clan: Mit eigener Seite zählt der Kurzname, sonst die Nummer. */
+    public static function forClan(TrackerClan $clan, ?Clan $registered): array
+    {
+        $tag = trim((string) ($registered?->tag ?: $clan->tag_clean));
+        $name = trim((string) ($registered?->name ?: $clan->name));
+        $label = match (true) {
+            $name === '' => $tag, $tag === '', $name === $tag => $name, default => "[{$tag}] {$name}",
+        };
+        $slug = (string) $registered?->slug;
+        $url = route('clan.show', preg_match('/^(?!\d+$)[A-Za-z0-9_-]+$/D', $slug) ? $slug : $clan->id);
+
+        return [
+            'title' => __('seo.clan_title', ['name' => $label]),
+            'description' => ($registered?->description ? self::excerpt(BBCode::parse($registered->description)) : null) ?? __('seo.clan_text', ['name' => $label]),
+            'canonical' => $url,
+            'breadcrumbs' => [[__('messages.home'), route('home')], [__('messages.tracker'), route('tracker.index')], [__('messages.clans_card'), route('tracker.clans')], [$label, $url]],
         ];
     }
 

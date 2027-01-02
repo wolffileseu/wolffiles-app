@@ -1,4 +1,4 @@
-<x-layouts.app :title="__('messages.clans_card')">
+<x-layouts.app :title="__('messages.clans_card')" :seo="['empty' => $clans->isEmpty()]">
 <div class="max-w-7xl mx-auto px-4 py-8">
     <div class="flex flex-wrap items-center justify-between mb-6">
         <div><h1 class="text-3xl font-bold text-amber-500">{{ __('messages.clans_card') }}</h1><p class="text-gray-400 mt-1">{{ __('site.community_clans_and_teams') }}</p></div>

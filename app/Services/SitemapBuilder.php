@@ -50,6 +50,7 @@ class SitemapBuilder
         $before = app()->getLocale();
         app()->setLocale(Locales::MAIN);
         $dir = self::dir();
+        $this->clearLeftovers($dir);
         $new = $dir.'.'.bin2hex(random_bytes(4));
         Disk::ensureDirectoryExists($dir);
         Disk::ensureDirectoryExists($new);
@@ -77,6 +78,16 @@ class SitemapBuilder
         } finally {
             Disk::deleteDirectory($new);
             app()->setLocale($before);
+        }
+    }
+
+    /** Bricht ein Lauf hart ab (Speicher, Zeit, Neustart), bleibt sein Ordner liegen. */
+    private function clearLeftovers(string $dir): void
+    {
+        foreach (glob($dir.'.*', GLOB_ONLYDIR) ?: [] as $old) {
+            if (@filemtime($old) < time() - 3600) {
+                Disk::deleteDirectory($old);
+            }
         }
     }
 
@@ -214,9 +225,10 @@ class SitemapBuilder
 
                 continue;
             }
-            $links = $texts->map(fn ($t, $l) => route('wiki.show', ['slug' => $a->slug, 'lang' => $l]))->all();
+            // Dieselbe Regel wie im Kopf der Seite (WikiController::seo)
+            $links = SeoService::alternates(route('wiki.show', $a->slug), $texts->keys()->all(), $a->textFor(Locales::MAIN)->locale);
             foreach ($texts as $l => $t) {
-                yield ['url' => $links[$l], 'lastmod' => $t->updated_at, 'alternates' => $links + ['x-default' => route('wiki.show', $a->slug)]];
+                yield ['url' => $links[$l], 'lastmod' => $t->updated_at, 'alternates' => $links];
             }
         }
     }

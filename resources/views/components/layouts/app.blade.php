@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     {{-- Titel, Beschreibung, canonical, hreflang, robots, Open Graph und strukturierte Daten --}}
-    @include('components.seo-meta', ['head' => \App\Services\SeoService::resolve($seo ?? [], $title ?? null)])
+    @php $head = \App\Services\SeoService::resolve($seo ?? [], $title ?? null); @endphp
+    @include('components.seo-meta', ['head' => $head])
     @include('partials.favicon')
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
@@ -121,7 +122,7 @@
                         </form>
                     </div>
 
-                    @include('components.locale-switcher')
+                    @include('components.locale-switcher', ['alternates' => $head['alternates']])
 
                     {{-- #21 Theme Toggle --}}
                     @include('components.theme-toggle')

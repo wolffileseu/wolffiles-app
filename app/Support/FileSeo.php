@@ -159,7 +159,8 @@ class FileSeo
             $kind = mb_strtolower($kind);
         }
         $known = ! File::authorIsUnknown($file->original_author);
-        $out = [__($known ? 'seo.sum_by' : 'seo.sum', array_filter([
+        $sum = self::kind($file) === 'movie' ? 'seo.sum_movie' : 'seo.sum'; // „Film aus …“, sonst „Map für …“
+        $out = [__($known ? $sum.'_by' : $sum, array_filter([
             'name' => self::name($file), 'kind' => $kind, 'game' => self::game($file->game, false, (string) $file->category?->slug),
             'author' => $known ? trim((string) $file->original_author) : null,
         ]))];

@@ -29,7 +29,9 @@
          class="absolute right-0 mt-2 w-48 bg-gray-800 border border-gray-700 rounded-xl shadow-xl z-50 py-1 max-h-64 overflow-y-auto">
 
         @foreach($available as $code => $lang)
-        <a href="{{ request()->fullUrlWithQuery(['lang' => $code]) }}" rel="nofollow"
+        {{-- Suchmaschinen folgen nur Adressen, die als Sprachfassung zählen (hreflang) --}}
+        @php $href = request()->fullUrlWithQuery(['lang' => $code]); @endphp
+        <a href="{{ $href }}" @if(\App\Services\SeoService::absolute($href) !== ($alternates[$code] ?? null)) rel="nofollow" @endif
            class="flex items-center gap-3 px-4 py-2 text-sm transition-colors {{ $code === $currentLocale ? 'bg-amber-600/20 text-amber-400' : 'text-gray-300 hover:bg-gray-700 hover:text-white' }}">
             <img src="/images/flags/{{ $lang['country'] ?? $code }}.svg"
                  alt="{{ $lang['name'] }}"

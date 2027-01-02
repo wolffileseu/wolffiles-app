@@ -1,4 +1,4 @@
-<x-layouts.app :title="__('site.recruiting_clans')">
+<x-layouts.app :title="__('site.recruiting_clans')" :seo="['empty' => $clans->isEmpty()]">
 <div class="max-w-7xl mx-auto px-4 py-8">
 
     <div class="flex flex-wrap items-center justify-between mb-6 gap-3">

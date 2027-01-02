@@ -74,7 +74,7 @@ function seoHead(string $html): array
 
     return ['title' => $one('//title'), 'description' => $one('//meta[@name="description"]/@content'), 'canonical' => $one('//link[@rel="canonical"]/@href'),
         'robots' => $one('//meta[@name="robots"]/@content'), 'og' => $one('//meta[@property="og:description"]/@content'), 'twitter' => $one('//meta[@name="twitter:description"]/@content'),
-        'image' => $one('//meta[@property="og:image"]/@content'), 'links' => $links, 'canonicals' => $x->query('//link[@rel="canonical"]')->length, 'titles' => $x->query('//head/title')->length,
+        'image' => $one('//meta[@property="og:image"]/@content'), 'url' => $one('//meta[@property="og:url"]/@content'), 'links' => $links, 'canonicals' => $x->query('//link[@rel="canonical"]')->length, 'titles' => $x->query('//head/title')->length,
         'schema' => collect(iterator_to_array($x->query('//script[@type="application/ld+json"]')))->map(fn ($s) => json_decode($s->nodeValue, true, 512, JSON_THROW_ON_ERROR))->keyBy('@type')->all()];
 }
 
@@ -146,7 +146,7 @@ it('keeps filters and empty lists out of the index, pages stay', function () use
     expect($second['canonical'])->toBe('https://wolffiles.eu/files?page=2')->and($second['robots'])->toBeNull()->and($second['title'])->toContain('Page 2')->and($second['links'])->toBe([]);
 
     $filtered = $head($this, '/files?game=ET');
-    expect($filtered['robots'])->toBe('noindex,follow')->and($filtered['canonical'])->toBe('https://wolffiles.eu/files')->and($filtered['links'])->toBe([])
+    expect($filtered['robots'])->toBe('noindex,follow')->and($filtered['canonical'])->toBeNull()->and($filtered['url'])->toBe('https://wolffiles.eu/files')->and($filtered['links'])->toBe([])
         ->and($head($this, '/files?search=gibtsnicht')['robots'])->toBe('noindex,follow')
         ->and($head($this, '/search?q=x')['robots'])->toBe('noindex,follow')
         ->and($head($this, '/files?utm_source=x&sort=')['robots'])->toBeNull();
@@ -190,7 +190,7 @@ it('describes a file truthfully and cannot be broken out of', function () use ($
 
     seoFile(['title' => 'Rated', 'slug' => 'rated', 'rating_count' => 3, 'average_rating' => 4.5, 'youtube_id' => 'OVtWwuhQvao']);
     $schema = $head($this, '/files/rated')['schema'];
-    expect($schema['CreativeWork']['aggregateRating']['ratingCount'])->toBe(3)->and($schema)->not->toHaveKey('VideoObject'); // Datum unbekannt
+    expect($schema['MediaObject']['aggregateRating']['ratingCount'])->toBe(3)->and($schema['MediaObject'])->toHaveKey('contentSize')->and($schema)->not->toHaveKey('VideoObject'); // Datum unbekannt
     DB::table('files')->where('slug', 'rated')->update(['youtube_published_at' => '2026-02-01 12:00:00']);
     expect($head($this, '/files/rated')['schema']['VideoObject'])->toHaveKeys(['name', 'description', 'thumbnailUrl', 'uploadDate', 'embedUrl']);
 });
@@ -256,14 +256,17 @@ it('builds a sitemap in parts with true dates, pictures and videos', function ()
     $this->get('/sitemaps/../index.xml')->assertNotFound();
 });
 
-it('builds the sitemap once on the first visit and not for everybody at the same time', function () {
+it('never builds the sitemap inside a visit and clears what a killed run left', function () {
     seoFile();
-    $lock = Cache::lock('sitemap:build', 60);
-    $lock->get();
-    $this->get('/sitemap.xml')->assertStatus(503)->assertHeader('Retry-After', '120');
-    $lock->release();
+    $this->get('/sitemap.xml')->assertStatus(503)->assertHeader('Retry-After', '3600');
+    expect(SitemapBuilder::dir().'/index.xml')->not->toBeFile();
+
+    mkdir($old = SitemapBuilder::dir().'.dead');
+    mkdir($running = SitemapBuilder::dir().'.beef');
+    touch($old, time() - 7200);
+    Artisan::call('sitemap:build');
     $this->get('/sitemap.xml')->assertOk();
-    expect(SitemapBuilder::dir().'/index.xml')->toBeFile();
+    expect(is_dir($old))->toBeFalse()->and(is_dir($running))->toBeTrue();
 });
 
 it('lists every language of a wiki article in the sitemap', function () {
@@ -272,7 +275,7 @@ it('lists every language of a wiki article in the sitemap', function () {
     $article('nur-deutsch');
     $article('entwurf', 'draft');
     app(SitemapBuilder::class)->build();
-    expect(file_get_contents(SitemapBuilder::dir().'/wiki.xml'))->toContain('/wiki/oasis?lang=de</loc>', '/wiki/oasis?lang=en</loc>', 'hreflang="en"', '/wiki/nur-deutsch</loc>')->not->toContain('entwurf');
+    expect(file_get_contents(SitemapBuilder::dir().'/wiki.xml'))->toContain('/wiki/oasis?lang=de</loc>', '/wiki/oasis</loc>', 'hreflang="en"', '/wiki/nur-deutsch</loc>')->not->toContain('entwurf')->not->toContain('lang=en');
 });
 
 // ------------------------------------------------------------ Adressen, robots.txt, IndexNow
@@ -300,6 +303,21 @@ it('lets the big search engines read without waiting and keeps the other rules',
     expect($search)->toContain('Bingbot', 'DuckDuckBot', 'Disallow: /admin/', 'Disallow: /servers?', 'Allow: /servers?lang=')->not->toContain('Crawl-delay')->not->toContain('/build')->not->toContain('/css')
         ->and($groups->first(fn ($g) => str_contains($g, 'User-agent: *')))->toContain('Crawl-delay: 10')
         ->and($groups->last())->toContain('Sitemap: https://wolffiles.eu/sitemap.xml');
+
+    // Wie Google: die längste passende Regel gewinnt
+    $allowed = function (string $group, string $path): bool {
+        preg_match_all('/^(Allow|Disallow): (\S+)$/m', $group, $rules, PREG_SET_ORDER);
+        $hits = array_filter($rules, fn ($r) => preg_match('~^'.str_replace('\*', '.*', preg_quote($r[2], '~')).'~', $path));
+        usort($hits, fn ($a, $b) => strlen($b[2]) <=> strlen($a[2]));
+
+        return ! $hits || $hits[0][1] === 'Allow';
+    };
+    foreach ([$search, $groups->first(fn ($g) => str_contains($g, 'User-agent: *'))] as $group) {
+        foreach (['/servers', '/players'] as $list) {
+            expect($allowed($group, $list))->toBeTrue()->and($allowed($group, "{$list}?lang=de"))->toBeTrue()
+                ->and($allowed($group, "{$list}?lang=de&sort=score"))->toBeFalse()->and($allowed($group, "{$list}?page=3"))->toBeFalse()->and($allowed($group, "{$list}?sort=score&lang=de"))->toBeFalse();
+        }
+    }
 });
 
 it('reports to IndexNow only with a key and only by hand', function () {
@@ -345,4 +363,121 @@ it('connects a map with its wiki article in both directions', function () {
     $this->get('/files/oasis-map')->assertOk()->assertSee('/wiki/oasis"', false);
     $wiki = $this->get('/wiki/oasis?lang=en')->assertOk()->assertSee('/files/oasis-map"', false);
     expect(seoHead($wiki->getContent()))->title->toBe('Oasis – Enemy Territory & RtCW Wiki – Wolffiles.eu')->schema->toHaveKeys(['Article', 'BreadcrumbList']);
+});
+
+// ------------------------------------------------------------ Eine Seite, eine Adresse
+
+it('never changes the address of a file that is online', function () use ($head) {
+    $file = seoFile(['title' => 'Oasis', 'slug' => 'oasis-2']); // „oasis“ ist inzwischen wieder frei
+    expect($head($this, '/files/oasis-2')['canonical'])->toBe('https://wolffiles.eu/files/oasis-2');
+    $file->incrementDownloads();
+    $file->recalculateRating();
+    $file->update(['title' => 'Oasis Final']);
+    expect($file->fresh())->slug->toBe('oasis-2')->view_count->toBe(1)->download_count->toBe(1)->title->toBe('Oasis Final');
+    $file->update(['slug' => 'von-hand']);
+    expect($file->fresh()->slug)->toBe('von-hand');
+    $file->update(['slug' => '']);
+    expect($file->fresh()->slug)->toBe('oasis-final');
+
+    // Vor der Freigabe zählt der berichtigte Titel
+    $pending = seoFile(['title' => 'mp_x', 'slug' => 'mp-x', 'status' => 'pending']);
+    $pending->update(['title' => 'Strand', 'status' => 'approved']);
+    expect($pending->fresh()->slug)->toBe('strand');
+});
+
+it('has one address for each language of a wiki article', function () use ($head) {
+    $make = fn (string $slug, string $locale) => WikiArticle::create(['title' => $slug, 'slug' => $slug, 'locale' => $locale, 'wikitext' => "Text {$locale}", 'user_id' => 1, 'status' => 'published', 'published_at' => now()]);
+    $make('oasis', 'de')->writeText('en', ['title' => 'Oasis', 'wikitext' => 'English']);
+    $make('only-english', 'en');
+    $make('ohne-englisch', 'de')->writeText('fr', ['title' => 'Sans', 'wikitext' => 'Texte']);
+    $at = 'https://wolffiles.eu/wiki/';
+    $links = ['de' => $at.'oasis?lang=de', 'en' => $at.'oasis', 'x-default' => $at.'oasis'];
+
+    foreach (['' => '', '?lang=en' => '', '?lang=de' => '?lang=de', '?locale=de' => '?lang=de', '?lang=fr' => ''] as $query => $own) {
+        $page = $head($this, "/wiki/oasis{$query}");
+        expect($page['canonical'])->toBe("{$at}oasis{$own}", $query)->and($page['links'])->toEqual($links)
+            ->and($page['schema']['Article'])->toMatchArray(['url' => $page['canonical'], 'mainEntityOfPage' => $page['canonical']]);
+    }
+    expect($head($this, '/wiki/only-english?lang=de'))->canonical->toBe($at.'only-english')->links->toBe([])
+        ->and($head($this, '/wiki/ohne-englisch?lang=en')['canonical'])->toBe($at.'ohne-englisch')
+        ->and($head($this, '/wiki/ohne-englisch?lang=fr'))->canonical->toBe($at.'ohne-englisch?lang=fr')->links->toEqual(['de' => $at.'ohne-englisch', 'fr' => $at.'ohne-englisch?lang=fr', 'x-default' => $at.'ohne-englisch']);
+
+    app(SitemapBuilder::class)->build();
+    $sitemap = simplexml_load_file(SitemapBuilder::dir().'/wiki.xml');
+    foreach ($sitemap->url as $url) {
+        $path = substr((string) $url->loc, strlen('https://wolffiles.eu'));
+        expect($head($this, $path)['canonical'])->toBe((string) $url->loc);
+    }
+});
+
+it('counts pages only where there are some', function () use ($head) {
+    seoFile();
+    foreach (['/' => '/', '/tracker' => '/tracker', '/statistics' => '/statistics'] as $url => $own) {
+        $page = $head($this, "{$url}?page=3");
+        expect($page['canonical'])->toBe('https://wolffiles.eu'.$own)->and($page['title'])->not->toContain('3');
+    }
+    foreach (['/categories/10?page=99', '/files?page=99'] as $url) {
+        expect($head($this, $url))->robots->toBe('noindex,follow')->canonical->toBeNull();
+    }
+    expect($head($this, '/login')['canonical'])->toBeNull();
+});
+
+it('lets search engines follow real language versions only', function () {
+    seoFile();
+    $rel = fn (string $url, string $lang) => preg_match('/<a href="[^"]*lang='.$lang.'"([^>]*)class="flex items-center gap-3/', $this->get($url, ['User-Agent' => GOOGLEBOT])->assertOk()->getContent(), $m) ? trim($m[1]) : 'fehlt';
+    expect($rel('/files', 'de'))->toBe('')->and($rel('/files', 'en'))->toBe('rel="nofollow"') // Englisch steht unter der kurzen Adresse
+        ->and($rel('/files?sort=downloads', 'de'))->toBe('rel="nofollow"')->and($rel('/login', 'de'))->toBe('rel="nofollow"');
+});
+
+it('gives a clan one address, whether opened by number or name', function () use ($head) {
+    DB::table('tracker_clans')->insert([['id' => 5, 'tag' => 'A', 'tag_clean' => 'A', 'name' => 'Alpha'], ['id' => 6, 'tag' => 'B', 'tag_clean' => 'B', 'name' => null]]);
+    DB::table('clans')->insert(['id' => 1, 'name' => 'Alpha', 'tag' => 'A', 'slug' => 'alpha', 'tracker_clan_id' => 5]);
+    foreach (['/clan/5', '/clan/alpha'] as $url) {
+        expect($head($this, $url))->canonical->toBe('https://wolffiles.eu/clan/alpha')->title->toBe('[A] Alpha – Enemy Territory & RtCW Clan – Wolffiles.eu')->description->toContain('[A] Alpha')->schema->toHaveKey('BreadcrumbList');
+    }
+    expect($head($this, '/clan/6'))->canonical->toBe('https://wolffiles.eu/clan/6')->title->toStartWith('B – ');
+});
+
+it('describes a forum post that is only a picture', function () use ($head) {
+    DB::table('forum_categories')->insert(['id' => 1, 'name' => 'Mapping', 'slug' => 'mapping']);
+    foreach (['bild' => '[img]https://example.com/a.jpg[/img]', 'zitat' => '[quote=Bob][img]https://example.com/b.jpg[/img][/quote]'] as $slug => $body) {
+        $thread = ForumThread::create(['forum_category_id' => 1, 'user_id' => 1, 'title' => $slug, 'slug' => $slug, 'posts_count' => 1, 'last_post_at' => now()]);
+        ForumPost::create(['forum_thread_id' => $thread->id, 'user_id' => 1, 'body' => $body]);
+    }
+    $page = $head($this, '/forum/mapping/bild');
+    expect($page['schema']['DiscussionForumPosting'])->toHaveKey('image', 'https://example.com/a.jpg')->not->toHaveKey('text')->and($page['description'])->toContain('bild')->toContain('Mapping')
+        ->and($head($this, '/forum/mapping/zitat')['schema'])->not->toHaveKey('DiscussionForumPosting');
+});
+
+it('has a description on the smaller pages in every language', function () use ($head) {
+    DB::table('users')->update(['created_at' => now()]);
+    DB::table('wiki_categories')->insert(['id' => 1, 'name' => 'Waffen', 'slug' => 'waffen', 'is_active' => 1]);
+    WikiArticle::create(['title' => 'MP40', 'slug' => 'mp40', 'locale' => 'en', 'wikitext' => 'Text', 'user_id' => 1, 'status' => 'published', 'published_at' => now(), 'wiki_category_id' => 1]);
+    DB::table('categories')->insert(['id' => 20, 'name' => 'Movies', 'slug' => 'movies', 'is_active' => 1]);
+    expect(FileSeo::description(seoFile(['title' => 'Frags', 'category_id' => 20])))->toStartWith('Frags: movie from Wolfenstein: Enemy Territory.');
+    foreach (['/achievements', '/wayback', '/contact', '/donate', '/testserver', '/tracker/scrims', '/clans/recruiting', '/user/1', '/wiki?category=waffen'] as $url) {
+        expect($head($this, $url)['description'])->not->toBeNull($url)->not->toMatch('/^\w+\.\w+$/');
+    }
+    $keys = array_keys(require lang_path('en/seo.php'));
+    foreach (Locales::site() as $locale) {
+        expect(array_keys(require lang_path("{$locale}/seo.php")))->toBe($keys, $locale);
+        foreach ([1, 2] as $n) {
+            expect(trans_choice('seo.category_text', $n, ['name' => 'Maps', 'game' => 'ET'], $locale))->toContain((string) $n)->not->toContain('|')->not->toContain(':count');
+        }
+    }
+    expect(trans_choice('seo.category_text', 1, ['name' => 'Maps', 'game' => 'ET'], 'en'))->toContain('1 file to');
+});
+
+it('keeps hidden categories and news from the future out of the index', function () use ($head) {
+    seoFile();
+    expect($head($this, '/categories/10')['robots'])->toBeNull();
+    DB::table('categories')->where('id', 10)->update(['is_visible' => 0]);
+    expect($head($this, '/categories/10')['robots'])->toBe('noindex,follow');
+
+    $post = fn (string $slug, $at) => DB::table('posts')->insert(['title' => $slug, 'slug' => $slug, 'content' => 'Text', 'user_id' => 1, 'is_published' => 1, 'published_at' => $at, 'content_translations' => json_encode(['en' => 'Text'])]);
+    $post('jetzt', now()->subDay());
+    $post('bald', now()->addDay());
+    expect($head($this, '/news/bald')['robots'])->toBe('noindex,follow');
+    $german = $head($this, '/news/jetzt?lang=de');
+    expect($german['robots'])->toBeNull()->and($german['canonical'])->toEndWith('/news/jetzt?lang=de')->and($german['schema']['NewsArticle']['url'])->toBe($german['canonical']);
 });

@@ -15,6 +15,7 @@ use App\Services\StaffDm;
 use App\Services\Wiki\HtmlToWikitext;
 use App\Services\Wiki\WikiHtml;
 use App\Services\Wiki\WikitextDiff;
+use App\Support\Locales;
 use App\Support\RelatedFiles;
 use App\Support\StructuredData;
 use Illuminate\Http\Request;
@@ -108,8 +109,6 @@ class WikiController extends Controller
 
     private function seo(WikiArticle $article, WikiArticleTranslation $text): array
     {
-        $url = fn (string $locale) => route('wiki.show', ['slug' => $article->slug, 'lang' => $locale]);
-        $locales = $article->availableLocales();
         $description = Str::limit($text->summary(), 158, '…', true);
         $category = $article->category;
 
@@ -123,11 +122,9 @@ class WikiController extends Controller
                 [$text->title, route('wiki.show', $article->slug)],
             ])),
             'schema' => [StructuredData::wiki($article, $text, $description, route('wiki.show', $article->slug))],
-            // Mit ?lang= steht jede Sprache für sich; eine nicht übersetzte zeigt auf die gelesene Fassung
-            'canonical' => request()->has('lang') ? $url($text->locale) : route('wiki.show', $article->slug),
-            'alternates' => count($locales) > 1
-                ? collect($locales)->mapWithKeys(fn ($l) => [$l => $url($l)])->put('x-default', route('wiki.show', $article->slug))->all()
-                : [],
+            'canonical' => route('wiki.show', $article->slug),
+            'locales' => $article->availableLocales(),
+            'main' => $article->textFor(Locales::MAIN)->locale,
         ];
     }
 

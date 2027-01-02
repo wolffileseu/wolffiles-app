@@ -1,16 +1,16 @@
 <?php
 namespace App\Models;
 
+use App\Models\Concerns\HasFixedSlug;
 use App\Models\Concerns\HasReactions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
-use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 
 class Post extends Model
 {
-    use HasReactions, HasSlug;
+    use HasReactions, HasFixedSlug;
 
     const TYPE_NEWS        = "news";
     const TYPE_EVENT       = "event";
@@ -56,7 +56,7 @@ class Post extends Model
 
     public function getSlugOptions(): SlugOptions
     {
-        return SlugOptions::create()->generateSlugsFrom("title")->saveSlugsTo("slug");
+        return $this->fixedSlug('title');
     }
 
     public function getRouteKeyName(): string { return "slug"; }

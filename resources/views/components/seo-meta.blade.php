@@ -23,8 +23,8 @@
 @if($head['description'])
     <meta property="og:description" content="{{ $head['description'] }}">
 @endif
-@if($head['canonical'])
-    <meta property="og:url" content="{{ $head['canonical'] }}">
+@if($head['url'])
+    <meta property="og:url" content="{{ $head['url'] }}">
 @endif
 @if($head['image'])
     <meta property="og:image" content="{{ $head['image'] }}">

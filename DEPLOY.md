@@ -13,6 +13,7 @@
    - `php artisan migrate --force`
    - Caches neu aufbauen, Blade-Dateien übersetzen, wichtige Seiten vorwärmen, Queue-Worker und Tracker-Listener neu starten
    - Wartungsmodus aus, Health-Check auf `https://wolffiles.eu/up`
+   - Sitemap neu bauen (`php artisan sitemap:build`)
    - **Bei einem Fehler: automatischer Rollback auf den vorherigen Stand**
 
 Protokoll auf dem Server: `storage/logs/deploy.log`

@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 /** Strukturierte Daten (schema.org) als Arrays. Es steht nur darin, was auch auf der Seite steht und stimmt; Unbekanntes fehlt. */
 class StructuredData
 {
-    /** Arten, die ein Programm oder ein Teil davon sind; Maps, Skins, Sounds und Filme sind Werke. */
+    /** Arten, die ein Programm oder ein Teil davon sind; Maps, Skins, Sounds und Filme sind Mediendateien (CreativeWork darf bei Google keine Sterne tragen). */
     private const SOFTWARE = ['mod', 'bots', 'lua', 'tool', 'patch', 'script', 'full', 'hud', 'server'];
 
     /** Für <script type="application/ld+json">: < und > maskiert, sonst beendet ein Titel mit </script> den Block. */
@@ -64,7 +64,7 @@ class StructuredData
         $url = SeoService::absolute(route('files.show', $file));
         $software = in_array(FileSeo::kind($file), self::SOFTWARE, true);
         $data = [
-            '@type' => $software ? 'SoftwareApplication' : 'CreativeWork',
+            '@type' => $software ? 'SoftwareApplication' : 'MediaObject',
             'name' => $file->title,
             'description' => $description,
             'url' => $url,
@@ -91,7 +91,7 @@ class StructuredData
                 'offers' => ['@type' => 'Offer', 'price' => 0, 'priceCurrency' => 'EUR'],
             ];
         } else {
-            $data += ['version' => $file->version ?: null];
+            $data += ['version' => $file->version ?: null, 'contentSize' => $file->file_size ? $file->file_size_formatted : null];
         }
 
         return [array_filter($data, fn ($v) => $v !== null), ...array_filter([self::video($file, $description)])];
@@ -164,18 +164,25 @@ class StructuredData
         $opening = $thread->firstPost ?? $first;
         $entry = fn (ForumPost $post) => array_filter([
             'text' => Str::limit(SeoService::forumText($post), 5000) ?: null,
+            'image' => SeoService::forumImage($post),
             'datePublished' => $post->created_at?->toIso8601String(),
             'dateModified' => $post->edited_at?->toIso8601String(),
             'author' => self::member($post->user),
         ]);
+        // Google verlangt Text oder Bild; was beides nicht hat (nur ein Zitat), bleibt weg
+        $shown = fn (array $data) => isset($data['text']) || isset($data['image']);
+        $start = $entry($opening);
+        if (! $shown($start)) {
+            return null;
+        }
         $comments = $posts->reject(fn (ForumPost $post) => $post->id === $opening->id)
-            ->map(fn (ForumPost $post) => ['@type' => 'Comment'] + $entry($post))->filter(fn ($c) => isset($c['text']))->values()->all();
+            ->map(fn (ForumPost $post) => ['@type' => 'Comment'] + $entry($post))->filter($shown)->values()->all();
 
         return array_filter([
             '@type' => 'DiscussionForumPosting',
             'headline' => Str::limit($thread->title, 110),
             'url' => SeoService::absolute($url),
-        ] + $entry($opening) + [
+        ] + $start + [
             'interactionStatistic' => ['@type' => 'InteractionCounter', 'interactionType' => 'https://schema.org/CommentAction', 'userInteractionCount' => max(0, (int) $thread->posts_count - 1)],
             'comment' => $comments,
         ]);

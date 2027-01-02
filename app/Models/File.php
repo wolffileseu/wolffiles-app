@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasFixedSlug;
 use App\Models\Concerns\HasReactions;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use App\Models\Tracker\TrackerMap;
@@ -13,7 +14,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 
 /**
@@ -37,7 +37,7 @@ use Spatie\Sluggable\SlugOptions;
  */
 class File extends Model
 {
-    use HasFactory, HasReactions, HasSlug;
+    use HasFactory, HasReactions, HasFixedSlug;
 
     protected $table = 'files';
 
@@ -235,9 +235,12 @@ class File extends Model
 
     public function getSlugOptions(): SlugOptions
     {
-        return SlugOptions::create()
-            ->generateSlugsFrom('title')
-            ->saveSlugsTo('slug');
+        // Vor der Freigabe kennt noch niemand die Adresse: Ein berichtigter Titel gilt auch für sie
+        if ($this->exists && $this->getOriginal('status') !== 'approved' && $this->isDirty('title')) {
+            return SlugOptions::create()->generateSlugsFrom('title')->saveSlugsTo('slug');
+        }
+
+        return $this->fixedSlug('title');
     }
 
     public function getRouteKeyName(): string
@@ -514,8 +517,8 @@ class File extends Model
     public function isRejected(): bool { return $this->status === 'rejected'; }
 
     // Aufrufe und Downloads sind keine Änderung an der Datei: updated_at bleibt
-    public function incrementDownloads(): void { static::withoutTimestamps(fn () => $this->increment('download_count')); }
-    public function incrementViews(): void { static::withoutTimestamps(fn () => $this->increment('view_count')); }
+    public function incrementDownloads(): void { static::withoutTimestamps(fn () => $this->incrementQuietly('download_count')); }
+    public function incrementViews(): void { static::withoutTimestamps(fn () => $this->incrementQuietly('view_count')); }
 
     public function recalculateRating(): void
     {

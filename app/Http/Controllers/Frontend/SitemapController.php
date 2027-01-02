@@ -5,26 +5,17 @@ namespace App\Http\Controllers\Frontend;
 use App\Http\Controllers\Controller;
 use App\Services\SitemapBuilder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Gibt die fertigen Dateien aus, gebaut werden sie von „sitemap:build“ (stündlich). */
+/** Gibt die fertigen Dateien aus, gebaut werden sie von „sitemap:build“ (beim Deploy und stündlich). */
 class SitemapController extends Controller
 {
     public function index(Request $request): Response
     {
         $file = SitemapBuilder::dir().'/index.xml';
         if (! is_file($file)) {
-            // Nur beim allerersten Aufruf nach der Einrichtung; wer währenddessen kommt, versucht es später wieder
-            $lock = Cache::lock('sitemap:build', 300);
-            if (! $lock->get()) {
-                return response('', 503)->header('Retry-After', '120');
-            }
-            try {
-                is_file($file) || app(SitemapBuilder::class)->build();
-            } finally {
-                $lock->release();
-            }
+            // Nie im Aufruf bauen, das dauert zu lange: Deploy und Zeitplan legen die Dateien an
+            return response('', 503)->header('Retry-After', '3600');
         }
 
         return $this->send($request, $file);

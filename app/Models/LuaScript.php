@@ -8,12 +8,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Sluggable\HasSlug;
+use App\Models\Concerns\HasFixedSlug;
 use Spatie\Sluggable\SlugOptions;
 
 class LuaScript extends Model
 {
-    use HasFactory, SoftDeletes, HasSlug;
+    use HasFactory, SoftDeletes, HasFixedSlug;
 
     protected $fillable = [
         'user_id', 'category_id', 'reviewed_by', 'title', 'slug',
@@ -40,7 +40,7 @@ class LuaScript extends Model
 
     public function getSlugOptions(): SlugOptions
     {
-        return SlugOptions::create()->generateSlugsFrom('title')->saveSlugsTo('slug');
+        return $this->fixedSlug('title');
     }
 
     public function getRouteKeyName(): string { return 'slug'; }

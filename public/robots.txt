@@ -32,8 +32,11 @@ Crawl-delay: 60
 User-agent: Googlebot
 User-agent: Bingbot
 User-agent: DuckDuckBot
+# Nur die reine Sprachfassung, ohne Sortierung, Filter und Blättern
 Allow: /servers?lang=
 Allow: /players?lang=
+Disallow: /servers?lang=*&
+Disallow: /players?lang=*&
 Disallow: /servers?
 Disallow: /servers/export
 Disallow: /players?
@@ -45,6 +48,10 @@ Allow: /api/heatmap
 
 User-agent: *
 Crawl-delay: 10
+Allow: /servers?lang=
+Allow: /players?lang=
+Disallow: /servers?lang=*&
+Disallow: /players?lang=*&
 Disallow: /servers?
 Disallow: /servers/export
 Disallow: /players?

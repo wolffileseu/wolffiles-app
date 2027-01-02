@@ -52,7 +52,7 @@ class LuaScriptController extends Controller
     {
         abort_unless($luaScript->status === 'approved', 404);
         $luaScript->load(['user', 'category', 'comments.user']);
-        LuaScript::withoutTimestamps(fn () => $luaScript->increment('view_count'));
+        LuaScript::withoutTimestamps(fn () => $luaScript->incrementQuietly('view_count'));
 
         return view('frontend.lua.show', compact('luaScript'));
     }
@@ -120,7 +120,7 @@ class LuaScriptController extends Controller
         }
 
 
-        $luaScript->increment('download_count');
+        LuaScript::withoutTimestamps(fn () => $luaScript->incrementQuietly('download_count'));
 
         // Force download with correct filename instead of redirect (fixes browser showing raw text)
         $disk = Storage::disk('s3');

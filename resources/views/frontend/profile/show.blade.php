@@ -1,4 +1,4 @@
-<x-layouts.app :title="$user->name">
+<x-layouts.app :title="$user->name" :seo="['description' => __('seo.profile_text', ['name' => $user->name])]">
 <style>
 .profile-hero { background: linear-gradient(180deg,#1c1204 0%,transparent 100%); border-bottom:1px solid #374151; position:relative; overflow:hidden; }
 .profile-hero::after { content:''; position:absolute; inset:0; background-image:linear-gradient(rgba(245,158,11,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(245,158,11,.03) 1px,transparent 1px); background-size:48px 48px; pointer-events:none; }

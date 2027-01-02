@@ -57,7 +57,7 @@ class TutorialController extends Controller
             ->with(['category', 'user', 'steps', 'comments.user', 'seriesParts' => fn ($q) => $q->published()])
             ->firstOrFail();
 
-        Tutorial::withoutTimestamps(fn () => $tutorial->increment('view_count'));
+        Tutorial::withoutTimestamps(fn () => $tutorial->incrementQuietly('view_count'));
 
         $userVote = auth()->check()
             ? TutorialVote::where('tutorial_id', $tutorial->id)->where('user_id', auth()->id())->first()

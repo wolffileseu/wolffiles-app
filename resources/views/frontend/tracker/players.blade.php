@@ -1,4 +1,4 @@
-<x-layouts.app :title="__('messages.player_search')">
+<x-layouts.app :title="__('messages.player_search')" :seo="['empty' => $players->isEmpty()]">
 <div class="max-w-7xl mx-auto px-4 py-8">
 
     <div class="flex flex-wrap items-center justify-between mb-6">
