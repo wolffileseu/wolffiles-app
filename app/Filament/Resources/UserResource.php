@@ -134,6 +134,7 @@ class UserResource extends Resource
             ->recordActions([
                 EditAction::make(),
                 \Filament\Actions\Action::make('spamCheck')
+                    ->authorize('update')
                     ->label(__('Check for spam'))
                     ->icon('heroicon-o-shield-exclamation')
                     ->color('gray')
@@ -156,6 +157,7 @@ class UserResource extends Resource
             ->toolbarActions([
                 \Filament\Actions\BulkActionGroup::make([
                     \Filament\Actions\BulkAction::make('deactivate')
+                        ->visible(fn () => auth()->user()?->can('update_user'))
                         ->label(__('Disable accounts'))
                         ->icon('heroicon-o-no-symbol')
                         ->color('warning')
@@ -168,6 +170,7 @@ class UserResource extends Resource
                         })
                         ->deselectRecordsAfterCompletion(),
                     \Filament\Actions\BulkAction::make('activate')
+                        ->visible(fn () => auth()->user()?->can('update_user'))
                         ->label(__('Enable accounts'))
                         ->icon('heroicon-o-check-circle')
                         ->color('success')
