@@ -27,7 +27,7 @@
             {{-- Header: Logo + Tag/Name --}}
             <div class="flex items-center gap-3 mb-3">
                 @if($logoUrl)
-                    <img src="{{ $logoUrl }}" alt="" class="w-12 h-12 rounded-lg object-cover bg-gray-700">
+                    <img width="48" height="48" loading="lazy" src="{{ $logoUrl }}" alt="" class="w-12 h-12 rounded-lg object-cover bg-gray-700">
                 @else
                     <div class="w-12 h-12 bg-gray-700 rounded-lg flex items-center justify-center text-amber-400 font-bold text-sm">{{ strtoupper(substr($clan->tag ?? '?', 0, 3)) }}</div>
                 @endif

@@ -17,7 +17,7 @@
             <a href="{{ route('files.show', $file) }}" class="flex items-center space-x-3 hover:bg-gray-700/50 rounded p-2 -mx-2 transition-colors">
                 <div class="w-12 h-8 bg-gray-700 rounded overflow-hidden flex-shrink-0">
                     @if($file->screenshots->isNotEmpty())
-                        <img src="{{ $file->screenshots->first()->thumbnail_url ?? $file->screenshots->first()->url }}"
+                        <img alt="{{ $file->title }}" src="{{ $file->screenshots->first()->thumbnail_url ?? $file->screenshots->first()->url }}"
                              class="w-full h-full object-cover" loading="lazy">
                     @endif
                 </div>

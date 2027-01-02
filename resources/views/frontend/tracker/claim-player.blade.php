@@ -6,7 +6,7 @@
         <h1 class="text-2xl font-bold text-amber-500 mb-2">{{ __('site.claim_player_profile') }}</h1>
         <div class="flex items-center gap-3 bg-gray-700/50 rounded-lg p-4">
             @if($player->country_code)
-            <img src="/images/flags/{{ strtolower($player->country_code) }}.svg" class="w-5 h-3 rounded-sm" alt="{{ __('site.country_flag', ['country' => strtoupper($player->country_code)]) }}">
+            <img width="20" height="12" loading="lazy" src="/images/flags/{{ strtolower($player->country_code) }}.svg" class="w-5 h-3 rounded-sm" alt="{{ __('site.country_flag', ['country' => strtoupper($player->country_code)]) }}">
             @endif
             <span class="text-white font-semibold">{!! $player->name_html ?? e($player->name_clean ?? __('site.unknown')) !!}</span>
             <span class="text-gray-400 text-sm ml-auto">ELO {{ number_format($player->elo_rating) }}</span>
