@@ -3,12 +3,17 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use Aws\Exception\MultipartUploadException;
+use Aws\Multipart\UploadState;
+use Aws\S3\Exception\S3Exception;
 use Aws\S3\MultipartUploader;
+use Aws\S3\S3ClientInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use RuntimeException;
 use ZipStream\CompressionMethod;
@@ -33,6 +38,8 @@ class FullArchiveService
     public const DOWNLOADS_KEY = 'full_archive_downloads';
 
     private const PART_SIZE = 128 * 1024 * 1024; // 128 MB → 172 GB ≈ 1400 Teile (Limit 10.000)
+    private const UPLOAD_TRIES = 6;
+    private const UPLOAD_CACHE = 'full-archive:upload';
 
     public function state(): array
     {
@@ -275,18 +282,59 @@ class FullArchiveService
         return [$added, $missing];
     }
 
+    /**
+     * Rund 1500 Teile: Scheitert eines davon, werden nur die fehlenden nachgeladen. Klappt es gar nicht, wird der
+     * Upload verworfen. Sonst bleiben die Teile unsichtbar liegen und belegen je Versuch rund 190 GB.
+     */
     private function upload(string $file, string $key): void
     {
         /** @var \Illuminate\Filesystem\AwsS3V3Adapter $disk */
         $disk = Storage::disk('s3');
-        $uploader = new MultipartUploader($disk->getClient(), $file, [
-            'bucket' => config('filesystems.disks.s3.bucket'),
-            'key' => $disk->path($key),
-            'part_size' => self::PART_SIZE,
-            'concurrency' => 4,
-            'params' => ['ContentType' => 'application/zip'],
-        ]);
-        $uploader->upload();
+        $client = $disk->getClient();
+        $this->discardUpload($client); // Rest eines Laufs, der hart beendet wurde
+
+        $target = ['Bucket' => config('filesystems.disks.s3.bucket'), 'Key' => $disk->path($key)];
+        $id = $client->createMultipartUpload($target + ['ContentType' => 'application/zip'])['UploadId'];
+        Cache::forever(self::UPLOAD_CACHE, $target + ['UploadId' => $id]);
+
+        $state = new UploadState($target + ['UploadId' => $id]);
+        $state->setPartSize(self::PART_SIZE);
+        $state->setStatus(UploadState::INITIATED);
+        for ($try = 1; ; $try++) {
+            try {
+                (new MultipartUploader($client, $file, ['state' => $state, 'concurrency' => 4]))->upload();
+                Cache::forget(self::UPLOAD_CACHE);
+
+                return;
+            } catch (MultipartUploadException $e) {
+                $state = $e->getState();
+                Log::warning('Full archive: Upload unvollständig', ['versuch' => $try, 'teile' => count($state->getUploadedParts()), 'err' => mb_substr($e->getMessage(), 0, 300)]);
+                if ($try >= self::UPLOAD_TRIES) {
+                    $this->discardUpload($client);
+                    throw $e;
+                }
+                Sleep::for(30 * $try)->seconds();
+            }
+        }
+    }
+
+    /** Verwirft nur den zuletzt von diesem Dienst begonnenen Upload. */
+    private function discardUpload(S3ClientInterface $client): void
+    {
+        $upload = Cache::get(self::UPLOAD_CACHE);
+        if (! is_array($upload)) {
+            return;
+        }
+        try {
+            $client->abortMultipartUpload($upload);
+        } catch (S3Exception $e) {
+            if ($e->getAwsErrorCode() !== 'NoSuchUpload') {
+                Log::warning('Full archive: Upload-Rest nicht gelöscht', ['key' => $upload['Key'], 'err' => $e->getMessage()]);
+
+                return;
+            }
+        }
+        Cache::forget(self::UPLOAD_CACHE);
     }
 
     private function deleteKey(string $key): void

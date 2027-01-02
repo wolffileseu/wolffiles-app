@@ -7,6 +7,21 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.73 – 2027-01-02
+
+### Neu
+- Spielart bei Maps (Objective, TDM, CTF, Trickjump, Sniper …): auf der Karte, auf der Dateiseite und als Schnellfilter.
+- YouTube-Video einer Map bei den Bildern. Es lädt erst nach dem Klick. Eintragen im Admin unter „File Info“.
+- Spielziele mit den Flaggen aus dem Spiel.
+- Eigene Seite während eines Updates statt „503 Service Unavailable“, in acht Sprachen; sie lädt von selbst neu.
+
+### Verbessert
+- Eine gemeinsame Suche für alle Dateilisten: Jedes Wort muss passen, egal ob in Titel, Mapname, Dateiname, Autor, Tags oder Beschreibung. Beste Treffer zuerst. Filter nach Erscheinungsjahr und „mit Video“, Sortierung nach Erscheinung.
+- Hauptkategorien zeigen auch die Dateien ihrer Unterkategorien. Vorher waren sie leer.
+
+### Behoben
+- Komplett-Archiv: Scheitert ein Teil des Uploads, wird nur dieser Teil neu geladen. Misslungene Uploads blieben bisher unsichtbar im Speicher liegen, rund 190 GB je Versuch.
+
 ## 2.1.72 – 2027-01-02
 
 ### Neu

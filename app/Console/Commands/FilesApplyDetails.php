@@ -7,11 +7,11 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Trägt fehlende Angaben nach: Original-Autor, Erscheinungsdatum, Spielziele.
+ * Trägt fehlende Angaben nach: Original-Autor, Erscheinungsdatum, Spielziele, Spielart, YouTube-Video.
  * Füllt nur leere Felder, vorhandene Angaben bleiben immer stehen.
  *
  * Liste (JSON): [{"id":1,"author":"…","released":"2004-05-17","released_approx":false,
- *                 "objectives":{"en":{"axis":["…"],"allies":["…"],"goals":["…"]}}}]
+ *                 "objectives":{"en":{"axis":["…"],"allies":["…"],"goals":["…"]}},"map_type":"tdm","youtube_id":"…"}]
  */
 class FilesApplyDetails extends Command
 {
@@ -39,10 +39,10 @@ class FilesApplyDetails extends Command
         }
 
         $changes = $old = [];
-        $n = ['author' => 0, 'released' => 0, 'objectives' => 0, 'unbekannte Datei' => 0, 'ungültig' => 0];
+        $n = ['author' => 0, 'released' => 0, 'objectives' => 0, 'map_type' => 0, 'youtube_id' => 0, 'unbekannte Datei' => 0, 'ungültig' => 0];
         foreach (array_chunk($items, 500) as $chunk) {
             $files = DB::table('files')->whereIn('id', array_column($chunk, 'id'))
-                ->get(['id', 'original_author', 'released', 'released_approx', 'objectives'])->keyBy('id');
+                ->get(['id', 'original_author', 'released', 'released_approx', 'objectives', 'map_type', 'youtube_id'])->keyBy('id');
             foreach ($chunk as $item) {
                 $file = $files[$item['id'] ?? 0] ?? null;
                 if (! $file) {
@@ -83,7 +83,7 @@ class FilesApplyDetails extends Command
     /** Was sich an der Datei ergänzen lässt. */
     public static function missing(array $file, array $item, array &$n = []): array
     {
-        $n += ['author' => 0, 'released' => 0, 'objectives' => 0, 'ungültig' => 0];
+        $n += ['author' => 0, 'released' => 0, 'objectives' => 0, 'map_type' => 0, 'youtube_id' => 0, 'ungültig' => 0];
         $set = [];
 
         $author = trim((string) ($item['author'] ?? ''));
@@ -111,6 +111,19 @@ class FilesApplyDetails extends Command
         if ($goals && blank($file['objectives'] ?? null)) {
             $set['objectives'] = json_encode($goals, JSON_UNESCAPED_UNICODE);
             $n['objectives']++;
+        }
+
+        foreach (['map_type' => fn ($v) => isset(File::MAP_TYPES[$v]), 'youtube_id' => fn ($v) => preg_match('/^[\w-]{11}$/D', $v) === 1] as $field => $valid) {
+            $value = (string) ($item[$field] ?? '');
+            if ($value === '' || filled($file[$field] ?? null)) {
+                continue;
+            }
+            if ($valid($value)) {
+                $set[$field] = $value;
+                $n[$field]++;
+            } else {
+                $n['ungültig']++;
+            }
         }
 
         return $set;

@@ -111,6 +111,16 @@ class FileResource extends Resource
                                 $fail('Bitte als JJJJ-MM-TT, JJJJ-MM oder JJJJ angeben.');
                             }
                         }),
+                    Select::make('map_type')->label('Spielart')
+                        ->options(collect(File::MAP_TYPES)->map(fn ($icon, $type) => $icon.' '.__('messages.map_type_'.$type))->all()),
+                    TextInput::make('youtube_id')->label('YouTube-Video')->placeholder('https://www.youtube.com/watch?v=…')
+                        ->helperText('Adresse des Videos einfügen. Es erscheint bei den Bildern.')
+                        ->dehydrateStateUsing(fn ($state) => File::youtubeIdFrom($state))
+                        ->rule(fn () => function (string $attribute, $value, \Closure $fail) {
+                            if (filled($value) && File::youtubeIdFrom($value) === null) {
+                                $fail('Das ist keine YouTube-Adresse.');
+                            }
+                        }),
                     Toggle::make('released_approx')->label('Datum nur geschätzt (ca.)'),
                     Select::make('game')
                         ->options([

@@ -7,7 +7,7 @@
                 {{-- Search Text --}}
                 <div class="lg:col-span-3">
                     <label class="block text-sm text-gray-400 mb-1">{{ __('messages.search') }}</label>
-                    <input type="text" name="q" value="{{ request('q') }}" placeholder="{{ __('messages.search_placeholder') }}"
+                    <input type="text" name="q" value="{{ is_string(request('q')) ? request('q') : '' }}" placeholder="{{ __('messages.search_placeholder') }}"
                            class="w-full bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-2">
                 </div>
 
@@ -36,6 +36,28 @@
                         @foreach($games as $game)
                             <option value="{{ $game }}" {{ request('game') == $game ? 'selected' : '' }}>{{ $game }}</option>
                         @endforeach
+                    </select>
+                </div>
+
+                {{-- Spielart --}}
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1" for="f-type">{{ __('messages.map_type') }}</label>
+                    <select id="f-type" name="type" class="w-full bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-2 text-sm">
+                        <option value="">-</option>
+                        @foreach(\App\Models\File::MAP_TYPES as $type => $icon)
+                            <option value="{{ $type }}" {{ request('type') === $type ? 'selected' : '' }}>{{ $icon }} {{ __('messages.map_type_'.$type) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                {{-- Erscheinungsjahr --}}
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1" for="f-year">{{ __('messages.released') }}</label>
+                    <select id="f-year" name="year" class="w-full bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-2 text-sm">
+                        <option value="">-</option>
+                        @for($y = (int) date('Y'); $y >= 2001; $y--)
+                            <option value="{{ $y }}" {{ request('year') === (string) $y ? 'selected' : '' }}>{{ $y }}</option>
+                        @endfor
                     </select>
                 </div>
 
@@ -88,6 +110,11 @@
                                class="bg-gray-700 border-gray-600 text-amber-500 rounded focus:ring-amber-500">
                         <span class="text-sm text-gray-300">{{ __('messages.with_screenshots') }}</span>
                     </label>
+                    <label class="flex items-center space-x-2 cursor-pointer py-2 ml-6">
+                        <input type="checkbox" name="video" value="1" {{ request('video') ? 'checked' : '' }}
+                               class="bg-gray-700 border-gray-600 text-amber-500 rounded focus:ring-amber-500">
+                        <span class="text-sm text-gray-300">{{ __('messages.with_video') }}</span>
+                    </label>
                 </div>
             </div>
 
@@ -113,7 +140,7 @@
         </form>
 
         {{-- Results --}}
-        @if(request()->hasAny(['q', 'category_id', 'game', 'author', 'tag']))
+        @if(request()->hasAny(['q', 'category_id', 'game', 'author', 'tag', 'type', 'year', 'video', 'has_screenshots', 'min_size', 'max_size', 'min_rating', 'date_from', 'date_to']))
             <div class="flex items-center justify-between mb-4">
                 <p class="text-gray-400 text-sm">{{ $files->total() }} {{ __('messages.results_found') }}</p>
                 @include('components.sort-dropdown', ['currentSort' => request('sort', 'relevance')])

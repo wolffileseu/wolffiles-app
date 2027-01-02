@@ -272,6 +272,8 @@ class FileApiController extends Controller
             'released' => $file->released,
             'released_approx' => $file->released_approx,
             'objectives' => $file->objectives,
+            'map_type' => $file->map_type,
+            'youtube_id' => $file->youtube_id,
             'uploader' => $file->user?->name,
             'published_at' => ($file->published_at ? Carbon::parse($file->published_at)->toIso8601String() : null),
             'mod_compatibility' => $file->mod_compatibility,

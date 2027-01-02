@@ -1,6 +1,12 @@
 <a href="{{ route('files.show', $file) }}" class="block bg-gray-800 rounded-lg border border-gray-700 overflow-hidden hover:border-amber-600 transition-colors group">
     {{-- Thumbnail --}}
-    <div class="aspect-video bg-gray-700 overflow-hidden">
+    <div class="relative aspect-video bg-gray-700 overflow-hidden">
+        @isset(\App\Models\File::MAP_TYPES[$file->map_type])
+            <span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded text-xs text-white" style="background: rgba(0, 0, 0, 0.7);"><span aria-hidden="true">{{ \App\Models\File::MAP_TYPES[$file->map_type] }}</span> {{ __('messages.map_type_'.$file->map_type) }}</span>
+        @endisset
+        @if($file->youtube_id)
+            <span class="absolute top-2 right-2 z-10 px-2 py-0.5 rounded text-xs text-white" style="background: #dc2626;" title="{{ __('messages.with_video') }}">▶ Video</span>
+        @endif
         @if($file->thumbnail_url)
             <img src="{{ $file->thumbnail_url }}" alt="{{ $file->display_title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" width="320" height="180">
         @else
@@ -17,6 +23,9 @@
             {{ $file->display_title }}
         </h3>
 
+        @unless(\App\Models\File::authorIsUnknown($file->original_author))
+            <p class="text-xs text-gray-400 mb-1 truncate">{{ __('messages.author') }}: {{ $file->original_author }}</p>
+        @endunless
         <div class="flex items-center justify-between text-xs text-gray-400 mb-2">
             <span class="bg-gray-700 px-2 py-0.5 rounded">{{ $file->category?->name }}</span>
             @if($file->game)

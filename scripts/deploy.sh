@@ -118,7 +118,8 @@ CHANGED="$(git diff --name-only "$PREV" "$TARGET")"
 # here-string statt Pipe: mit pipefail könnte printf durch SIGPIPE (grep -q) "falsch" melden
 changed() { grep -qE "$1" <<<"$CHANGED"; }
 
-artisan down --retry=15 --refresh=15 || true
+# Eigene Update-Seite statt „503 Service Unavailable“; fehlt sie, gilt die normale Wartungsseite
+artisan down --retry=15 --render="errors::503" || artisan down --retry=15 --refresh=15 || true
 
 git reset --hard "$TARGET"
 

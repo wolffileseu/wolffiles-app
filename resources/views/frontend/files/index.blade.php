@@ -4,7 +4,7 @@
             <h1 class="text-3xl font-bold text-white">{{ __('messages.filebase') }}</h1>
             <div class="flex items-center space-x-4">
                 {{-- #23 Sort Dropdown --}}
-                @include('components.sort-dropdown', ['currentSort' => request('sort', 'newest')])
+                @include('components.sort-dropdown', ['currentSort' => request('sort', request('search') ? 'relevance' : 'newest')])
 
                 @auth
                     <a href="{{ route('files.upload') }}" class="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
@@ -16,9 +16,11 @@
 
         {{-- Filters --}}
         <form method="GET" class="bg-gray-800 rounded-lg border border-gray-700 p-4 mb-4">
-            <input type="hidden" name="sort" value="{{ request('sort', 'newest') }}">
+            @foreach(['sort', 'type', 'video', 'tag'] as $keep)
+                @if(is_string(request($keep)))<input type="hidden" name="{{ $keep }}" value="{{ request($keep) }}">@endif
+            @endforeach
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('messages.search') }}..."
+                <input type="text" name="search" value="{{ is_string(request('search')) ? request('search') : '' }}" placeholder="{{ __('messages.search_hint') }}"
                        class="bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-2 text-sm">
                 <select name="category" class="bg-gray-700 border-gray-600 text-white rounded-lg px-4 py-2 text-sm">
                     <option value="">{{ __('messages.all_categories') }}</option>
@@ -45,6 +47,8 @@
             </div>
         </form>
 
+        @include('components.type-filter', ['typeCounts' => $typeCounts])
+
         {{-- Tag Quick Filters --}}
         @php
             $popularTags = \App\Models\Tag::withCount(['files' => fn($q) => $q->where('status', 'approved')])
@@ -57,7 +61,7 @@
             <div class="flex flex-wrap gap-2 mb-6">
                 <span class="text-gray-500 text-sm py-1">{{ __('messages.popular_tags') }}:</span>
                 @foreach($popularTags as $pTag)
-                    <a href="{{ route('files.index', array_merge(request()->only(['search', 'category', 'game', 'sort']), ['tag' => $pTag->slug])) }}"
+                    <a href="{{ route('files.index', array_merge(request()->only(['search', 'category', 'game', 'sort', 'type', 'video']), ['tag' => $pTag->slug])) }}"
                        class="px-3 py-1 rounded-full text-sm transition-all duration-150
                               {{ request('tag') == $pTag->slug
                                   ? 'bg-amber-600 text-white border border-amber-500'
@@ -90,6 +94,7 @@
         @endif
 
         {{-- Results --}}
+        <p class="text-gray-400 text-sm mb-4">{{ number_format($files->total()) }} {{ __('messages.results_found') }}</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             @forelse($files as $file)
                 @include('components.file-card', ['file' => $file])

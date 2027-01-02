@@ -2,8 +2,11 @@
 {{-- Usage: @include('components.sort-dropdown', ['currentSort' => request('sort', 'newest')]) --}}
 @php
     $sortOptions = [
+        'relevance' => __('messages.sort_relevance'),
         'newest' => __('messages.sort_newest'),
         'oldest' => __('messages.sort_oldest'),
+        'released_desc' => __('messages.sort_released_new'),
+        'released_asc' => __('messages.sort_released_old'),
         'downloads' => __('messages.sort_downloads'),
         'rating' => __('messages.sort_rating'),
         'name_asc' => __('messages.sort_name_az'),

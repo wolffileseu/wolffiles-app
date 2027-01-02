@@ -18,6 +18,7 @@ use App\Services\FileUploadService;
 use App\Services\FileValidationService;
 use App\Services\SeoService;
 use App\Services\StatisticsService;
+use App\Support\FileSearch;
 use Illuminate\Http\Request;
 use App\Notifications\NewFileUploaded;
 use App\Models\User;
@@ -28,14 +29,10 @@ class FileController extends Controller
     public function index(Request $request)
     {
         $query = File::where('status', 'approved')->with(['category', 'screenshots', 'user', 'tags']);
-        if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%")
-                  ->orWhere('map_name', 'like', "%{$search}%")
-                  ->orWhere('file_name', 'like', "%{$search}%");
-            });
-        }
+        $search = is_string($request->input('search')) ? $request->input('search') : null;
+        FileSearch::text($query, $search);
+        FileSearch::filters($query, $request);
+        $category = null;
         if ($categorySlug = $request->input('category')) {
             $category = Category::where('slug', $categorySlug)->firstOrFail();
             $ids = collect([$category->id])->merge($category->children->pluck('id'));
@@ -47,17 +44,7 @@ class FileController extends Controller
         if ($tag = $request->input('tag')) {
             $query->whereHas('tags', fn ($q) => $q->where('slug', $tag));
         }
-        $sort = $request->input('sort', 'newest');
-        $query = match ($sort) {
-            'oldest' => $query->orderBy('created_at', 'asc'),
-            'downloads' => $query->orderByDesc('download_count'),
-            'rating' => $query->orderByDesc('average_rating'),
-            'name_asc' => $query->orderBy('title', 'asc'),
-            'name_desc' => $query->orderBy('title', 'desc'),
-            'size_desc' => $query->orderByDesc('file_size'),
-            'size_asc' => $query->orderBy('file_size', 'asc'),
-            default => $query->orderByDesc('created_at'),
-        };
+        FileSearch::sort($query, $request->input('sort'), $search);
         $files = $query->paginate(24)->withQueryString();
         $categories = Category::whereNull('parent_id')
             ->where('is_active', true)
@@ -66,7 +53,8 @@ class FileController extends Controller
             ->orderBy('sort_order')
             ->get();
         $games = File::where('status', 'approved')->distinct()->pluck('game')->filter();
-        return view('frontend.files.index', compact('files', 'categories', 'games'));
+        $typeCounts = FileSearch::typeCounts($category);
+        return view('frontend.files.index', compact('files', 'categories', 'games', 'typeCounts'));
     }
     public function show(File $file)
     {
