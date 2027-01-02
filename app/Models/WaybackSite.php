@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Services\Wayback\WaybackUrl;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class WaybackSite extends Model
 {
@@ -23,6 +26,47 @@ class WaybackSite extends Model
             'is_public' => 'boolean',
             'crawled_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Seiten je Website und Status, [site_id => [status => Anzahl]], höchstens wenige Minuten alt.
+     * Nur für die Reihenfolge der Hintergrundläufe: einzeln gezählt hat das jede Minute dreimal bis zu 16 s gekostet.
+     */
+    public static function pageCounts(): array
+    {
+        return Cache::flexible('wayback:page-counts', [300, 3600], function () {
+            $counts = [];
+            foreach (DB::table('wayback_pages')->groupBy('site_id', 'status')->selectRaw('site_id, status, COUNT(*) AS n')->get() as $row) {
+                $counts[$row->site_id][$row->status] = (int) $row->n;
+            }
+
+            return $counts;
+        });
+    }
+
+    /** Alle Hosts mit archivierten Seiten; über (site_id, host) nur ein Sprung je Host statt alle Seiten zu lesen. */
+    public static function pageHosts(?iterable $siteIds = null): array
+    {
+        $ids = $siteIds === null ? null : collect($siteIds)->flip();
+
+        return DB::table('wayback_pages')->distinct()->get(['site_id', 'host'])
+            ->when($ids, fn ($rows) => $rows->filter(fn ($row) => $ids->has($row->site_id)))
+            ->pluck('host')->unique()->values()->all();
+    }
+
+    /** Websites, deren Startseite noch aussteht; über url_hash gesucht, nach path müsste er alle offenen Seiten lesen. */
+    public static function withPendingRoot(): array
+    {
+        $hashes = [];
+        foreach (self::pageHosts() as $host) {
+            foreach (['/', '/index.html', '/index.htm', '/index.php'] as $path) {
+                $hashes[] = WaybackUrl::hash($host, $path);
+            }
+        }
+
+        return collect(array_chunk($hashes, 1000))
+            ->flatMap(fn ($chunk) => DB::table('wayback_pages')->whereIn('url_hash', $chunk)->where('status', 'pending')->pluck('site_id'))
+            ->unique()->values()->all();
     }
 
     public function pages(): HasMany

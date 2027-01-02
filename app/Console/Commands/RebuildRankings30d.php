@@ -15,7 +15,8 @@ class RebuildRankings30d extends Command
 {
     protected $signature = 'tracker:rebuild-rankings-30d
                             {--servers-only : Only rebuild server rankings}
-                            {--players-only : Only rebuild player rankings}';
+                            {--players-only : Only rebuild player rankings}
+                            {--min-age=0 : Skip the player rankings if they are younger (seconds)}';
 
     protected $description = 'Rebuild 30-day server and player rankings with all metrics';
 
@@ -34,7 +35,7 @@ class RebuildRankings30d extends Command
         if (! $this->option('servers-only')) {
             $t = microtime(true);
             $this->info('→ Rebuilding player rankings...');
-            $count = $service->recalculatePlayers();
+            $count = $service->recalculatePlayers((int) $this->option('min-age'));
             $elapsed = round(microtime(true) - $t, 2);
             $this->info("  {$count} players ranked ({$elapsed}s)");
         }

@@ -13,12 +13,13 @@ use Illuminate\Support\Facades\DB;
  *
  * Vorher 7 Abfragen mit WHERE match_id IN (<tausende IDs>) – ~20 s pro Aufruf.
  * Jetzt: eine Aggregation (Map × Spieler) über den Index tracker_matches.server_id,
- * Rest in PHP, Ergebnis gecacht (10 min frisch, danach Neuberechnung im Hintergrund).
+ * Rest in PHP, Ergebnis gecacht (1 h frisch, danach Neuberechnung im Hintergrund).
  */
 class ServerLifetimeStats
 {
     public const CACHE_VERSION = 1;
-    public const FRESH_SECONDS = 600;
+    /** Neue Matches rechnet der Scheduler nach höchstens 10 Minuten ein (tracker:warm-server-stats), das hier ist nur die Reserve. */
+    public const FRESH_SECONDS = 3600;
     public const STALE_SECONDS = 86400;
 
     public static function cacheKey(int $serverId): string
@@ -52,33 +53,57 @@ class ServerLifetimeStats
     /** @return array{hallOfFame: array<string, Collection>, serverMapBest: Collection, serverWeaponMeta: Collection} */
     public static function compute(int $serverId): array
     {
-        // Eine Zeile je (Map, Spieler) über alle Matches >= 30 s dieses Servers.
-        $rows = DB::table('tracker_matches as m')
-            ->join('tracker_player_match_stats as ms', 'ms.match_id', '=', 'm.id')
-            ->join('tracker_players as p', 'p.id', '=', 'ms.player_id')
-            ->where('m.server_id', $serverId)
-            ->where('m.duration_seconds', '>=', 30)
-            ->where('p.is_bot', false)
-            ->groupBy('m.map_name', 'p.id', 'p.name_clean', 'p.name_html', 'p.country_code')
-            ->select(
-                'm.map_name', 'p.id', 'p.name_clean', 'p.name_html', 'p.country_code',
-                DB::raw('SUM(ms.kills) as kills'),
-                DB::raw('SUM(ms.deaths) as deaths'),
-                DB::raw('SUM(ms.objectives_taken) as objectives'),
-                DB::raw('SUM(ms.revives_given) as revives'),
-                DB::raw('SUM(ms.team_kills) as team_kills'),
-                DB::raw('SUM(CASE WHEN ms.accuracy_pct > 0 THEN ms.accuracy_pct ELSE 0 END) as acc_sum'),
-                DB::raw('SUM(CASE WHEN ms.accuracy_pct > 0 THEN 1 ELSE 0 END) as acc_n'),
-                DB::raw('COUNT(*) as rows_n'),
-                DB::raw('COUNT(DISTINCT m.id) as times_played')
-            )
-            ->get();
+        $rows = self::withPlayers(self::perMapAndPlayer($serverId));
 
         return [
             'hallOfFame'       => $rows->isEmpty() ? [] : self::hallOfFame($rows),
             'serverMapBest'    => self::mapBest($rows),
             'serverWeaponMeta' => self::weaponMeta($serverId),
         ];
+    }
+
+    /**
+     * Eine Zeile je (Map, Spieler) über alle Matches >= 30 s dieses Servers.
+     * Reihenfolge und Indizes sind vorgegeben: von selbst liest MariaDB 10.5 die Matches aller Server (23 s statt 3 s).
+     */
+    private static function perMapAndPlayer(int $serverId): Collection
+    {
+        $mysql = DB::getDriverName() !== 'sqlite';
+
+        return DB::table('tracker_matches as m')
+            ->when($mysql, fn ($q) => $q->forceIndex('tracker_matches_server_id_started_at_index'))
+            ->join('tracker_player_match_stats as ms', 'ms.match_id', '=', 'm.id')
+            ->where('m.server_id', $serverId)
+            ->where('m.duration_seconds', '>=', 30)
+            ->groupBy('m.map_name', 'ms.player_id')
+            ->selectRaw(($mysql ? 'STRAIGHT_JOIN ' : '') . 'm.map_name, ms.player_id AS id,
+                SUM(ms.kills) AS kills, SUM(ms.deaths) AS deaths, SUM(ms.objectives_taken) AS objectives,
+                SUM(ms.revives_given) AS revives, SUM(ms.team_kills) AS team_kills,
+                SUM(CASE WHEN ms.accuracy_pct > 0 THEN ms.accuracy_pct ELSE 0 END) AS acc_sum,
+                SUM(CASE WHEN ms.accuracy_pct > 0 THEN 1 ELSE 0 END) AS acc_n,
+                COUNT(*) AS rows_n, COUNT(DISTINCT m.id) AS times_played')
+            ->get();
+    }
+
+    /** Namen ergänzen, Bots weglassen. */
+    private static function withPlayers(Collection $rows): Collection
+    {
+        $players = collect();
+        foreach ($rows->pluck('id')->unique()->chunk(1000) as $ids) {
+            $players = $players->union(DB::table('tracker_players')->whereIn('id', $ids)->where('is_bot', false)
+                ->get(['id', 'name_clean', 'name_html', 'country_code'])->keyBy('id'));
+        }
+
+        return $rows->filter(fn ($r) => $players->has($r->id))->each(function ($r) use ($players) {
+            $p = $players[$r->id];
+            [$r->name_clean, $r->name_html, $r->country_code] = [$p->name_clean, $p->name_html, $p->country_code];
+        })->values();
+    }
+
+    /** Zeitpunkt der letzten Berechnung (Unix), 0 = keine im Cache. */
+    public static function computedAt(int $serverId): int
+    {
+        return (int) Cache::get(Repository::FLEXIBLE_CREATED_KEY_PREFIX . self::cacheKey($serverId));
     }
 
     /** @return array<string, Collection> */

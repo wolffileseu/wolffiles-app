@@ -2,8 +2,10 @@
 
 namespace App\Services\Tracker;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class Ranking30dService
 {
@@ -41,7 +43,7 @@ class Ranking30dService
      */
     /**
      * Rebuild-Läufe (Event-Job nach Match-Ende + 30-Minuten-Schedule) dürfen
-     * nicht parallel laufen: beide machen TRUNCATE + INSERT auf dieselbe
+     * nicht parallel laufen: beide ersetzen den Inhalt derselben
      * Tabelle, gleichzeitig ergab das "Duplicate entry … tpr30d_player_family_unique".
      */
     private function exclusive(string $name, callable $fn): int
@@ -54,9 +56,31 @@ class Ranking30dService
         return $this->exclusive('servers', fn () => $this->doRecalculateServers());
     }
 
-    public function recalculatePlayers(): int
+    /** Mit $minAge: nichts tun, wenn die Rangliste jünger ist (Sekunden). Ereignis-Job und Zeitplan rechneten sonst doppelt. */
+    public function recalculatePlayers(int $minAge = 0): int
     {
-        return $this->exclusive('players', fn () => $this->doRecalculatePlayers());
+        return $this->exclusive('players', function () use ($minAge) {
+            if ($minAge > 0 && ($last = DB::table('tracker_player_rankings_30d')->max('computed_at'))
+                && Carbon::parse($last)->gt(now()->subSeconds($minAge))) {
+                return 0;
+            }
+
+            return $this->doRecalculatePlayers();
+        });
+    }
+
+    /**
+     * Austausch in einem Zug: Besucher sehen nie eine leere oder halbe Rangliste (TRUNCATE bestätigt sofort).
+     * Ohne Fremdschlüssel-Prüfung, denn die sperrt jeden Spieler bis zum Ende: Poller und ELO-Rechnung müssten warten.
+     */
+    private function replace(string $table, array $rows): void
+    {
+        Schema::withoutForeignKeyConstraints(fn () => DB::transaction(function () use ($table, $rows) {
+            DB::table($table)->delete();
+            foreach (array_chunk($rows, 500) as $chunk) {
+                DB::table($table)->insert($chunk);
+            }
+        }));
     }
 
     private function doRecalculateServers(): int
@@ -73,7 +97,8 @@ class Ranking30dService
         ', [$since]);
         $historyStats = collect($historyRows)->keyBy('server_id');
 
-        $sessionStats = DB::table('tracker_player_sessions')
+        // Ohne Vorgabe liest MariaDB hier alle Sitzungen seit Beginn statt nur die letzten 30 Tage
+        $sessionStats = DB::table('tracker_player_sessions')->forceIndex('tps_started_player_idx')
             ->where('started_at', '>=', $since)
             ->selectRaw('server_id, SUM(duration_minutes) as total_playtime, COUNT(DISTINCT player_id) as unique_players')
             ->groupBy('server_id')->get()->keyBy('server_id');
@@ -123,10 +148,7 @@ class Ranking30dService
             }
         }
 
-        DB::table('tracker_server_rankings')->truncate();
-        foreach (array_chunk($allRows, 500) as $chunk) {
-            DB::table('tracker_server_rankings')->insert($chunk);
-        }
+        $this->replace('tracker_server_rankings', $allRows);
 
         return count($allRows);
     }
@@ -142,7 +164,7 @@ class Ranking30dService
         $since = now()->subDays(30);
         $computedAt = now();
 
-        $query = DB::table('tracker_player_sessions as s')
+        $query = DB::table('tracker_player_sessions as s')->forceIndex('tps_started_player_idx')
             ->join('tracker_players as p', 'p.id', '=', 's.player_id')
             ->where('s.started_at', '>=', $since)
             ->where('p.status', 'active')
@@ -242,10 +264,7 @@ class Ranking30dService
             }
         }
 
-        DB::table('tracker_player_rankings_30d')->truncate();
-        foreach (array_chunk($allRows, 500) as $chunk) {
-            DB::table('tracker_player_rankings_30d')->insert($chunk);
-        }
+        $this->replace('tracker_player_rankings_30d', $allRows);
 
         return count($allRows);
     }

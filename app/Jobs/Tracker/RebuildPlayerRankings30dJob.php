@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
  * Event-triggered rebuild of the 30-day PLAYER rankings (ELO).
  *
  * Dispatched (debounced) by MatchLifecycleHandler whenever a match closes,
- * so a player's ELO refreshes within ~20s of a round ending instead of
+ * so the ranking is at most ~10 minutes behind a finished round instead of
  * waiting for the 30-minute scheduled rebuild. Only player rankings are
  * recalculated here; server rankings (avg_players) stay on the 30-min job.
  */

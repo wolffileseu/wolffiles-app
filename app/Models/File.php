@@ -348,10 +348,17 @@ class File extends Model
     /** Je Familie ohne sichtbare Spitze die neueste sichtbare Version: [family_id => id]. */
     private static function familySuccessors(): array
     {
-        return DB::table('files')
-            ->leftJoin('files as head', fn ($join) => $join->on('head.id', '=', 'files.family_id')
+        // Erst die wenigen Familien ohne sichtbare Spitze, meistens keine; früher wurden dafür alle Versionen gelesen
+        $headless = DB::query()->fromSub(DB::table('files')->whereNotNull('family_id')->distinct()->select('family_id'), 'f')
+            ->leftJoin('files as head', fn ($join) => $join->on('head.id', '=', 'f.family_id')
                 ->where('head.status', 'approved')->whereNull('head.deleted_at'))
-            ->whereNotNull('files.family_id')->where('files.status', 'approved')->whereNull('files.deleted_at')->whereNull('head.id')
+            ->whereNull('head.id')->pluck('f.family_id');
+        if ($headless->isEmpty()) {
+            return [];
+        }
+
+        return DB::table('files')
+            ->whereIn('files.family_id', $headless)->where('files.status', 'approved')->whereNull('files.deleted_at')
             ->orderByRaw(self::versionOrder())
             ->get(['files.id', 'files.family_id'])->unique('family_id')->pluck('id', 'family_id')->all();
     }
@@ -451,16 +458,26 @@ class File extends Model
     }
 
 
+    /** Titelbild; sind die Bilder schon geladen (Listen), ohne eigene Abfrage je Datei. */
+    private function coverScreenshot(): ?FileScreenshot
+    {
+        $primary = $this->relationLoaded('screenshots') && ! $this->relationLoaded('primaryScreenshot')
+            ? $this->screenshots->firstWhere('is_primary', true)
+            : $this->primaryScreenshot;
+
+        return $primary ?? $this->screenshots->first();
+    }
+
     public function getPrimaryImageUrlAttribute(): ?string
     {
-        $screenshot = $this->primaryScreenshot ?? $this->screenshots->first();
+        $screenshot = $this->coverScreenshot();
         if (!$screenshot) return null;
         return \Storage::disk('s3')->url($screenshot->path);
     }
 
     public function getThumbnailUrlAttribute(): ?string
     {
-        $screenshot = $this->primaryScreenshot ?? $this->screenshots->first();
+        $screenshot = $this->coverScreenshot();
         if (!$screenshot) return null;
         $path = $screenshot->thumbnail_path ?? $screenshot->path;
         return \Storage::disk('s3')->url($path);

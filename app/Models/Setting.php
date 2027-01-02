@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\WallpaperService;
+use App\Support\SettingStore;
 use Illuminate\Database\Eloquent\Model;
 
 class Setting extends Model
@@ -11,14 +12,15 @@ class Setting extends Model
 
     public static function get(string $key, mixed $default = null): mixed
     {
-        $setting = static::where('key', $key)->first();
+        $setting = app(SettingStore::class)->find($key);
         if (!$setting) return $default;
+        [$type, $value] = $setting;
 
-        return match ($setting->type) {
-            'boolean' => (bool) $setting->value,
-            'integer' => (int) $setting->value,
-            'json' => json_decode($setting->value, true),
-            default => $setting->value,
+        return match ($type) {
+            'boolean' => (bool) $value,
+            'integer' => (int) $value,
+            'json' => json_decode($value, true),
+            default => $value,
         };
     }
 
@@ -36,5 +38,12 @@ class Setting extends Model
         if (str_starts_with($key, 'wallpaper_')) {
             app(WallpaperService::class)->flushCache();
         }
+    }
+
+    protected static function booted(): void
+    {
+        $flush = fn () => app(SettingStore::class)->flush();
+        static::saved($flush);
+        static::deleted($flush);
     }
 }

@@ -30,6 +30,18 @@ Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `D
 ### Geändert
 - `players_online` ist eine Zahl, ungültige Filterwerte geben 422, `limit` ist höchstens 500.
 
+## 2.1.79 – 2027-01-02
+
+### Verbessert
+- Dateiseiten: „Meiste Spieler“ einer Map wird gespeichert statt bei jedem Aufruf aus allen Sitzungen gerechnet (vorher rund 1,6 s). Gleicher Wert, höchstens 5 Minuten alt. Direkt nach dem Update steht dort kurz „–“, bis der erste volle Lauf fertig ist.
+- Einstellungen werden je Aufruf einmal aus dem Cache geholt statt mit 33 einzelnen Abfragen. Änderungen im Admin gelten sofort.
+- Dateiliste, Suche, Kategorien, Startseite und Statistik brauchen deutlich weniger Datenbankzeit: passende Indizes, und sortiert werden nur noch Nummern statt ganzer Einträge. Beliebte Tags, die Bestenlisten und die Zahlen der Statistikseite sind rund 10 Minuten alt, nach ruhigen Zeiten bis zu 30. Gesperrte Dateien verschwinden weiterhin sofort.
+- 30-Tage-Rangliste: nach einem Match höchstens alle 10 Minuten neu statt jede Minute, und nie mehr kurz leer.
+- Bestenlisten der Server werden nur noch neu gerechnet, wenn dort gespielt wurde. Umbenannte Spieler erscheinen dort spätestens nach einem Tag.
+- Admin „Analytics“: Länder in Sekunden statt rund 40 s. 7 Tage werden alle 30 Minuten, 30 Tage alle 2 Stunden neu gerechnet, der Stand steht auf der Seite.
+- Wayback: Seiten werden für die Hintergrundläufe einmal gezählt statt dreimal je Minute.
+- Updates: Blade-Dateien werden geprüft vorab übersetzt und die wichtigsten Seiten noch während der Wartung aufgerufen, damit nicht der erste Besucher wartet.
+
 ## 2.1.78 – 2027-01-02
 
 ### Neu
