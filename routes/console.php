@@ -163,6 +163,6 @@ Schedule::command('clamav:update')->dailyAt('04:40')->runInBackground()->without
 // Was noch nicht geprüft ist, nachholen
 Schedule::command('wolffiles:virus-scan --budget=50')->hourlyAt(20)->runInBackground()->withoutOverlapping(180);
 // Neue Map-Videos des YouTube-Kanals bei den Dateien eintragen (nur mit YOUTUBE_API_KEY)
-Schedule::command('youtube:sync')->hourlyAt(35)->when(fn () => filled(config('services.youtube.key')))->runInBackground()->withoutOverlapping(30);
+Schedule::command('youtube:sync')->everyTenMinutes()->when(fn () => filled(config('services.youtube.key')))->runInBackground()->withoutOverlapping(30);
 // Größe von Datenbank und Dateispeicher für /statistics (listet den ganzen Speicher, dauert einige Minuten)
 Schedule::command('stats:storage')->dailyAt('06:45')->runInBackground()->withoutOverlapping(120);

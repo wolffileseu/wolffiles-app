@@ -10,7 +10,7 @@ Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `D
 ## 2.1.101 – 2027-01-02
 
 ### Behoben
-- YouTube-Videos: Sind in der Beschreibung die Map und ihre Bot-Dateien verlinkt, kommt das Video jetzt zur Map.
+- YouTube-Videos: Sind in der Beschreibung die Map und ihre Bot-Dateien verlinkt, kommt das Video jetzt zur Map. Neue Videos sucht die Website alle 10 Minuten statt jede Stunde.
 
 ## 2.1.100 – 2027-01-02
 
