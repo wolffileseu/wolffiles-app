@@ -18,6 +18,8 @@ use Spatie\Sluggable\SlugOptions;
 
 /**
  * @property \Carbon\Carbon|null $published_at
+ * @property \Carbon\Carbon|null $content_updated_at
+ * @property \Carbon\Carbon|null $youtube_published_at
  * @property int $id
  * @property string $title
  * @property string $slug
@@ -69,9 +71,33 @@ class File extends Model
         'playable_status', 'playable_error', 'playable_processed_at',
     ];
 
+    /** Felder, die auf der Dateiseite stehen: Ändert sich eins davon, ist die Seite neu (siehe content_updated_at). */
+    private const PAGE_FIELDS = ['title', 'description', 'description_html', 'version', 'original_author', 'map_name', 'map_type', 'game',
+        'category_id', 'released', 'objectives', 'youtube_id', 'readme_content', 'notice_translations', 'file_path', 'file_name', 'file_size'];
+
+    protected static function booted(): void
+    {
+        static::updating(function (File $file) {
+            if ($file->isDirty(self::PAGE_FIELDS)) {
+                $file->content_updated_at = now();
+            }
+            if ($file->isDirty('youtube_id')) {
+                $file->youtube_published_at = null; // gehörte zum alten Video, youtube:sync holt das neue
+            }
+        });
+    }
+
+    /** Wann sich die Seite zuletzt wirklich geändert hat; null, wenn kein Datum bekannt ist. */
+    public function contentDate(): ?\Carbon\Carbon
+    {
+        return collect([$this->published_at ?? $this->created_at, $this->content_updated_at])->filter()->max();
+    }
+
     protected function casts(): array
     {
         return [
+            'content_updated_at' => 'datetime',
+            'youtube_published_at' => 'datetime',
             'title_translations' => 'array',
             'description_translations' => 'array',
             'notice_translations' => 'array',
@@ -487,8 +513,9 @@ class File extends Model
     public function isApproved(): bool { return $this->status === 'approved'; }
     public function isRejected(): bool { return $this->status === 'rejected'; }
 
-    public function incrementDownloads(): void { $this->increment('download_count'); }
-    public function incrementViews(): void { $this->increment('view_count'); }
+    // Aufrufe und Downloads sind keine Änderung an der Datei: updated_at bleibt
+    public function incrementDownloads(): void { static::withoutTimestamps(fn () => $this->increment('download_count')); }
+    public function incrementViews(): void { static::withoutTimestamps(fn () => $this->increment('view_count')); }
 
     public function recalculateRating(): void
     {

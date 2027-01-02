@@ -67,7 +67,7 @@ class FilesApplyDetails extends Command
             // Ohne Model-Ereignisse: sonst gäbe es eine Telegram-Meldung je Datei.
             DB::transaction(function () use ($changes) {
                 foreach ($changes as $id => $set) {
-                    DB::table('files')->where('id', $id)->update($set);
+                    DB::table('files')->where('id', $id)->update($set + ['content_updated_at' => now()]);
                 }
             });
         }

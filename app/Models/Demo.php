@@ -167,6 +167,6 @@ class Demo extends Model
     public function isPending(): bool { return $this->status === 'pending'; }
     public function isApproved(): bool { return $this->status === 'approved'; }
     public function isRejected(): bool { return $this->status === 'rejected'; }
-    public function incrementDownloads(): void { $this->increment('download_count'); }
-    public function incrementViews(): void { $this->increment('view_count'); }
+    public function incrementDownloads(): void { static::withoutTimestamps(fn () => $this->increment('download_count')); }
+    public function incrementViews(): void { static::withoutTimestamps(fn () => $this->increment('view_count')); }
 }

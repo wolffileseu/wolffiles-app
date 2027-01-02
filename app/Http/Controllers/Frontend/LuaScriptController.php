@@ -52,7 +52,7 @@ class LuaScriptController extends Controller
     {
         abort_unless($luaScript->status === 'approved', 404);
         $luaScript->load(['user', 'category', 'comments.user']);
-        $luaScript->increment('view_count');
+        LuaScript::withoutTimestamps(fn () => $luaScript->increment('view_count'));
 
         return view('frontend.lua.show', compact('luaScript'));
     }

@@ -71,12 +71,14 @@ class YoutubeSync extends Command
             } else {
                 // Ohne Model-Ereignisse; die Bedingung schützt ein inzwischen von Hand eingetragenes Video.
                 $ok = $dry || DB::table('files')->where('id', $file->id)
-                    ->where(fn ($q) => $q->whereNull('youtube_id')->orWhere('youtube_id', ''))->update(['youtube_id' => $id]);
+                    ->where(fn ($q) => $q->whereNull('youtube_id')->orWhere('youtube_id', ''))->update(['youtube_id' => $id, 'content_updated_at' => now()]);
                 $n[$ok ? 'eingetragen' : 'Datei hat schon ein Video']++;
                 $filled[$file->id] = true;
                 $this->line("Datei {$file->id} <- {$name} ({$id})");
             }
         }
+
+        $dry || $this->saveDates($videos);
 
         if ($all && ! $dry) {
             Cache::put(self::FULL_PASS, today()->toDateString(), now()->addDays(2));
@@ -89,7 +91,19 @@ class YoutubeSync extends Command
         return self::SUCCESS;
     }
 
-    /** Öffentliche Videos [id => title, description], neueste zuerst; null bei einem Fehler. */
+    /** Erscheinungsdatum der Videos nachtragen, wo es noch fehlt (für Suchmaschinen). */
+    private function saveDates(array $videos): void
+    {
+        $missing = DB::table('files')->whereIn('youtube_id', array_keys($videos))->whereNull('youtube_published_at')->distinct()->pluck('youtube_id');
+        foreach ($missing as $id) {
+            $time = strtotime($videos[$id]['published'] ?? '');
+            if ($time) {
+                DB::table('files')->where('youtube_id', $id)->update(['youtube_published_at' => date('Y-m-d H:i:s', $time)]);
+            }
+        }
+    }
+
+    /** Öffentliche Videos [id => title, description, published], neueste zuerst; null bei einem Fehler. */
     private function videos(string $key, string $playlist, bool $all): ?array
     {
         $videos = $seen = [];
@@ -114,7 +128,8 @@ class YoutubeSync extends Command
             foreach ($response->json('items') as $item) {
                 $id = $item['contentDetails']['videoId'] ?? '';
                 if (($item['status']['privacyStatus'] ?? '') === 'public' && is_string($id) && preg_match('/^[\w-]{11}$/D', $id)) {
-                    $videos[$id] ??= ['title' => (string) ($item['snippet']['title'] ?? ''), 'description' => (string) ($item['snippet']['description'] ?? '')];
+                    $videos[$id] ??= ['title' => (string) ($item['snippet']['title'] ?? ''), 'description' => (string) ($item['snippet']['description'] ?? ''),
+                        'published' => (string) ($item['contentDetails']['videoPublishedAt'] ?? '')];
                 }
             }
             $page = $response->json('nextPageToken');

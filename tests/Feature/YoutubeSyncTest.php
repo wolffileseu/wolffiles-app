@@ -112,3 +112,15 @@ it('takes the map when its bot files are linked too', function () use ($video, $
 
     expect($ids())->toBe([4 => 'a']);
 });
+
+it('notes when a video was published and forgets it with the video', function () use ($video) {
+    $item = $video('a', 'Oasis');
+    $item['contentDetails']['videoPublishedAt'] = '2026-02-01T12:30:00Z';
+    Http::fake(['*' => Http::response(['items' => [$item]])]);
+    Artisan::call('youtube:sync');
+
+    $file = App\Models\File::find(3);
+    expect($file->youtube_published_at?->toIso8601String())->toBe('2026-02-01T12:30:00+00:00');
+    $file->update(['youtube_id' => 'bbbbbbbbbbb']);
+    expect($file->fresh()->youtube_published_at)->toBeNull();
+});

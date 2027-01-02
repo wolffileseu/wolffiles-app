@@ -73,7 +73,7 @@ class FilesTranslateObjectives extends Command
                 $skipped = [];
                 foreach ($old as $file) {
                     // Nur, wenn sie inzwischen niemand bearbeitet hat
-                    if (! DB::table('files')->where('id', $file['id'])->where('objectives', $file['objectives'])->update(['objectives' => $changes[$file['id']]])) {
+                    if (! DB::table('files')->where('id', $file['id'])->where('objectives', $file['objectives'])->update(['objectives' => $changes[$file['id']], 'content_updated_at' => now()])) {
                         $skipped[] = $file['id'];
                     }
                 }
