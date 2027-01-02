@@ -76,7 +76,7 @@ class ClanController extends Controller
         $query = DB::table('tracker_clan_members as cm')
             ->join('tracker_players as p', 'p.id', '=', 'cm.player_id')
             ->leftJoin('tracker_clan_squads as sq', 'sq.id', '=', 'cm.squad_id')
-            ->where('cm.clan_id', $id);
+            ->where('cm.clan_id', $id)->where('p.status', '!=', 'hidden');
 
         if (! $request->boolean('include_inactive')) {
             $query->where('cm.is_active', 1);
@@ -88,7 +88,7 @@ class ClanController extends Controller
         $rows = $query
             ->orderByRaw("FIELD(cm.role,'founder','leader','officer','member')")
             ->orderBy('cm.sort_order')
-            ->orderBy('p.name_clean')
+            ->orderBy('p.name_clean')->orderBy('cm.id')
             ->offset($offset)->limit($limit + 1)
             ->get([
                 'cm.player_id', 'cm.role', 'cm.role_label', 'cm.squad_id',

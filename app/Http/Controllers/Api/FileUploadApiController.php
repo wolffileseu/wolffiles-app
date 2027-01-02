@@ -10,7 +10,9 @@ use App\Models\Tag;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use App\Services\AutoApproveService;
+use App\Services\MultipartUploadService;
 use App\Jobs\AnalyzeUploadedFile;
 use App\Jobs\ScanFileForViruses;
 
@@ -70,6 +72,10 @@ class FileUploadApiController extends Controller
         $validated = $request->validate($rules);
 
         $user = $request->user();
+
+        if ($isMultipart && ! MultipartUploadService::belongsTo($validated['file_s3_key'], $user->id, 'files')) {
+            throw ValidationException::withMessages(['file_s3_key' => ['This upload does not exist or has expired.']]);
+        }
 
         // ── Game mapping ─────────────────────────────────────────────────────
         // App sends "auto" / "et" / "rtcw" — DB stores "ET" / "RtCW" or null (auto-detect later)

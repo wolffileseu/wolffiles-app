@@ -58,6 +58,20 @@ class ApiDocs
         return 0;
     }
 
+    /** @return array<string, int> beschriebene Parameter in der Adresse, als Schlüssel */
+    public static function queryParams(string $path): array
+    {
+        foreach (self::data()['sections'] as $endpoints) {
+            foreach ($endpoints as $e) {
+                if ($e[0] === 'GET' && $e[1] === $path) {
+                    return array_flip(array_keys(array_filter($e['params'] ?? [], fn ($p) => ($p['in'] ?? 'query') === 'query')));
+                }
+            }
+        }
+
+        return [];
+    }
+
     /** Beispieladresse ohne Host, z. B. /api/v1/files/search?q=goldrush&limit=3 */
     public static function exampleUrl(array $endpoint): string
     {

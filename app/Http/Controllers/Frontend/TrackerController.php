@@ -1666,10 +1666,11 @@ class TrackerController extends Controller
      */
     public function apiServerTopPlayers(int $id)
     {
-        $rows = \DB::table('tracker_server_top_players')
-            ->where('server_id', $id)
-            ->orderBy('rank')
-            ->get(['rank', 'player_id', 'name_clean', 'name_html', 'total_xp', 'total_minutes', 'computed_at']);
+        $rows = \DB::table('tracker_server_top_players as t')
+            ->leftJoin('tracker_players as p', 'p.id', '=', 't.player_id')
+            ->where('t.server_id', $id)->whereRaw("COALESCE(p.status, '') <> 'hidden'")
+            ->orderBy('t.rank')
+            ->get(['t.rank', 't.player_id', 't.name_clean', 't.name_html', 't.total_xp', 't.total_minutes', 't.computed_at']);
 
         return response()->json([
             'server_id' => $id,
@@ -1696,6 +1697,7 @@ class TrackerController extends Controller
             ->where('tracker_player_sessions.server_id', $id)
             ->whereNull('tracker_player_sessions.ended_at')
             ->join('tracker_players', 'tracker_players.id', '=', 'tracker_player_sessions.player_id')
+            ->where('tracker_players.status', '!=', 'hidden')
             ->orderBy('tracker_player_sessions.started_at')
             ->select([
                 'tracker_players.id as player_id',

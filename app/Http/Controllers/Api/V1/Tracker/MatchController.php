@@ -244,12 +244,13 @@ class MatchController extends Controller
         $limit  = $this->limit($request, 25, 100);
         $offset = max(0, (int) $request->query('offset', 0));
 
+        // Erst die Nummern aus dem Index, siehe index()
+        $ids = DB::table('tracker_player_match_stats')->where('player_id', $player->id)
+            ->orderByDesc('created_at')->orderByDesc('id')->offset($offset)->limit($limit + 1)->pluck('id');
         $rows = DB::table('tracker_player_match_stats as ps')
             ->leftJoin('tracker_matches as m', 'm.id', '=', 'ps.match_id')
             ->leftJoin('tracker_servers as s', 's.id', '=', 'ps.server_id')
-            ->where('ps.player_id', $player->id)
-            ->orderByDesc('ps.created_at')
-            ->offset($offset)->limit($limit + 1)
+            ->whereIn('ps.id', $ids)->orderByDesc('ps.created_at')->orderByDesc('ps.id')
             ->get([
                 'ps.match_id', 'ps.server_id', 's.hostname_clean as server_name',
                 'm.map_name', 'm.started_at',

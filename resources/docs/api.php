@@ -61,7 +61,7 @@ return [
                 'params' => ['file' => $str + ['in' => 'path']], 'try' => ['file' => '1']],
             'files_by_map' => ['GET', '/api/v1/files/by-map/{mapName}', 'cache' => 60, 'returns' => ['count' => 'int', 'results' => ['@File']],
                 'params' => ['mapName' => $str + ['in' => 'path']], 'try' => ['mapName' => 'oasis']],
-            'bots' => ['GET', '/api/v1/bots/{mapName}', 'cache' => 600,
+            'bots' => ['GET', '/api/v1/bots/{mapName}', 'limit' => 120, 'cache' => 600,
                 'returns' => ['map' => 'str', 'results' => [['id' => 'int', 'title' => 'str', 'category' => 'str?', 'url' => 'str', 'files' => ['str'], 'download_url' => 'str']]],
                 'params' => ['mapName' => $str + ['in' => 'path']], 'try' => ['mapName' => 'goldrush']],
             'bots_download' => ['GET', '/api/v1/bots/{mapName}/download', 'limit' => 30, 'errors' => [404, 413, 422], 'type' => 'application/zip',

@@ -7,13 +7,14 @@ use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Zwischenspeicher für öffentliche GET-Antworten. Wie lange, steht bei der Adresse in resources/docs/api.php ("cache"),
  * damit die Doku immer stimmt; 0 heißt nie (z. B. die zufällige Datei). Der Header Age sagt, wie alt eine Antwort
  * schon ist; mit max-age zusammen wird nichts älter als angegeben.
- * Nebenbei weist er Parameter ab, die kein Text sind.
+ * Nebenbei lässt er nur beschriebene Parameter durch und weist ab, was kein Text ist.
  */
 class PublicApiCache
 {
@@ -22,10 +23,15 @@ class PublicApiCache
 
     public function handle(Request $request, Closure $next): Response
     {
-        $seconds = ApiDocs::cacheSeconds('/'.$request->route()->uri());
         if (! $request->isMethodCacheable()) {
             return $next($request);
         }
+        $path = '/'.$request->route()->uri();
+        $seconds = ApiDocs::cacheSeconds($path);
+        // Ein JSON-Körper hätte Vorrang vor der Adresse: eine andere Antwort läge dann unter dieser Adresse im Speicher
+        $request->setJson(new InputBag);
+        // Unbekannte Parameter zählen nicht, sonst legte jede erfundene Adresse (?x=1, ?x=2 …) eine eigene Kopie an
+        $request->query->replace(array_intersect_key($request->query(), ApiDocs::queryParams($path)));
         // Alle Parameter sind einfache Texte; Listen (?q[]=x) und kaputte Zeichen wären sonst ein Fehler 500
         foreach ($request->query() as $name => $value) {
             if (! mb_check_encoding((string) $name, 'UTF-8') || ($value !== null && ! (is_string($value) && mb_check_encoding($value, 'UTF-8')))) {

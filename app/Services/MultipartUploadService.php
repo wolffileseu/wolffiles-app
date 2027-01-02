@@ -6,6 +6,7 @@ use ReflectionClass;
 use InvalidArgumentException;
 use Exception;
 use Aws\S3\S3Client;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
@@ -45,6 +46,18 @@ class MultipartUploadService
         'demos' => 'demos',
         'fastdl' => 'fastdl/uploads',
     ];
+
+    /** Merkt sich einen fertigen Upload, damit später nur der eigene Benutzer ihn eintragen kann. */
+    public static function remember(string $key, int $userId, string $target): void
+    {
+        Cache::put('mpu-done:'.sha1($key), ['user_id' => $userId, 'target' => $target], now()->addDay());
+    }
+
+    /** Hat dieser Benutzer genau diese Datei hochgeladen? Sonst ließe sich jede Datei im Speicher veröffentlichen. */
+    public static function belongsTo(string $key, int $userId, string $target): bool
+    {
+        return Cache::get('mpu-done:'.sha1($key)) == ['user_id' => $userId, 'target' => $target];
+    }
 
     /**
      * Generate a unique S3 key for the upload.

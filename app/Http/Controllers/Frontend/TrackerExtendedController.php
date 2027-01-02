@@ -538,8 +538,9 @@ class TrackerExtendedController extends Controller
 
         return response()->json(
             TrackerRanking::with('player:id,name,name_clean,country_code,elo_rating')
+                ->join('tracker_players as p', 'p.id', '=', 'tracker_rankings.player_id')->where('p.status', '!=', 'hidden')
                 ->where('period', $period)->where('period_date', $latestDate)
-                ->orderBy('rank')->paginate(self::apiLimit($request))
+                ->orderBy('rank')->orderBy('tracker_rankings.id')->paginate(self::apiLimit($request), ['tracker_rankings.*'])->appends($request->only('period', 'limit'))
         );
     }
 
@@ -555,7 +556,7 @@ class TrackerExtendedController extends Controller
             'id', 'tag', 'tag_clean', 'name', 'description', 'website', 'discord', 'country', 'country_code',
             'member_count', 'active_member_count', 'avg_elo', 'total_play_time_minutes', 'status', 'is_verified',
             'first_seen_at', 'last_seen_at', 'created_at', 'updated_at',
-        ]));
+        ])->appends($request->only('q', 'limit')));
     }
 
     private static function apiLimit(Request $request): int
