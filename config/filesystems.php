@@ -11,6 +11,18 @@ return [
             'throw' => false,
         ],
 
+        // Anhänge privater Nachrichten: ohne URL, ohne "serve", außerhalb von public/ und storage/app/public.
+        // Gruppenrechte, damit Webserver und Warteschlange (Virenprüfung, Löschen) dieselben Dateien bearbeiten können.
+        'pm' => [
+            'driver' => 'local',
+            'root' => storage_path('app/pm-attachments'),
+            'visibility' => 'private',
+            'directory_visibility' => 'private',
+            'permissions' => ['file' => ['private' => 0660], 'dir' => ['private' => 0770]],
+            'serve' => false,
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

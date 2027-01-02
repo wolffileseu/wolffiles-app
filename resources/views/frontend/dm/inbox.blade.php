@@ -70,8 +70,13 @@
 
                                     @if($latest && $latest->body)
                                         <p class="text-sm text-gray-400 truncate mt-1">
-                                            <span class="text-gray-500">{{ $latest->sender->name }}:</span>
+                                            <span class="text-gray-500">{{ $latest->sender?->name ?? __('messages.dm_user') }}:</span>
                                             {{ $renderer->toPlainText($latest->body, 100) }}
+                                        </p>
+                                    @elseif($latest && $latest->attachments_count)
+                                        <p class="text-sm text-gray-400 truncate mt-1">
+                                            <span class="text-gray-500">{{ $latest->sender?->name ?? __('messages.dm_user') }}:</span>
+                                            📎 {{ __('messages.dm_files_count', ['count' => $latest->attachments_count]) }}
                                         </p>
                                     @elseif($latest && $latest->isPurged())
                                         <p class="text-sm text-gray-500 italic mt-1">

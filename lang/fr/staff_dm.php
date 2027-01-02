@@ -52,6 +52,7 @@ return [
     'new_viruses' => 'Virus détecté',
     'by' => 'Par',
     'unread' => 'Non lus',
+    'files' => 'Fichiers',
     'category' => 'Catégorie',
     'size' => 'Taille',
     'virus_scan' => 'Analyse antivirus',

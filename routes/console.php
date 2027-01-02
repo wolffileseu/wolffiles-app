@@ -99,6 +99,10 @@ Schedule::command('tracker:cleanup-bots --force')->dailyAt('04:15')->withoutOver
 // (default 180 days). Conversations with active reports or evidence
 // snapshots are skipped.
 Schedule::command('pm:purge-retention')->dailyAt('03:45')->withoutOverlapping();
+// Anhänge: neue prüfen, ausgefallene Virenprüfungen nachholen, verwaiste Dateien löschen
+Schedule::command('pm:scan-attachments --new')->everyMinute()->runInBackground()->withoutOverlapping(60);
+Schedule::command('pm:scan-attachments')->everyTenMinutes()->runInBackground()->withoutOverlapping(60);
+Schedule::command('pm:clean-attachments')->dailyAt('03:55')->withoutOverlapping();
 
 // =====================================================================
 // Queue maintenance: prune failed_jobs older than 72h

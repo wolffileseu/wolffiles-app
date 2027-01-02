@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @property int $id
@@ -54,6 +55,12 @@ class PmMessage extends Model
                     "message_count"   => DB::raw("message_count + 1"),
                     "last_message_at" => $message->created_at ?? now(),
                 ]);
+        });
+
+        // Die Zeilen der Anhänge löscht die Datenbank mit, die Dateien nicht
+        static::deleting(function (PmMessage $message) {
+            $files = $message->attachments()->notPurged()->get();
+            DB::afterCommit(fn () => $files->each(fn (PmAttachment $file) => rescue(fn () => Storage::disk($file->storage_disk)->delete($file->storage_path))));
         });
 
         static::deleted(function (PmMessage $message) {

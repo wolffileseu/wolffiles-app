@@ -52,6 +52,7 @@ return [
     'new_viruses' => 'Virus gefunden',
     'by' => 'Von',
     'unread' => 'Ungelesen',
+    'files' => 'Dateien',
     'category' => 'Kategorie',
     'size' => 'Größe',
     'virus_scan' => 'Virenprüfung',

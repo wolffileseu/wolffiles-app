@@ -52,6 +52,7 @@ return [
     'new_viruses' => 'Virus found',
     'by' => 'By',
     'unread' => 'Unread',
+    'files' => 'Files',
     'category' => 'Category',
     'size' => 'Size',
     'virus_scan' => 'Virus scan',
