@@ -18,7 +18,7 @@
                    class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
         </form>
         <div class="flex gap-2">
-            @foreach(['last_seen' => __('messages.recent'), 'score' => 'XP', 'playtime' => __('messages.play_time'), 'sessions' => __('messages.sessions')] as $key => $label)
+            @foreach(['last_seen' => __('messages.recent'), 'score' => __('messages.xp'), 'playtime' => __('messages.play_time'), 'sessions' => __('messages.sessions')] as $key => $label)
             <a href="{{ route('tracker.players', array_merge(request()->except('page'), ['sort' => $key])) }}"
                class="px-3 py-2 rounded-lg text-sm transition {{ request('sort', 'last_seen') === $key ? 'bg-amber-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600' }}">
                 {{ $label }}
@@ -32,7 +32,7 @@
             </a>
             <a href="{{ route('tracker.players', array_merge(request()->except(['page','flagged']), request('flagged') ? [] : ['flagged' => 1])) }}"
                class="px-3 py-2 rounded-lg text-sm transition {{ request('flagged') ? 'bg-red-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600' }}">
-                &#9888; {{ __('Flagged') }}
+                &#9888; {{ __('site.flagged') }}
             </a>
         </div>
     </div>
@@ -46,7 +46,7 @@
                         <th class="px-4 py-3">#</th>
                         <th class="px-4 py-3">{{ __('messages.players') }}</th>
                         <th class="px-4 py-3">{{ __('messages.country') }}</th>
-                        <th class="px-4 py-3 text-center">XP</th>
+                        <th class="px-4 py-3 text-center">{{ __('messages.xp') }}</th>
                         <th class="px-4 py-3 text-center">{{ __('messages.play_time') }}</th>
                         <th class="px-4 py-3 text-center">{{ __('messages.sessions') }}</th>
                         <th class="px-4 py-3">{{ __('messages.last_seen') }}</th>
@@ -58,12 +58,12 @@
                         <td class="px-4 py-2.5 text-gray-500">{{ $players->firstItem() + $loop->index }}</td>
                         <td class="px-4 py-2.5">
                             <a href="{{ route('tracker.player.show', $player) }}" class="text-amber-400 hover:text-amber-300">
-                                {!! (!empty($rawNames[$player->id] ?? null) ? \App\Services\Tracker\ColorCodeService::toHtml($rawNames[$player->id]) : ($player->name_html ?: e($player->name_clean ?: 'Unknown'))) !!}
+                                {!! (!empty($rawNames[$player->id] ?? null) ? \App\Services\Tracker\ColorCodeService::toHtml($rawNames[$player->id]) : ($player->name_html ?: e($player->name_clean ?: __('site.unknown')))) !!}
                                 @if($player->has_enhanced_data)
                                     <x-tracker-enhanced-badge class="ml-1 align-middle" />
                                 @endif
                                 @if($player->is_flagged)
-                                    <span class="ml-1 align-middle inline-flex items-center text-[10px] px-1.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-400/50 uppercase tracking-wider font-bold" title="{{ __('Flagged') }}">&#9888;</span>
+                                    <span class="ml-1 align-middle inline-flex items-center text-[10px] px-1.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-400/50 uppercase tracking-wider font-bold" title="{{ __('site.flagged') }}">&#9888;</span>
                                 @endif
                             </a>
                         </td>

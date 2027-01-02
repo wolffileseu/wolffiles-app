@@ -55,7 +55,7 @@ class LoginRequest extends FormRequest
             Auth::guard('web')->logout();
 
             throw ValidationException::withMessages([
-                'email' => __('This account has been disabled.'),
+                'email' => __('site.this_account_has_been_disabled'),
             ]);
         }
 

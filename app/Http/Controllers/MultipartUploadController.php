@@ -50,7 +50,7 @@ class MultipartUploadController extends Controller
             if ($existing) {
                 return response()->json([
                     'error' => 'duplicate',
-                    'message' => 'This file has already been uploaded.',
+                    'message' => __('site.this_file_has_already_been_uploaded'),
                     'existing_id' => $existing->id,
                     'existing_title' => $existing->title,
                 ], 409);
@@ -102,7 +102,7 @@ class MultipartUploadController extends Controller
         // Verify the upload belongs to this user
         $session = Cache::get("mpu:{$data['uploadId']}");
         if (!$session || $session['user_id'] !== $request->user()->id) {
-            return response()->json(['error' => 'Invalid or expired upload session'], 403);
+            return response()->json(['error' => __('site.invalid_or_expired_upload_session')], 403);
         }
         if ($session['key'] !== $data['key']) {
             return response()->json(['error' => 'Key mismatch'], 403);
@@ -133,7 +133,7 @@ class MultipartUploadController extends Controller
 
         $session = Cache::get("mpu:{$data['uploadId']}");
         if (!$session || $session['user_id'] !== $request->user()->id) {
-            return response()->json(['error' => 'Invalid or expired upload session'], 403);
+            return response()->json(['error' => __('site.invalid_or_expired_upload_session')], 403);
         }
 
         $location = $this->service->complete(
@@ -176,7 +176,7 @@ class MultipartUploadController extends Controller
 
         $session = Cache::get("mpu:{$data['uploadId']}");
         if (!$session || $session['user_id'] !== $request->user()->id) {
-            return response()->json(['error' => 'Invalid session'], 403);
+            return response()->json(['error' => __('site.invalid_session')], 403);
         }
 
         $this->service->abort($data['uploadId'], $data['key']);

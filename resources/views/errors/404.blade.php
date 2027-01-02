@@ -1,4 +1,4 @@
-<x-layouts.app title="404 - Lost Behind Enemy Lines">
+<x-layouts.app :title="'404 - '.__('messages.error_404_title')">
     <div class="flex items-center justify-center min-h-[60vh]">
         <div class="text-center px-4">
             <div class="text-8xl font-black text-red-600 mb-4" style="font-family: 'Impact', 'Arial Black', sans-serif; text-shadow: 3px 3px 0 #000;">

@@ -75,7 +75,7 @@ return [
     'session_copied'             => 'Kopyalandı!',
     'session_cancel_confirm'     => 'Oturum gerçekten sonlandırılsın mı?',
     'session_cancel_success'     => 'Oturum sonlandırılıyor, sunucu birkaç saniye içinde sıfırlanacak.',
-    'session_connect_help'       => 'ET\'yi aç, konsol için `~` tuşuna bas ve şunu yaz: /connect :address;password :password',
+    'session_connect_help'       => 'ET\'yi açın, konsol için `~` tuşuna basın ve şunu yazın: /connect :address;password :password',
     'session_minutes_short'      => 'dk',
     'session_seconds_short'      => 'sn',
 
@@ -85,13 +85,13 @@ return [
     'error_login_required'       => 'Test oturumları için giriş gerekli.',
     'error_already_active'       => 'Zaten aktif bir oturumun var.',
     'error_rate_limit'           => 'Limit aşıldı. Lütfen daha sonra tekrar deneyin.',
-    'error_cooldown'             => 'Bir sonraki oturum için lütfen :min dakika daha bekle.',
+    'error_cooldown'             => 'Bir sonraki oturum için lütfen :min dakika daha bekleyin.',
     'error_mod_not_allowed'      => 'Bu mod bu sunucuda izin verilmiyor.',
     'error_server_not_available' => 'Bu sunucu şu anda kullanılabilir değil.',
 
     // MAP-DETAIL SIDEBAR
     'sidebar_test_map_button'    => 'Map test et',
     'sidebar_test_map_hint'      => 'Boş test sunucusunda :min dakikalık oturum',
-    'intro_text' => 'Haritaları ve modları test sunucularımızda canlı olarak deneyin. Boş bir sunucu seç ve hemen oturumu başlat.',
+    'intro_text' => 'Haritaları ve modları test sunucularımızda canlı olarak deneyin. Boş bir sunucu seçin ve hemen oturumu başlatın.',
     'fair_play_notice' => 'Lütfen adil oynayın. Oturumlar zaman sınırlıdır. Suistimal IP yasağına yol açar.',
 ];

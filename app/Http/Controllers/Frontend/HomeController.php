@@ -15,14 +15,14 @@ class HomeController extends Controller
     {
         $featuredFiles = Cache::remember('home_featured', 600, function () {
             return FileSearch::families(File::approved()->featured())
-                ->with(['category', 'screenshots', 'familyMembers:id,family_id'])
+                ->with(['category', 'screenshots', 'familyMembers:id,family_id,youtube_id'])
                 ->limit(5)->get();
         });
 
         $latestFiles = Cache::remember('home_latest', 300, function () {
             return File::familyHeads()
                 ->orderByDesc('created_at')
-                ->with(['category', 'screenshots', 'user', 'familyMembers:id,family_id'])
+                ->with(['category', 'screenshots', 'user', 'familyMembers:id,family_id,youtube_id'])
                 ->limit(12)->get();
         });
 

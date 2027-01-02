@@ -12,13 +12,7 @@ enum TaskSeverity: string
 
     public function label(): string
     {
-        return match($this) {
-            self::Cosmetic => 'Cosmetic',
-            self::Minor    => 'Minor',
-            self::Major    => 'Major',
-            self::Critical => 'Critical',
-            self::Blocker  => 'Blocker',
-        };
+        return __('site.bug_severity_' . $this->value);
     }
 
     public function color(): string

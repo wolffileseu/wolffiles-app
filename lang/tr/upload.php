@@ -44,7 +44,7 @@ return [
     'readme_title' => 'Readme seç',
     'readme_step_upload' => 'Yüklendi',
     'readme_step_choose' => 'Readme seç',
-    'readme_intro' => 'Yüklemende :count metin dosyası bulduk. Dosya sayfasında README olarak hangisinin gösterileceğini seç.',
+    'readme_intro' => 'Yüklemenizde :count metin dosyası bulduk. Dosya sayfasında README olarak hangisinin gösterileceğini seçin.',
     'readme_suggested' => 'Öneri',
     'readme_no_readme' => 'Readme gösterme',
     'readme_no_readme_hint' => 'Dosya sayfasında README bölümü gösterilmeyecek.',

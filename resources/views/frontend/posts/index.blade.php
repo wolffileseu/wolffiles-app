@@ -1,4 +1,4 @@
-<x-layouts.app title="News">
+<x-layouts.app :title="__('site.news')">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8 gap-4">
@@ -6,8 +6,8 @@
             <form method="GET" action="{{ route('posts.index') }}" class="flex flex-wrap gap-2">
                 <select name="type" onchange="this.form.submit()" class="bg-gray-800 border border-gray-700 text-gray-300 rounded px-3 py-1.5 text-sm">
                     <option value="">{{ __('messages.all_types') }}</option>
-                    @foreach($types as $value => $label)
-                        <option value="{{ $value }}" {{ request('type') === $value ? 'selected' : '' }}>{{ $label }}</option>
+                    @foreach($types as $value => $_)
+                        <option value="{{ $value }}" {{ request('type') === $value ? 'selected' : '' }}>{{ __('messages.post_type_'.$value) }}</option>
                     @endforeach
                 </select>
                 <select name="clan" onchange="this.form.submit()" class="bg-gray-800 border border-gray-700 text-gray-300 rounded px-3 py-1.5 text-sm">

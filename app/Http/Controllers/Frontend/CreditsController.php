@@ -50,15 +50,15 @@ class CreditsController extends Controller
             });
 
         $categoryLabels = [
-            'team' => ['label' => 'Team', 'icon' => '👥', 'description' => 'Die Menschen hinter Wolffiles.eu'],
-            'special' => ['label' => 'Besonderer Dank', 'icon' => '⭐', 'description' => 'Herausragende Unterstützung'],
-            'contributor' => ['label' => 'Contributors', 'icon' => '🛠️', 'description' => 'Code, Content und mehr'],
-            'donor' => ['label' => 'Sponsoren & Spender', 'icon' => '💰', 'description' => 'Finanzielle Unterstützung'],
-            'community' => ['label' => 'Community', 'icon' => '🌍', 'description' => 'Aktive Community-Mitglieder'],
-            'project' => ['label' => 'Projekte & Tools', 'icon' => '📦', 'description' => 'Open-Source Projekte die wir nutzen'],
+            'team' => ['label' => __('messages.credits_team'), 'icon' => '👥', 'description' => __('site.the_people_behind_wolffiles_eu')],
+            'special' => ['label' => __('site.special_thanks'), 'icon' => '⭐', 'description' => __('site.outstanding_support')],
+            'contributor' => ['label' => __('site.contributors'), 'icon' => '🛠️', 'description' => __('site.code_content_and_more')],
+            'donor' => ['label' => __('site.sponsors_donors'), 'icon' => '💰', 'description' => __('site.financial_support')],
+            'community' => ['label' => __('messages.credits_community'), 'icon' => '🌍', 'description' => __('site.active_community_members')],
+            'project' => ['label' => __('site.projects_tools'), 'icon' => '📦', 'description' => __('site.open_source_projects_we_use')],
         ];
 
-        $seo = ['title' => 'Credits - Wolffiles.eu', 'description' => 'Die Menschen und Projekte hinter Wolffiles.eu'];
+        $seo = ['title' => 'Credits - Wolffiles.eu', 'description' => __('site.the_people_and_projects_behind_wolffiles_eu')];
 
         return view('frontend.credits', compact('grouped', 'categoryLabels', 'headerText', 'footerText', 'seo', 'hall', 'hallIntro'));
     }

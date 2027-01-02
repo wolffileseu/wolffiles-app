@@ -27,7 +27,7 @@
                     <option value="">{{ __('tracker.all_servers') ?? 'All servers' }}</option>
                     @foreach($servers as $s)
                         <option value="{{ $s->id }}" @selected((string)$serverId === (string)$s->id)>
-                            {{ $s->hostname_clean ?: 'Server #'.$s->id }}
+                            {{ $s->hostname_clean ?: __('site.server_id', ['id' => $s->id]) }}
                         </option>
                     @endforeach
                 </select>

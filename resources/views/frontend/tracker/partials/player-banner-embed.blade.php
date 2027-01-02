@@ -5,10 +5,10 @@
     $playerUrl = route('tracker.player.show', $player);
     $altText   = $player->name_clean ?: 'Wolffiles ET Player';
     $variants  = [
-        1 => 'Minimal',
+        1 => __('site.minimal'),
         2 => '+ Fav',
-        3 => '+ Now',
-        4 => 'Full',
+        3 => '+ '.__('site.now'),
+        4 => __('site.full'),
     ];
     $iframeW = 240;
     $iframeH = 340;
@@ -25,7 +25,7 @@
      })">
 
     <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">
-        {{ __('embed_banner') }}
+        {{ __('messages.embed_banner') }}
     </h3>
 
     {{-- Variant Switcher (PNG) --}}
@@ -60,7 +60,7 @@
                         @click="copy(code.key, code.value)"
                         class="flex-shrink-0 w-24 text-xs px-3 py-1 rounded font-medium transition"
                         :class="copied === code.key ? 'bg-green-600 text-white' : 'bg-gray-700 hover:bg-gray-600 text-gray-300'">
-                    <span x-show="copied !== code.key">{{ __('copy') }}</span>
+                    <span x-show="copied !== code.key">{{ __('messages.copy') }}</span>
                     <span x-show="copied === code.key" x-cloak>&check;</span>
                 </button>
             </div>
@@ -72,7 +72,7 @@
 
     {{-- Vertical iframe embed --}}
     <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">
-        {{ __('vertical_banner') }}
+        {{ __('messages.vertical_banner') }}
     </h4>
 
     {{-- iframe variant switcher --}}
@@ -99,7 +99,7 @@
         </div>
 
         <div class="flex-1 w-full min-w-0 space-y-3">
-            <p class="text-xs text-gray-500">{{ __('vertical_banner_help') }}</p>
+            <p class="text-xs text-gray-500">{{ __('messages.vertical_banner_help') }}</p>
             <div class="flex items-start gap-2">
                 <span class="w-24 flex-shrink-0 text-xs text-gray-500 pt-2">iframe</span>
                 <textarea readonly
@@ -110,7 +110,7 @@
                         @click="copy('iframe', iframeCode)"
                         class="flex-shrink-0 w-24 text-xs px-3 py-1 rounded font-medium transition self-start"
                         :class="copied === 'iframe' ? 'bg-green-600 text-white' : 'bg-gray-700 hover:bg-gray-600 text-gray-300'">
-                    <span x-show="copied !== 'iframe'">{{ __('copy') }}</span>
+                    <span x-show="copied !== 'iframe'">{{ __('messages.copy') }}</span>
                     <span x-show="copied === 'iframe'" x-cloak>&check;</span>
                 </button>
             </div>
@@ -139,7 +139,7 @@ function playerBannerEmbed(config) {
             const url = this.playerUrl;
             const alt = this.altText;
             return [
-                { key: 'url',      label: '{{ __('direct_link') }}',  value: banner },
+                { key: 'url',      label: @js(__('messages.direct_link')),  value: banner },
                 { key: 'html',     label: 'HTML',     value: '<a href="' + url + '"><img src="' + banner + '" alt="' + alt + '"></a>' },
                 { key: 'bbcode',   label: 'BBCode',   value: '[url=' + url + '][img]' + banner + '[/img][/url]' },
                 { key: 'markdown', label: 'Markdown', value: '[![' + alt + '](' + banner + ')](' + url + ')' },

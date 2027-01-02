@@ -32,17 +32,17 @@ $canManageServer = auth()->check() && (
                     <span>{{ $server->ip }}:{{ $server->port }}</span>
                     <span style="border-left: 3px solid {{ $server->game->color }}" class="pl-2">{{ $server->game->short_name }}</span>
                     @if($server->mod_name)<span class="inline-flex items-center gap-1"><x-mod-icon :mod="$server->mod_name" size="xs" />@if($server->mod_version)<span class="text-gray-500 text-xs">{{ $server->mod_version }}</span>@endif</span>@endif
-                    @if($server->country_code)<x-country-flag :code="$server->country_code" :country="$server->country" /> {{ $server->country }}@endif
+                    @if($server->country_code)<x-country-flag :code="$server->country_code" :country="$server->country" /> {{ \App\Helpers\CountryList::display($server->country_code, $server->country) }}@endif
                     @if($server->clan)
-                        <span class="inline-flex items-center gap-1">Operator:
+                        <span class="inline-flex items-center gap-1">{{ __('site.operator') }}
                             <a href="{{ route('clan.show', $server->clan->tracker_clan_id ?: $server->clan->slug) }}" class="text-amber-400 hover:text-amber-300 font-medium">{{ $server->clan->display_tag }} {{ $server->clan->name }}</a>
                         </span>
                     @elseif($server->claimedByUser)
-                        <span class="inline-flex items-center gap-1">Operator:
+                        <span class="inline-flex items-center gap-1">{{ __('site.operator') }}
                             <a href="{{ route('profile.show', $server->claimedByUser->id) }}" class="text-amber-400 hover:text-amber-300 font-medium">{{ $server->claimedByUser->name }}</a>
                         </span>
                     @else
-                        <span class="inline-flex items-center gap-1">Operator: <span class="text-gray-500 italic">Unknown</span></span>
+                        <span class="inline-flex items-center gap-1">{{ __('site.operator') }} <span class="text-gray-500 italic">{{ __('site.unknown') }}</span></span>
                     @endif
                     @if($server->latency_ms !== null)
                         @php
@@ -115,21 +115,21 @@ $canManageServer = auth()->check() && (
                 @auth
                     @if(!$server->claimed_by_user_id)
                         <a href="{{ route('tracker.claim.server', $server) }}" class="mt-2 inline-block bg-gray-700 hover:bg-gray-600 text-gray-300 px-4 py-1.5 rounded text-sm font-medium transition">
-                            🖥️ {{ __('Claim Server') }}
+                            🖥️ {{ __('site.claim_server') }}
                         </a>
                     @elseif($server->claimed_by_user_id === auth()->id())
                         <div class="mt-2 flex gap-2 flex-wrap">
-                            <span class="inline-block bg-green-900/30 text-green-400 px-4 py-1.5 rounded text-sm font-medium">✓ {{ __('Your Server') }}</span>
-                            <a href="{{ route('server.manage', $server) }}" class="inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-gray-900 px-4 py-1.5 rounded text-sm font-semibold transition">⚙️ Manage</a>
+                            <span class="inline-block bg-green-900/30 text-green-400 px-4 py-1.5 rounded text-sm font-medium">✓ {{ __('site.your_server') }}</span>
+                            <a href="{{ route('server.manage', $server) }}" class="inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-gray-900 px-4 py-1.5 rounded text-sm font-semibold transition">⚙️ {{ __('site.manage') }}</a>
                         </div>
                     @else
                         @if($canManageServer)
                         <div class="mt-2 flex gap-2 flex-wrap">
-                            <span class="inline-block bg-gray-700/50 text-gray-500 px-4 py-1.5 rounded text-sm font-medium">✓ {{ __('Claimed') }}</span>
-                            <a href="{{ route('server.manage', $server) }}" class="inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-gray-900 px-4 py-1.5 rounded text-sm font-semibold transition">⚙️ Manage</a>
+                            <span class="inline-block bg-gray-700/50 text-gray-500 px-4 py-1.5 rounded text-sm font-medium">✓ {{ __('site.claimed') }}</span>
+                            <a href="{{ route('server.manage', $server) }}" class="inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-gray-900 px-4 py-1.5 rounded text-sm font-semibold transition">⚙️ {{ __('site.manage') }}</a>
                         </div>
                         @else
-                        <span class="mt-2 inline-block bg-gray-700/50 text-gray-500 px-4 py-1.5 rounded text-sm font-medium">✓ {{ __('Claimed') }}</span>
+                        <span class="mt-2 inline-block bg-gray-700/50 text-gray-500 px-4 py-1.5 rounded text-sm font-medium">✓ {{ __('site.claimed') }}</span>
                         @endif
                     @endif
                 @endauth
@@ -141,41 +141,41 @@ $canManageServer = auth()->check() && (
     <div class="mb-6">
         @if($server->server_banner_url)
         <div class="relative bg-gray-800 rounded-lg overflow-hidden mb-4">
-            <img src="{{ $server->server_banner_url }}" alt="banner" class="w-full h-32 md:h-48 object-cover">
+            <img src="{{ $server->server_banner_url }}" alt="{{ __('site.banner') }}" class="w-full h-32 md:h-48 object-cover">
         </div>
         @endif
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             @if($server->server_logo_url)
             <div class="md:col-span-1">
-                <img src="{{ $server->server_logo_url }}" alt="logo" class="w-full max-w-[200px] mx-auto bg-gray-900 rounded p-3">
+                <img src="{{ $server->server_logo_url }}" alt="{{ __('site.logo_alt') }}" class="w-full max-w-[200px] mx-auto bg-gray-900 rounded p-3">
             </div>
             @endif
             <div class="md:col-span-{{ $server->server_logo_url ? '2' : '3' }} space-y-4">
                 @if($server->description)
                 <div class="bg-gray-800 rounded-lg p-4">
-                    <h2 class="text-white font-semibold text-sm uppercase tracking-wide mb-2">About</h2>
+                    <h2 class="text-white font-semibold text-sm uppercase tracking-wide mb-2">{{ __('site.about') }}</h2>
                     <div class="prose prose-invert prose-sm max-w-none text-gray-300">{!! \Illuminate\Support\Str::markdown($server->description) !!}</div>
                 </div>
                 @endif
                 @if($server->rules)
                 <div class="bg-gray-800 rounded-lg p-4">
-                    <h2 class="text-white font-semibold text-sm uppercase tracking-wide mb-2">Server Rules</h2>
+                    <h2 class="text-white font-semibold text-sm uppercase tracking-wide mb-2">{{ __('site.server_rules') }}</h2>
                     <div class="prose prose-invert prose-sm max-w-none text-gray-300">{!! \Illuminate\Support\Str::markdown($server->rules) !!}</div>
                 </div>
                 @endif
                 @if($server->server_website || $server->server_discord || $server->server_email)
                 <div class="flex flex-wrap gap-2">
-                    @if($server->server_website)<a href="{{ $server->server_website }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1.5 rounded text-sm">🌐 Website</a>@endif
+                    @if($server->server_website)<a href="{{ $server->server_website }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1.5 rounded text-sm">🌐 {{ __('site.website') }}</a>@endif
                     @if($server->server_discord)<a href="{{ \Illuminate\Support\Str::startsWith($server->server_discord, ['http://', 'https://']) ? $server->server_discord : 'https://' . $server->server_discord }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1.5 rounded text-sm">💬 Discord</a>@endif
-                    @if($server->server_email)<a href="mailto:{{ $server->server_email }}" class="inline-flex items-center gap-1 bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1.5 rounded text-sm">✉️ Contact</a>@endif
+                    @if($server->server_email)<a href="mailto:{{ $server->server_email }}" class="inline-flex items-center gap-1 bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1.5 rounded text-sm">✉️ {{ __('messages.contact') }}</a>@endif
                 </div>
                 @endif
                 {{-- Per-server Excel export (all tracked data, multi-tab; cached 6h) --}}
                 <div class="flex flex-wrap gap-2 mt-2">
                     <a href="{{ route('tracker.server.export', $server) }}"
                        class="inline-flex items-center gap-1 bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1.5 rounded text-sm font-medium transition"
-                       title="Alle Tracker-Daten dieses Servers als Excel (.xlsx)">
-                        📊 Export Excel
+                       title="{{ __('site.all_tracker_data_of_this_server_as_excel_xlsx') }}">
+                        📊 {{ __('site.export_excel') }}
                     </a>
                 </div>
             </div>
@@ -234,19 +234,19 @@ $canManageServer = auth()->check() && (
                         <tr>
                             <th class="px-4 py-2 w-6"></th>
                             <th class="px-4 py-2">{{ __('messages.players') }}</th>
-                            <th class="px-4 py-2 text-center">Class</th>
+                            <th class="px-4 py-2 text-center">{{ __('site.class') }}</th>
                             <th class="px-4 py-2 text-center text-green-400">K</th>
                             <th class="px-4 py-2 text-center text-red-400">D</th>
                             <th class="px-4 py-2 text-center">{{ __('messages.score') }}</th>
-                            <th class="px-4 py-2 text-center">Ping</th>
+                            <th class="px-4 py-2 text-center">{{ __('tracker.ping') }}</th>
                             <th class="px-4 py-2 text-center">{{ __('messages.duration') }}</th>
                         </tr>
                     </thead>
                     <template x-for="group in [
-                        {key: 'allies', label: 'Allies', color: 'text-blue-400', bg: 'bg-blue-900/30'},
-                        {key: 'axis', label: 'Axis', color: 'text-red-400', bg: 'bg-red-900/30'},
-                        {key: 'spectator', label: 'Spectators', color: 'text-gray-400', bg: 'bg-gray-700/30'},
-                        {key: null, label: 'Unknown', color: 'text-gray-500', bg: 'bg-gray-800/30'}
+                        {key: 'allies', label: @js(__('site.allies')), color: 'text-blue-400', bg: 'bg-blue-900/30'},
+                        {key: 'axis', label: @js(__('site.axis')), color: 'text-red-400', bg: 'bg-red-900/30'},
+                        {key: 'spectator', label: @js(__('site.spectators_2')), color: 'text-gray-400', bg: 'bg-gray-700/30'},
+                        {key: null, label: @js(__('site.unknown')), color: 'text-gray-500', bg: 'bg-gray-800/30'}
                     ]" :key="group.key || 'unknown'">
                     <template x-if="players.filter(p => (p.team || null) === group.key).length > 0">
                     <tbody class="divide-y divide-gray-700/50">
@@ -275,8 +275,8 @@ $canManageServer = auth()->check() && (
                             <td class="px-4 py-2 text-center">
                                 <template x-if="p.class !== null && p.class !== undefined && [0,1,2,3,4].includes(p.class)">
                                     <img :src="'/images/classes/class-' + {0:'soldier',1:'medic',2:'engineer',3:'fieldops',4:'covertops'}[p.class] + '.png'"
-                                         :alt="{0:'Soldier',1:'Medic',2:'Engineer',3:'Field Ops',4:'Covert Ops'}[p.class]"
-                                         :title="{0:'Soldier',1:'Medic',2:'Engineer',3:'Field Ops',4:'Covert Ops'}[p.class]"
+                                         :alt="{0:@js(__('site.soldier')),1:@js(__('site.medic')),2:@js(__('site.engineer')),3:@js(__('site.field_ops')),4:@js(__('site.covert_ops'))}[p.class]"
+                                         :title="{0:@js(__('site.soldier')),1:@js(__('site.medic')),2:@js(__('site.engineer')),3:@js(__('site.field_ops')),4:@js(__('site.covert_ops'))}[p.class]"
                                          class="inline-block w-4 h-4 opacity-80" loading="lazy">
                                 </template>
                                 <template x-if="p.class === null || p.class === undefined || ![0,1,2,3,4].includes(p.class)">
@@ -294,9 +294,9 @@ $canManageServer = auth()->check() && (
                             <td class="px-4 py-2 text-center text-gray-300" x-text="p.score"></td>
                             <td class="px-4 py-2 text-center text-xs">
                                 <template x-if="p.is_bot">
-                                    <span class="inline-flex items-center gap-1 text-orange-400 font-semibold" title="Bot">
-                                        <img src="/images/server-properties/filter_bots.png" class="w-3.5 h-3.5" style="image-rendering: pixelated;" alt="Bot">
-                                        BOT
+                                    <span class="inline-flex items-center gap-1 text-orange-400 font-semibold" title="{{ __('site.bot') }}">
+                                        <img src="/images/server-properties/filter_bots.png" class="w-3.5 h-3.5" style="image-rendering: pixelated;" alt="{{ __('site.bot') }}">
+                                        {{ __('messages.tracker_bot_badge') }}
                                     </span>
                                 </template>
                                 <template x-if="!p.is_bot && p.ping !== null">
@@ -363,17 +363,17 @@ $canManageServer = auth()->check() && (
                     @endif
                     <div class="flex justify-between">
                         <dt class="text-gray-400">{{ __('messages.password_required') }}</dt>
-                        <dd class="text-gray-200">{{ $server->needs_password ? 'Yes' : 'No' }}</dd>
+                        <dd class="text-gray-200">{{ $server->needs_password ? __('site.yes') : __('site.no') }}</dd>
                     </div>
                     @if($server->punkbuster !== null)
                     <div class="flex justify-between">
                         <dt class="text-gray-400">PunkBuster</dt>
-                        <dd class="text-gray-200">{{ $server->punkbuster ? 'Yes' : 'No' }}</dd>
+                        <dd class="text-gray-200">{{ $server->punkbuster ? __('site.yes') : __('site.no') }}</dd>
                     </div>
                     @endif
                     <div class="flex justify-between">
                         <dt class="text-gray-400">{{ __('messages.first_seen') }}</dt>
-                        <dd class="text-gray-200">{{ $server->first_seen_at?->format('M j, Y') ?? '-' }}</dd>
+                        <dd class="text-gray-200">{{ $server->first_seen_at?->translatedFormat('j. M Y') ?? '-' }}</dd>
                     </div>
                     <div class="flex justify-between">
                         <dt class="text-gray-400">{{ __('messages.last_seen') }}</dt>
@@ -437,7 +437,7 @@ function playerChart() {
                 data: {
                     labels: {!! json_encode($history->pluck('polled_at')->map(fn($d) => $d->format('H:i'))) !!},
                     datasets: [{
-                        label: 'Players',
+                        label: @js(__('messages.players')),
                         data: {!! json_encode($history->pluck('players')) !!},
                         borderColor: '#F59E0B',
                         backgroundColor: 'rgba(245,158,11,0.1)',
@@ -475,7 +475,7 @@ function playerChart() {
     <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
         <h2 class="text-xl font-bold text-white">{{ __('tracker.recent_activity') ?? 'Recent Activity' }}</h2>
         <div class="flex gap-2 text-xs">
-            @foreach(['24h' => '24h', '7d' => '7 days', '30d' => '30 days'] as $key => $label)
+            @foreach(['24h' => '24h', '7d' => __('messages.hosting_7_days'), '30d' => __('messages.hosting_30_days')] as $key => $label)
                 <a href="{{ request()->fullUrlWithQuery(['recent' => $key]) }}"
                    class="px-3 py-1.5 rounded {{ ($recentRange ?? '7d') === $key ? 'bg-amber-500 text-black font-medium' : 'bg-gray-700 text-gray-300 hover:bg-gray-600' }}">
                     {{ $label }}
@@ -520,7 +520,7 @@ function playerChart() {
                                         @endif
                                         @if($rp->country_code)<x-country-flag :code="$rp->country_code" />@endif
                                         @if($rp->has_enhanced_data)
-                                            <span class="text-xs text-amber-400 ml-1" title="Enhanced Tracker">&#9733;</span>
+                                            <span class="text-xs text-amber-400 ml-1" title="{{ __('messages.tracker_filter_enhanced') }}">&#9733;</span>
                                         @endif
                                     </td>
                                     <td class="px-4 py-2 text-right text-gray-300">{{ $rp->sess_count }}</td>
@@ -593,24 +593,24 @@ function playerChart() {
                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                     <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
                 </span>
-                {{ __('Live Match') }}
+                {{ __('site.live_match') }}
                 <span class="text-xs text-gray-400 font-normal">
                     {{ $liveMatch->map_name }} · {{ \Carbon\Carbon::parse($liveMatch->started_at)->diffForHumans(null, true) }}
                 </span>
             </h2>
-            <span class="text-xs text-emerald-400">🔴 {{ __('Running now') }}</span>
+            <span class="text-xs text-emerald-400">🔴 {{ __('site.running_now') }}</span>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead class="text-xs text-gray-400 uppercase border-b border-gray-700">
                     <tr>
-                        <th class="text-left py-2 pr-2">{{ __('Player') }}</th>
+                        <th class="text-left py-2 pr-2">{{ __('site.player') }}</th>
                         <th class="text-right px-2">K</th>
                         <th class="text-right px-2">D</th>
                         <th class="text-right px-2 hidden sm:table-cell">HS</th>
-                        <th class="text-right px-2 hidden sm:table-cell">{{ __('Acc') }}</th>
-                        <th class="text-right px-2">{{ __('DMG') }}</th>
-                        <th class="text-right pl-2 hidden md:table-cell">{{ __('Score') }}</th>
+                        <th class="text-right px-2 hidden sm:table-cell">{{ __('site.acc') }}</th>
+                        <th class="text-right px-2">{{ __('tracker.dmg') }}</th>
+                        <th class="text-right pl-2 hidden md:table-cell">{{ __('messages.score') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -625,7 +625,7 @@ function playerChart() {
                                 {!! (!empty($lp->name_snapshot) ? \App\Services\Tracker\ColorCodeService::toHtml($lp->name_snapshot) : ($lp->name_html ?: e($lp->name_clean ?: '?'))) !!}
                             @endif
                             @if($lp->is_bot ?? false)
-                                <span class="text-[9px] px-1 py-0 ml-1 rounded bg-gray-700 text-gray-400 uppercase">Bot</span>
+                                <span class="text-[9px] px-1 py-0 ml-1 rounded bg-gray-700 text-gray-400 uppercase">{{ __('site.bot') }}</span>
                             @endif
                         </td>
                         <td class="text-right px-2 text-emerald-400 font-semibold">{{ $lp->kills }}</td>
@@ -647,7 +647,7 @@ function playerChart() {
     <div class="bg-gray-800 rounded-lg p-5 mb-6">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
             <h2 class="text-lg font-semibold text-white flex items-center gap-2">
-                🏁 {{ __('Last Match') }}
+                🏁 {{ __('site.last_match') }}
                 <span class="text-xs text-gray-500 font-normal">
                     {{ $lastMatch->map_name }} ·
                     @php
@@ -664,13 +664,13 @@ function playerChart() {
                 <thead class="text-xs text-gray-400 uppercase border-b border-gray-700">
                     <tr>
                         <th class="text-left py-2 pr-2">#</th>
-                        <th class="text-left py-2 pr-2">{{ __('Player') }}</th>
+                        <th class="text-left py-2 pr-2">{{ __('site.player') }}</th>
                         <th class="text-right px-2">K</th>
                         <th class="text-right px-2">D</th>
                         <th class="text-right px-2 hidden sm:table-cell">HS</th>
-                        <th class="text-right px-2 hidden sm:table-cell">{{ __('Acc') }}</th>
-                        <th class="text-right px-2">{{ __('DMG') }}</th>
-                        <th class="text-right pl-2 hidden md:table-cell">{{ __('Score') }}</th>
+                        <th class="text-right px-2 hidden sm:table-cell">{{ __('site.acc') }}</th>
+                        <th class="text-right px-2">{{ __('tracker.dmg') }}</th>
+                        <th class="text-right pl-2 hidden md:table-cell">{{ __('messages.score') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -686,7 +686,7 @@ function playerChart() {
                                 {!! (!empty($lp->name_snapshot) ? \App\Services\Tracker\ColorCodeService::toHtml($lp->name_snapshot) : ($lp->name_html ?: e($lp->name_clean ?: '?'))) !!}
                             @endif
                             @if($lp->is_bot ?? false)
-                                <span class="text-[9px] px-1 py-0 ml-1 rounded bg-gray-700 text-gray-400 uppercase">Bot</span>
+                                <span class="text-[9px] px-1 py-0 ml-1 rounded bg-gray-700 text-gray-400 uppercase">{{ __('site.bot') }}</span>
                             @endif
                         </td>
                         <td class="text-right px-2 text-emerald-400 font-semibold">{{ $lp->kills }}</td>
@@ -708,42 +708,42 @@ function playerChart() {
     <div x-data="{ tab: 'killers' }" class="bg-gray-800 rounded-lg p-5 mb-6">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
             <h2 class="text-lg font-semibold text-white flex items-center gap-2">
-                🏆 {{ __('Hall of Fame') }}
-                <span class="text-xs text-gray-500 font-normal">{{ __('lifetime, this server') }}</span>
+                🏆 {{ __('messages.hall_of_fame') }}
+                <span class="text-xs text-gray-500 font-normal">{{ __('site.lifetime_this_server') }}</span>
             </h2>
         </div>
         <div class="flex flex-wrap gap-2 mb-4 border-b border-gray-700 pb-3">
-            <button @click="tab = 'killers'" :class="tab === 'killers' ? 'bg-amber-500 text-gray-900' : 'bg-gray-900 text-gray-300 hover:bg-gray-700'" class="px-3 py-1.5 rounded text-xs font-semibold transition">⚔️ {{ __('Top Killers') }}</button>
-            <button @click="tab = 'accuracy'" :class="tab === 'accuracy' ? 'bg-amber-500 text-gray-900' : 'bg-gray-900 text-gray-300 hover:bg-gray-700'" class="px-3 py-1.5 rounded text-xs font-semibold transition">🎯 {{ __('Best Aim') }}</button>
-            <button @click="tab = 'objectives'" :class="tab === 'objectives' ? 'bg-amber-500 text-gray-900' : 'bg-gray-900 text-gray-300 hover:bg-gray-700'" class="px-3 py-1.5 rounded text-xs font-semibold transition">🚩 {{ __('Objectives') }}</button>
-            <button @click="tab = 'revivers'" :class="tab === 'revivers' ? 'bg-amber-500 text-gray-900' : 'bg-gray-900 text-gray-300 hover:bg-gray-700'" class="px-3 py-1.5 rounded text-xs font-semibold transition">🩹 {{ __('Top Medics') }}</button>
-            <button @click="tab = 'teamkillers'" :class="tab === 'teamkillers' ? 'bg-rose-500 text-white' : 'bg-gray-900 text-gray-300 hover:bg-gray-700'" class="px-3 py-1.5 rounded text-xs font-semibold transition">⚠️ {{ __('Wall of Shame') }}</button>
+            <button @click="tab = 'killers'" :class="tab === 'killers' ? 'bg-amber-500 text-gray-900' : 'bg-gray-900 text-gray-300 hover:bg-gray-700'" class="px-3 py-1.5 rounded text-xs font-semibold transition">⚔️ {{ __('site.top_killers') }}</button>
+            <button @click="tab = 'accuracy'" :class="tab === 'accuracy' ? 'bg-amber-500 text-gray-900' : 'bg-gray-900 text-gray-300 hover:bg-gray-700'" class="px-3 py-1.5 rounded text-xs font-semibold transition">🎯 {{ __('site.best_aim') }}</button>
+            <button @click="tab = 'objectives'" :class="tab === 'objectives' ? 'bg-amber-500 text-gray-900' : 'bg-gray-900 text-gray-300 hover:bg-gray-700'" class="px-3 py-1.5 rounded text-xs font-semibold transition">🚩 {{ __('site.objectives') }}</button>
+            <button @click="tab = 'revivers'" :class="tab === 'revivers' ? 'bg-amber-500 text-gray-900' : 'bg-gray-900 text-gray-300 hover:bg-gray-700'" class="px-3 py-1.5 rounded text-xs font-semibold transition">🩹 {{ __('site.top_medics') }}</button>
+            <button @click="tab = 'teamkillers'" :class="tab === 'teamkillers' ? 'bg-rose-500 text-white' : 'bg-gray-900 text-gray-300 hover:bg-gray-700'" class="px-3 py-1.5 rounded text-xs font-semibold transition">⚠️ {{ __('site.wall_of_shame') }}</button>
         </div>
 
         @foreach(['killers','accuracy','objectives','revivers','teamkillers'] as $hofKey)
             @php
                 $list = $hallOfFame[$hofKey] ?? collect();
                 $labels = [
-                    'killers'     => ['v_label'=>__('Kills'),       'fmt' => fn($v) => number_format($v), 'color'=>'text-emerald-400'],
-                    'accuracy'    => ['v_label'=>__('Accuracy'),    'fmt' => fn($v) => number_format($v,2).'%', 'color'=>'text-amber-400'],
-                    'objectives'  => ['v_label'=>__('Objectives'),  'fmt' => fn($v) => number_format($v), 'color'=>'text-amber-400'],
-                    'revivers'    => ['v_label'=>__('Revives'),     'fmt' => fn($v) => number_format($v), 'color'=>'text-emerald-400'],
-                    'teamkillers' => ['v_label'=>__('Team Kills'),  'fmt' => fn($v) => number_format($v), 'color'=>'text-rose-400'],
+                    'killers'     => ['v_label'=>__('messages.kills'),       'fmt' => fn($v) => number_format($v), 'color'=>'text-emerald-400'],
+                    'accuracy'    => ['v_label'=>__('site.accuracy'),    'fmt' => fn($v) => number_format($v,2).'%', 'color'=>'text-amber-400'],
+                    'objectives'  => ['v_label'=>__('site.objectives'),  'fmt' => fn($v) => number_format($v), 'color'=>'text-amber-400'],
+                    'revivers'    => ['v_label'=>__('site.revives'),     'fmt' => fn($v) => number_format($v), 'color'=>'text-emerald-400'],
+                    'teamkillers' => ['v_label'=>__('site.team_kills'),  'fmt' => fn($v) => number_format($v), 'color'=>'text-rose-400'],
                 ];
                 $meta = $labels[$hofKey];
             @endphp
             <div x-show="tab === '{{ $hofKey }}'" x-cloak>
                 @if($list->isEmpty())
-                    <p class="text-sm text-gray-500 italic py-6 text-center">{{ __('Not enough data yet') }}</p>
+                    <p class="text-sm text-gray-500 italic py-6 text-center">{{ __('site.not_enough_data_yet') }}</p>
                 @else
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead class="text-xs text-gray-400 uppercase border-b border-gray-700">
                                 <tr>
                                     <th class="text-left py-2 pr-2 w-8">#</th>
-                                    <th class="text-left py-2 pr-2">{{ __('Player') }}</th>
+                                    <th class="text-left py-2 pr-2">{{ __('site.player') }}</th>
                                     <th class="text-right px-2">{{ $meta['v_label'] }}</th>
-                                    <th class="text-right pl-2 hidden sm:table-cell">{{ __('Matches') }}</th>
+                                    <th class="text-right pl-2 hidden sm:table-cell">{{ __('site.matches') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -780,8 +780,8 @@ function playerChart() {
         @if($serverMapBest->isNotEmpty())
         <div class="bg-gray-800 rounded-lg p-5">
             <h2 class="text-lg font-semibold text-white flex items-center gap-2 mb-4">
-                🗺️ {{ __('Map Champions') }}
-                <span class="text-xs text-gray-500 font-normal">{{ __('best killer per map') }}</span>
+                🗺️ {{ __('site.map_champions') }}
+                <span class="text-xs text-gray-500 font-normal">{{ __('site.best_killer_per_map') }}</span>
             </h2>
             <div class="space-y-2">
                 @foreach($serverMapBest as $mb)
@@ -792,7 +792,7 @@ function playerChart() {
                             <a href="{{ route('tracker.player.show', $mb->player_id) }}" class="hover:text-amber-400">
                                 {!! $mb->name_html ?: e($mb->name_clean ?: '?') !!}
                             </a>
-                            · {{ $mb->times_played }} {{ __('matches') }}
+                            · {{ $mb->times_played }} {{ __('site.word_matches') }}
                         </div>
                     </div>
                     <div class="text-right flex-shrink-0">
@@ -809,8 +809,8 @@ function playerChart() {
         @if($serverWeaponMeta->isNotEmpty())
         <div class="bg-gray-800 rounded-lg p-5">
             <h2 class="text-lg font-semibold text-white flex items-center gap-2 mb-4">
-                🔫 {{ __('Weapon Meta') }}
-                <span class="text-xs text-gray-500 font-normal">{{ __('top 6 on this server') }}</span>
+                🔫 {{ __('site.weapon_meta') }}
+                <span class="text-xs text-gray-500 font-normal">{{ __('site.top_6_on_this_server') }}</span>
             </h2>
             <div class="space-y-2">
                 @foreach($serverWeaponMeta as $wm)
@@ -831,7 +831,7 @@ function playerChart() {
                                 @if($wm->total_atts > 0)
                                     <span class="text-emerald-400">{{ number_format(min(10000, ($wm->total_hits / $wm->total_atts) * 10000) / 100, 1) }}%</span>
                                 @endif
-                                <span class="text-gray-600">· {{ $wm->users }} {{ __('users') }}</span>
+                                <span class="text-gray-600">· {{ $wm->users }} {{ __('site.word_users') }}</span>
                             </div>
                         </div>
                     </div>
@@ -854,11 +854,11 @@ function playerChart() {
             <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
             </svg>
-            <span>{{ __('Recent Matches') }}</span>
+            <span>{{ __('site.recent_matches') }}</span>
             <x-tracker-enhanced-badge size="sm" />
         </h2>
         <span class="text-xs text-gray-400">
-            {{ number_format($server->enhanced_event_count ?? 0) }} {{ __('events received') }}
+            {{ number_format($server->enhanced_event_count ?? 0) }} {{ __('site.events_received') }}
         </span>
     </div>
 
@@ -867,12 +867,12 @@ function playerChart() {
             <thead class="bg-gray-900/50 text-gray-400 text-xs uppercase tracking-wider">
                 <tr>
                     <th class="px-4 py-3 text-left">#</th>
-                    <th class="px-4 py-3 text-left">{{ __('Map') }}</th>
-                    <th class="px-4 py-3 text-left">{{ __('Started') }}</th>
-                    <th class="px-4 py-3 text-right">{{ __('Duration') }}</th>
-                    <th class="px-4 py-3 text-center">{{ __('Players') }}</th>
-                    <th class="px-4 py-3 text-left">{{ __('End') }}</th>
-                    <th class="px-4 py-3 text-right">{{ __('Total') }}</th>
+                    <th class="px-4 py-3 text-left">{{ __('messages.map') }}</th>
+                    <th class="px-4 py-3 text-left">{{ __('site.started') }}</th>
+                    <th class="px-4 py-3 text-right">{{ __('messages.duration') }}</th>
+                    <th class="px-4 py-3 text-center">{{ __('messages.players') }}</th>
+                    <th class="px-4 py-3 text-left">{{ __('site.end') }}</th>
+                    <th class="px-4 py-3 text-right">{{ __('site.total') }}</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-700/50">
@@ -889,7 +889,7 @@ function playerChart() {
                         @if(is_null($match->ended_at))
                             <span class="inline-flex items-center gap-1 text-emerald-400">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                                {{ __('In progress') }}
+                                {{ __('site.in_progress') }}
                             </span>
                         @else
                             @php
@@ -928,7 +928,7 @@ function playerChart() {
                         <span class="text-gray-600 mx-1">&rarr;</span>
                         @if($isLive)
                             <span class="inline-flex items-center gap-1 text-emerald-400">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>live
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>{{ __('messages.live') }}
                             </span>
                         @elseif(is_null($end))
                             <span class="text-gray-600">—</span>

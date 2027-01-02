@@ -21,7 +21,7 @@ class SeoService
 
         return [
             'title' => $file->title . ' - Wolffiles.eu',
-            'description' => $description ?: "Download {$file->title} for Wolfenstein: Enemy Territory",
+            'description' => $description ?: __('site.seo_file', ['title' => $file->title]),
             'og:title' => $file->title,
             'og:description' => $description,
             'og:image' => $image,
@@ -45,8 +45,8 @@ class SeoService
     {
         return [
             'title' => $category->name . ' - Wolffiles.eu',
-            'description' => $category->description ?? "Browse {$category->name} files for Wolfenstein: Enemy Territory",
-            'og:title' => $category->name . ' Files',
+            'description' => $category->description ?? __('site.seo_category', ['name' => $category->name]),
+            'og:title' => $category->name . ' - Wolffiles.eu',
             'og:url' => route('categories.show', $category),
         ];
     }
@@ -72,7 +72,7 @@ class SeoService
     {
         return [
             'title' => 'Wolffiles.eu - Your ET File Resources',
-            'description' => 'The largest collection of maps, mods, skins and tools for Wolfenstein: Enemy Territory',
+            'description' => __('site.the_largest_collection_of_maps_mods_skins_and'),
             'og:site_name' => 'Wolffiles.eu',
             'og:locale' => app()->getLocale() === 'de' ? 'de_DE' : 'en_US',
             'twitter:site' => '@wolffiles',

@@ -60,7 +60,7 @@
             </form>
         @else
             <p class="text-sm text-gray-400">
-                <a href="{{ route('login') }}" class="text-amber-400 hover:underline">{{ __('messages.login') }}</a> {{ __('messages.to_vote') }}
+                <a href="{{ route('login') }}" class="text-amber-400 hover:underline">{{ __('messages.forum_login_to_reply') }}</a> {{ __('messages.to_vote') }}
             </p>
         @endauth
     @endif

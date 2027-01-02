@@ -1,4 +1,4 @@
-<x-layouts.app :title="'Match #'.$match->id.' - '.$match->map_name">
+<x-layouts.app :title="__('site.match_id_map', ['id' => $match->id, 'map' => $match->map_name])">
 <div class="max-w-7xl mx-auto px-4 py-8">
 
     <a href="{{ url()->previous() }}" class="text-amber-400 hover:text-amber-300 text-sm">&larr; {{ __('tracker.back_to_matches') ?? 'Back to matches' }}</a>
@@ -15,7 +15,7 @@
                     @if($match->duration_seconds)
                         <span>{{ gmdate($match->duration_seconds >= 3600 ? 'H:i:s' : 'i:s', (int)$match->duration_seconds) }}</span>
                     @endif
-                    <span>{{ $match->player_count_max }} players (&oslash; {{ number_format($match->player_count_avg, 1) }})</span>
+                    <span>{{ __('site.players_avg', ['max' => $match->player_count_max, 'avg' => number_format($match->player_count_avg, 1)]) }}</span>
                     @if($match->end_reason)
                         <span class="text-gray-500">{{ $match->end_reason }}</span>
                     @endif
@@ -82,7 +82,7 @@
                                         <td class="px-4 py-2">
                                             @if($p->player_id)
                                                 <a href="{{ route('tracker.player.show', $p->player_id) }}" class="text-white hover:text-amber-300">
-                                                    {!! $p->name_clean_snapshot ? e($p->name_clean_snapshot) : '<em class="text-gray-500">unknown</em>' !!}
+                                                    {!! $p->name_clean_snapshot ? e($p->name_clean_snapshot) : '<em class="text-gray-500">'.e(__('site.unknown')).'</em>' !!}
                                                 </a>
                                             @else
                                                 <span class="text-gray-400">{{ $p->name_clean_snapshot ?: 'unknown' }}</span>

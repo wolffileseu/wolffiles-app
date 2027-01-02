@@ -52,6 +52,21 @@ class TestserverSetting extends Model
         });
     }
 
+    /** Die mitgelieferten Texte gibt es in allen Sprachen; eigene Texte aus dem Admin bleiben, wie sie sind. */
+    public function introText(): string
+    {
+        $default = 'Teste hier Maps und Mods live auf unseren Testservern. Wähle einen freien Server und starte sofort eine Session.';
+
+        return trim((string) $this->public_intro_text) === $default ? __('testserver.intro_text') : (string) $this->public_intro_text;
+    }
+
+    public function rulesText(): string
+    {
+        $default = 'Bitte fair spielen. Sessions sind zeitlich begrenzt. Bei Missbrauch wird die IP gesperrt.';
+
+        return trim((string) $this->public_rules_text) === $default ? __('site.testserver_rules') : (string) $this->public_rules_text;
+    }
+
     /** Cache busten wenn jemand speichert */
     protected static function booted(): void
     {

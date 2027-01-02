@@ -10,10 +10,10 @@
     <div class="mt-8 rounded-lg border border-zinc-700 bg-zinc-900/60 overflow-hidden">
         <div class="px-4 py-3 border-b border-zinc-700 flex items-center justify-between">
             <h2 class="text-lg font-semibold text-zinc-100">
-                RtCW Scoreboard
+                {{ __('site.rtcw_scoreboard') }}
             </h2>
             <span class="text-xs text-zinc-400">
-                Kills aus Obituary-Daten &middot; kein Team / keine Accuracy (RtCW)
+                {{ __('site.kills_from_obituary_data_no_team_no_accuracy') }}
             </span>
         </div>
 
@@ -22,11 +22,11 @@
                 <thead>
                     <tr class="text-left text-zinc-400 border-b border-zinc-800">
                         <th class="px-4 py-2 font-medium w-10">#</th>
-                        <th class="px-4 py-2 font-medium">Spieler</th>
-                        <th class="px-4 py-2 font-medium text-right">Kills</th>
-                        <th class="px-4 py-2 font-medium text-right">Deaths</th>
+                        <th class="px-4 py-2 font-medium">{{ __('site.player') }}</th>
+                        <th class="px-4 py-2 font-medium text-right">{{ __('messages.kills') }}</th>
+                        <th class="px-4 py-2 font-medium text-right">{{ __('messages.deaths') }}</th>
                         <th class="px-4 py-2 font-medium text-right">K/D</th>
-                        <th class="px-4 py-2 font-medium">Lieblingswaffe</th>
+                        <th class="px-4 py-2 font-medium">{{ __('site.favorite_weapon') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -37,7 +37,7 @@
                                 <a href="{{ route('tracker.player.show', $row->player_id) }}"
                                    class="text-zinc-100 hover:text-amber-400 transition-colors">
                                     {{ optional(\App\Models\Tracker\TrackerPlayer::find($row->player_id))->name_clean
-                                        ?? ('Player #' . $row->player_id) }}
+                                        ?? __('site.player_id', ['id' => $row->player_id]) }}
                                 </a>
                             </td>
                             <td class="px-4 py-2 text-right tabular-nums text-emerald-400">{{ $row->kills }}</td>

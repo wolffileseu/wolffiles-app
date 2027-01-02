@@ -3,7 +3,7 @@
     'target' => 'files',        // 'files', 'demos', oder 'fastdl'
     'accept' => '*/*',          // Accept-Pattern für File-Picker (z.B. ".pk3,.zip")
     'maxSize' => 5368709120,    // 5 GB default
-    'label' => 'File',          // Label-Text
+    'label' => __('site.file'),          // Label-Text
     'required' => true,
 ])
 

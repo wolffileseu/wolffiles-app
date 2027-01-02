@@ -3,11 +3,11 @@
     $allPartners = \App\Models\PartnerLink::where('is_active', true)->orderBy('sort_order')->get();
 
     $groupLabels = [
-        'clan' => 'Clans & Communities',
-        'mod' => 'Mods',
-        'other' => 'Links',
-        'server' => 'Servers',
-        'community' => 'Communities',
+        'clan' => __('site.clans_communities'),
+        'mod' => __('site.mods'),
+        'other' => __('site.links'),
+        'server' => __('site.servers'),
+        'community' => __('site.communities'),
     ];
 
     $partnerGroups = $allPartners->groupBy('group');

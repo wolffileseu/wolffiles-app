@@ -147,12 +147,12 @@ class ServerOrder extends Model
     public function getStatusBadge(): array
     {
         return match($this->status) {
-            'active' => ['label' => 'Online', 'color' => 'success'],
-            'provisioning' => ['label' => 'Wird erstellt...', 'color' => 'warning'],
-            'suspended' => ['label' => 'Suspendiert', 'color' => 'danger'],
-            'terminated' => ['label' => 'Beendet', 'color' => 'gray'],
-            'error' => ['label' => 'Fehler', 'color' => 'danger'],
-            'pending' => ['label' => 'Ausstehend', 'color' => 'warning'],
+            'active' => ['label' => __('site.order_status_active'), 'color' => 'success'],
+            'provisioning' => ['label' => __('site.order_status_provisioning'), 'color' => 'warning'],
+            'suspended' => ['label' => __('site.order_status_suspended'), 'color' => 'danger'],
+            'terminated' => ['label' => __('site.order_status_terminated'), 'color' => 'gray'],
+            'error' => ['label' => __('site.order_status_error'), 'color' => 'danger'],
+            'pending' => ['label' => __('site.order_status_pending'), 'color' => 'warning'],
             default => ['label' => $this->status, 'color' => 'gray'],
         };
     }

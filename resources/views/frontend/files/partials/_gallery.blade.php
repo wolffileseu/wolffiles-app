@@ -1,5 +1,8 @@
 {{-- Bilder und YouTube-Video einer Datei. Das Video lädt erst nach dem Klick, vorher geht nichts an YouTube. --}}
-@php $youtube = \App\Models\File::youtubeIdFrom($file->youtube_id); @endphp
+@php
+    $videoFile = $file->videoFile();
+    $youtube = \App\Models\File::youtubeIdFrom($videoFile?->youtube_id);
+@endphp
 <div class="mb-6">
     <div id="fileStage" class="relative w-full rounded-lg border border-gray-700 overflow-hidden bg-gray-800" style="aspect-ratio: 16/9;">
         @if($file->primary_image_url)
@@ -24,10 +27,13 @@
                 </button>
             @endif
             @foreach($file->screenshots as $screenshot)
-                <img src="{{ $screenshot->thumbnail_url }}" alt="{{ $file->title }} screenshot" data-full="{{ $screenshot->url }}"
+                <img src="{{ $screenshot->thumbnail_url }}" alt="{{ __('site.screenshot_of_name', ['name' => $file->title]) }}" data-full="{{ $screenshot->url }}"
                      class="file-thumb shrink-0 w-24 h-16 object-cover rounded cursor-pointer border-2 border-transparent hover:border-amber-400" width="96" height="64" loading="lazy">
             @endforeach
         </div>
+    @endif
+    @if($youtube && ! $videoFile->is($file))
+        <p class="mt-2 text-sm text-gray-300">{!! __('messages.video_from_version', ['title' => '<a href="'.e(route('files.show', $videoFile)).'" class="text-amber-400 hover:underline">'.e($videoFile->display_title).'</a>']) !!}</p>
     @endif
     @if($youtube)
         <p class="mt-2 text-xs text-gray-500">

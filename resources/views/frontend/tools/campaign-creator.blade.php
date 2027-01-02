@@ -109,7 +109,7 @@
                     <select x-model.number="config.mapsPerCampaign"
                             class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-sm focus:border-amber-500 focus:ring-1 focus:ring-amber-500/30 outline-none transition appearance-none">
                         <template x-for="n in [4,5,6,7,8,9,10]" :key="n">
-                            <option :value="n" x-text="n + ' Maps' + (n === 10 ? ' {{ __('messages.cc_maps_maximum') }}' : '')"></option>
+                            <option :value="n" x-text="n + ' ' + @js(__('site.maps')) + (n === 10 ? ' {{ __('messages.cc_maps_maximum') }}' : '')"></option>
                         </template>
                     </select>
                 </div>
@@ -192,7 +192,7 @@
                                             <span class="w-5 h-5 rounded flex items-center justify-center text-[10px] font-mono bg-blue-500/10 border border-blue-500/20 text-blue-400"
                                                   x-text="mi + 1"></span>
                                             <span class="text-[10px] font-mono uppercase tracking-wider text-gray-500"
-                                                  x-text="'MAP ' + (mi + 1) + (mi === config.mapsPerCampaign - 1 ? ' {{ __('messages.cc_map_last') }}' : '')"></span>
+                                                  x-text="@js(__('messages.map')) + ' ' + (mi + 1) + (mi === config.mapsPerCampaign - 1 ? ' {{ __('messages.cc_map_last') }}' : '')"></span>
                                         </div>
 
                                         <div class="relative">
@@ -324,7 +324,7 @@
             <div class="flex gap-0 border-b border-gray-700">
                 <button @click="previewTab = 'campaign'"
                         class="px-3 py-1.5 text-xs font-mono border border-b-0 rounded-t-lg transition"
-                        :class="previewTab === 'campaign' ? 'text-amber-400 bg-gray-900 border-gray-700' : 'text-gray-500 border-transparent'">.campaign</button>
+                        :class="previewTab === 'campaign' ? 'text-amber-400 bg-gray-900 border-gray-700' : 'text-gray-500 border-transparent'">.{{ __('messages.cc_campaign_singular') }}</button>
                 <button @click="previewTab = 'cfg'"
                         class="px-3 py-1.5 text-xs font-mono border border-b-0 rounded-t-lg transition"
                         :class="previewTab === 'cfg' ? 'text-amber-400 bg-gray-900 border-gray-700' : 'text-gray-500 border-transparent'">campaigncycle.cfg</button>

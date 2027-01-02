@@ -202,7 +202,7 @@
                         <span class="text-white">€{{ number_format($cOther, 2) }}</span>
                     </div>
                     <div class="border-t border-gray-700 pt-2 flex justify-between font-semibold">
-                        <span class="text-gray-300">Total</span>
+                        <span class="text-gray-300">{{ __('site.total') }}</span>
                         <span class="text-amber-400">€{{ number_format($cTotal, 2) }}</span>
                     </div>
                 </div>

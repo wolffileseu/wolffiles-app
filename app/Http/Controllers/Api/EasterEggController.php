@@ -22,7 +22,7 @@ class EasterEggController extends Controller
         if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Du musst eingeloggt sein um das Badge zu erhalten.',
+                'message' => __('site.you_have_to_be_logged_in_to_get_this_badge'),
             ], 401);
         }
 
@@ -32,7 +32,7 @@ class EasterEggController extends Controller
         if (! $badge) {
             return response()->json([
                 'success' => false,
-                'message' => 'Badge nicht gefunden.',
+                'message' => __('site.badge_not_found'),
             ], 404);
         }
 
@@ -40,7 +40,7 @@ class EasterEggController extends Controller
         if ($user->badges()->where('badge_id', $badge->id)->exists()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Du hast dieses Badge bereits!',
+                'message' => __('site.you_already_have_this_badge'),
                 'already_awarded' => true,
             ], 409);
         }
@@ -52,7 +52,7 @@ class EasterEggController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Achievement unlocked: Secret Agent! 🎮',
+            'message' => __('site.achievement_unlocked_secret_agent'),
             'badge' => [
                 'name' => $badge->name,
                 'slug' => $badge->slug,

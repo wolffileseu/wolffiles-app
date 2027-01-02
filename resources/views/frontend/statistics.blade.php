@@ -1,4 +1,4 @@
-<x-layouts.app title="Statistics">
+<x-layouts.app :title="__('messages.statistics')">
     <style>
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes slideIn { from { opacity: 0; transform: translateX(-15px); } to { opacity: 1; transform: translateX(0); } }
@@ -35,7 +35,7 @@
                 $cards = [
                     ['val' => $totalFiles, 'label' => __('messages.files'), 'color' => 'amber', 'icon' => 'M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z'],
                     ['val' => $totalDownloads, 'label' => __('messages.downloads'), 'color' => 'green', 'icon' => 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4'],
-                    ['val' => $totalMaps, 'label' => 'Maps', 'color' => 'blue', 'icon' => 'M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7'],
+                    ['val' => $totalMaps, 'label' => __('site.maps'), 'color' => 'blue', 'icon' => 'M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7'],
                     ['val' => $totalUsers, 'label' => __('messages.users'), 'color' => 'purple', 'icon' => 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'],
                     ['val' => $totalComments ?? 0, 'label' => __('messages.comments'), 'color' => 'pink', 'icon' => 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z'],
                     ['val' => $totalRatings ?? 0, 'label' => __('messages.ratings'), 'color' => 'yellow', 'icon' => 'M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z'],
@@ -95,9 +95,9 @@
                         <div class="w-8 h-8 bg-green-500/10 rounded-lg flex items-center justify-center">
                             <svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
                         </div>
-                        <span>Activity ({{ __('messages.last_30_days') }})</span>
+                        <span>{{ __('site.activity') }} ({{ __('messages.last_30_days') }})</span>
                     </h2>
-                    <span class="text-xs text-gray-500 bg-gray-700/50 px-3 py-1 rounded-full">Live Data</span>
+                    <span class="text-xs text-gray-500 bg-gray-700/50 px-3 py-1 rounded-full">{{ __('site.live_data') }}</span>
                 </div>
                 <div style="position:relative;height:250px"><canvas id="downloadsChart"></canvas></div>
             </div>
@@ -106,7 +106,7 @@
                     <div class="w-8 h-8 bg-amber-500/10 rounded-lg flex items-center justify-center">
                         <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/></svg>
                     </div>
-                    <h2 class="text-lg font-semibold text-white">Games</h2>
+                    <h2 class="text-lg font-semibold text-white">{{ __('site.games') }}</h2>
                 </div>
                 <div class="flex justify-center mb-5"><canvas id="gamesChart" width="200" height="200"></canvas></div>
                 @php $maxG = ($gamesDistribution ?? collect())->max('total') ?: 1; $barColors = ['bg-amber-500','bg-green-500','bg-blue-500','bg-purple-500','bg-red-500','bg-pink-500','bg-teal-500','bg-orange-500']; @endphp
@@ -114,7 +114,7 @@
                     @foreach($gamesDistribution ?? collect() as $i => $game)
                         <div class="list-item" style="animation-delay:{{ $i * .05 }}s">
                             <div class="flex items-center justify-between text-sm mb-1">
-                                <span class="text-gray-300 text-sm">{{ $game->game ?? 'Unknown' }}</span>
+                                <span class="text-gray-300 text-sm">{{ $game->game ?? __('site.unknown') }}</span>
                                 <span class="text-gray-500 text-xs tabular-nums">{{ number_format($game->total) }}</span>
                             </div>
                             <div class="w-full bg-gray-700/40 rounded-full h-1.5"><div class="bar-fill {{ $barColors[$i % count($barColors)] }} h-1.5 rounded-full" style="width:{{ round(($game->total / $maxG) * 100) }}%"></div></div>
@@ -126,7 +126,7 @@
 
         {{-- Top Downloads & Top Rated --}}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-12">
-            @foreach([['title' => 'Top Downloads', 'items' => $topDownloaded, 'field' => 'download_count', 'color' => 'amber', 'icon' => 'M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z', 'format' => 'number'], ['title' => 'Top Rated', 'items' => $topRated, 'field' => 'average_rating', 'color' => 'yellow', 'icon' => 'M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z', 'format' => 'rating']] as $section)
+            @foreach([['title' => __('site.top_downloads'), 'items' => $topDownloaded, 'field' => 'download_count', 'color' => 'amber', 'icon' => 'M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z', 'format' => 'number'], ['title' => __('messages.best_rated'), 'items' => $topRated, 'field' => 'average_rating', 'color' => 'yellow', 'icon' => 'M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z', 'format' => 'rating']] as $section)
                 <div class="section-fade bg-gray-800/80 backdrop-blur rounded-2xl border border-gray-700/50 p-6">
                     <div class="flex items-center space-x-2 mb-6">
                         <div class="w-8 h-8 bg-{{ $section['color'] }}-500/10 rounded-lg flex items-center justify-center">
@@ -135,7 +135,7 @@
                         <h2 class="text-lg font-semibold text-white">{{ $section['title'] }}</h2>
                     </div>
                     @if($section['items']->isEmpty())
-                        <p class="text-gray-600 text-sm text-center py-8">Noch keine Daten vorhanden.</p>
+                        <p class="text-gray-600 text-sm text-center py-8">{{ __('site.no_data_available_yet') }}</p>
                     @else
                         <div class="space-y-0.5">
                             @foreach($section['items'] as $i => $file)
@@ -166,7 +166,7 @@
         </div>
         {{-- Most Viewed & Top Uploaders --}}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-12">
-            @foreach([['title' => 'Most Viewed', 'items' => $topViewed, 'field' => 'view_count', 'color' => 'blue', 'suffix' => ' views', 'icon' => 'M15 12a3 3 0 11-6 0 3 3 0 016 0z'], ['title' => 'Top Uploaders', 'items' => $topUploaders, 'field' => 'approved_uploads_count', 'color' => 'purple', 'suffix' => ' files', 'icon' => 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z']] as $section)
+            @foreach([['title' => __('site.most_viewed'), 'items' => $topViewed, 'field' => 'view_count', 'color' => 'blue', 'suffix' => 'site.count_views_short', 'icon' => 'M15 12a3 3 0 11-6 0 3 3 0 016 0z'], ['title' => __('messages.top_uploaders'), 'items' => $topUploaders, 'field' => 'approved_uploads_count', 'color' => 'purple', 'suffix' => 'site.count_files_short', 'icon' => 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z']] as $section)
                 <div class="section-fade bg-gray-800/80 backdrop-blur rounded-2xl border border-gray-700/50 p-6">
                     <div class="flex items-center space-x-2 mb-6">
                         <div class="w-8 h-8 bg-{{ $section['color'] }}-500/10 rounded-lg flex items-center justify-center">
@@ -175,7 +175,7 @@
                         <h2 class="text-lg font-semibold text-white">{{ $section['title'] }}</h2>
                     </div>
                     @if($section['items']->isEmpty())
-                        <p class="text-gray-600 text-sm text-center py-8">Noch keine Daten.</p>
+                        <p class="text-gray-600 text-sm text-center py-8">{{ __('site.no_data_yet') }}</p>
                     @else
                         @php $maxVal = $section['items']->first()->{$section['field']} ?: 1; @endphp
                         <div class="space-y-0.5">
@@ -194,7 +194,7 @@
                                         <div class="text-sm text-gray-300 group-hover:text-amber-400 truncate transition-colors">{{ $isUploader ? $item->name : $item->title }}</div>
                                         <div class="w-full bg-gray-700/30 rounded-full h-1 mt-1"><div class="bar-fill bg-{{ $section['color'] }}-500/50 h-1 rounded-full" style="width:{{ round(($item->{$section['field']} / $maxVal) * 100) }}%"></div></div>
                                     </div>
-                                    <span class="text-{{ $section['color'] }}-400 font-semibold text-sm flex-shrink-0 tabular-nums">{{ number_format($item->{$section['field']}) }}{{ $section['suffix'] ?? '' }}</span>
+                                    <span class="text-{{ $section['color'] }}-400 font-semibold text-sm flex-shrink-0 tabular-nums">{{ __($section['suffix'], ['n' => number_format($item->{$section['field']})]) }}</span>
                                 </a>
                             @endforeach
                         </div>
@@ -209,7 +209,7 @@
                 <div class="w-8 h-8 bg-amber-500/10 rounded-lg flex items-center justify-center">
                     <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
                 </div>
-                <h2 class="text-lg font-semibold text-white">Files per Category</h2>
+                <h2 class="text-lg font-semibold text-white">{{ __('site.files_per_category') }}</h2>
             </div>
 
             @foreach($categoryGroups as $group)
@@ -262,7 +262,7 @@
                 data: {
                     labels: @json($chartLabels),
                     datasets: [{
-                        label: 'Downloads',
+                        label: @js(__('messages.downloads')),
                         data: @json($chartData),
                         backgroundColor: 'rgba(16,185,129,0.6)',
                         borderColor: '#10b981',
@@ -270,7 +270,7 @@
                         borderRadius: 4,
                         barPercentage: 0.6,
                     }, {
-                        label: 'Uploads',
+                        label: @js(__('messages.uploads')),
                         data: @json($uploadChartData ?? []),
                         backgroundColor: 'rgba(245,158,11,0.6)',
                         borderColor: '#f59e0b',
@@ -304,7 +304,7 @@
             new Chart(gCtx, {
                 type: 'doughnut',
                 data: {
-                    labels: gd.map(g => g.game || 'Unknown'),
+                    labels: gd.map(g => g.game || @js(__('site.unknown'))),
                     datasets: [{ data: gd.map(g => g.total), backgroundColor: gc.slice(0, gd.length), borderColor: '#111827', borderWidth: 3 }]
                 },
                 options: {

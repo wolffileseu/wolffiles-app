@@ -24,7 +24,7 @@ class PlayerScreenshotController extends Controller
         abort_unless($user, 403);
         $isOwner = $player->claimed_by_user_id === $user->id;
         $isAdmin = method_exists($user, 'hasRole') && $user->hasRole('admin');
-        abort_unless($isOwner || $isAdmin, 403, 'You do not own this player.');
+        abort_unless($isOwner || $isAdmin, 403, __('site.you_do_not_own_this_player'));
     }
 
     /** Upload one or more screenshots. */
@@ -41,7 +41,7 @@ class PlayerScreenshotController extends Controller
         $existing = $player->screenshots()->count();
         $remaining = self::MAX_SCREENSHOTS_PER_PLAYER - $existing;
         if ($remaining <= 0) {
-            return back()->with('error', __('You have reached the limit of :max screenshots.', ['max' => self::MAX_SCREENSHOTS_PER_PLAYER]));
+            return back()->with('error', __('site.you_have_reached_the_limit_of_max_screenshots_2', ['max' => self::MAX_SCREENSHOTS_PER_PLAYER]));
         }
 
         $files = array_slice($request->file('screenshots'), 0, $remaining);
@@ -81,9 +81,9 @@ class PlayerScreenshotController extends Controller
         }
 
         if ($uploaded === 0) {
-            return back()->with('error', __('No screenshots were uploaded.'));
+            return back()->with('error', __('site.no_screenshots_were_uploaded'));
         }
-        return back()->with('success', __(':n screenshot(s) uploaded.', ['n' => $uploaded]));
+        return back()->with('success', __('site.n_screenshot_s_uploaded', ['n' => $uploaded]));
     }
 
     /** Update title/caption/is_public. */
@@ -99,7 +99,7 @@ class PlayerScreenshotController extends Controller
         ]);
         $data['is_public'] = $request->boolean('is_public');
         $screenshot->update($data);
-        return back()->with('success', __('Screenshot updated.'));
+        return back()->with('success', __('site.screenshot_updated'));
     }
 
     /** Delete a screenshot (DB row + S3 object). */
@@ -120,7 +120,7 @@ class PlayerScreenshotController extends Controller
         }
 
         $screenshot->delete();
-        return back()->with('success', __('Screenshot deleted.'));
+        return back()->with('success', __('site.screenshot_deleted'));
     }
 
     /** Reorder screenshots. Expects array of IDs in desired order. */

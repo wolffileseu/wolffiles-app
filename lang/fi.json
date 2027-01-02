@@ -1,0 +1,22 @@
+{
+    "Hello!": "Hei!",
+    "Whoops!": "Hups!",
+    "Regards,": "Terveisin",
+    "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:": "Jos painike ”:actionText” ei toimi, kopioi tämä osoite selaimeesi:",
+    "All rights reserved.": "Kaikki oikeudet pidätetään.",
+    "Reset your password": "Salasanan vaihto",
+    "Reset Password": "Vaihda salasana",
+    "You are receiving this email because we received a password reset request for your account.": "Saat tämän viestin, koska tilillesi pyydettiin salasanan vaihtoa.",
+    "This password reset link will expire in :count minutes.": "Linkki vanhenee :count minuutin kuluttua.",
+    "If you did not request a password reset, no further action is required.": "Jos et pyytänyt tätä, sinun ei tarvitse tehdä mitään.",
+    "Verify Email Address": "Vahvista sähköpostiosoite",
+    "Please click the button below to verify your email address.": "Vahvista sähköpostiosoitteesi napsauttamalla alla olevaa painiketta.",
+    "If you did not create an account, no further action is required.": "Jos et luonut tiliä, sinun ei tarvitse tehdä mitään.",
+    "Pagination Navigation": "Sivujen selaus",
+    "Go to page :page": "Siirry sivulle :page",
+    "Showing": "Näytetään",
+    "to": "–",
+    "of": "/",
+    "results": "tulosta",
+    "Verify your email address": "Vahvista sähköpostiosoite"
+}

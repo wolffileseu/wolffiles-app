@@ -24,7 +24,7 @@ class FileMilestone extends Notification
             'file_id' => $this->file->id,
             'file_title' => $this->file->title,
             'milestone' => $this->milestone,
-            'message' => "\"{$this->file->title}\" hat {$this->milestone} Downloads erreicht!",
+            'message' => __('mail.file_milestone', ['title' => $this->file->title, 'count' => $this->milestone]),
             'url' => route('files.show', $this->file),
         ];
     }

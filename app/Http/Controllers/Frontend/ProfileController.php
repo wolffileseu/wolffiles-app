@@ -51,7 +51,7 @@ class ProfileController extends Controller
 
     public function favorites()
     {
-        $favorites = auth()->user()->favorites()->with(['file.category', 'file.screenshots', 'file.familyMembers:id,family_id'])->latest()->paginate(24);
+        $favorites = auth()->user()->favorites()->with(['file.category', 'file.screenshots', 'file.familyMembers:id,family_id,youtube_id'])->latest()->paginate(24);
         return view('frontend.profile.favorites', compact('favorites'));
     }
 
@@ -108,7 +108,7 @@ class ProfileController extends Controller
         if (is_resource($stream)) fclose($stream);
         $user->update(['avatar' => $s3Path]);
         ActivityLogger::profileUpdate($user, ['avatar' => $s3Path]);
-        return back()->with('success', __('messages.avatar_updated') ?? 'Profilbild aktualisiert.');
+        return back()->with('success', __('messages.avatar_updated') ?? __('site.profile_picture_updated'));
     }
 
     public function deleteAvatar()
@@ -118,7 +118,7 @@ class ProfileController extends Controller
             Storage::disk('s3')->delete($user->avatar);
         }
         $user->update(['avatar' => null]);
-        return back()->with('success', __('messages.avatar_deleted') ?? 'Profilbild entfernt.');
+        return back()->with('success', __('messages.avatar_deleted') ?? __('site.profile_picture_removed'));
     }
 
     public function updateNotifications(Request $request)
