@@ -7,6 +7,21 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.95 – 2027-01-02
+
+### Verbessert
+- 3D-Ansicht: Maps sehen jetzt fast aus wie im Spiel, mit richtigem Licht, Himmel, Nebel, Bewuchs, Lampen, Kisten und anderen Modellen.
+- 3D-Ansicht: Laufen ohne Noclip fühlt sich an wie im Spiel, mit gleichem Tempo, Springen, Ducken, Leitern, Schwimmen und Ausdauer.
+- 3D-Ansicht: Blickwinkel und Augenhöhe wie in ET: Legacy; am PC reicht die Sicht so weit wie die Map.
+- 3D-Ansicht: Die Bilder einer Map werden meist schneller geladen.
+
+### Behoben
+- 3D-Ansicht: Blickrichtung am Start stimmt; niemand bleibt mehr außerhalb der Map stecken.
+- 3D-Ansicht: Sehr alte Geräte bekommen eine Meldung statt eines leeren Bildes.
+
+### Neu
+- `bsp:refresh-assets --light` liest nur Lichtkarten, Modelle und Shader neu ein.
+
 ## 2.1.94 – 2027-01-02
 
 ### Behoben
