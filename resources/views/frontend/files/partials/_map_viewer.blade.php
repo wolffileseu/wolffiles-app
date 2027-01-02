@@ -1,3 +1,4 @@
+@php($mapTitle = $file->map_name ?: basename((string) $file->bsp_path, '.bsp'))
 {{-- 3D-Ansicht der Map: Knopf auf der Seite, Fenster am Ende des body. Ablauf in public/js/bsp-viewer/viewer.js --}}
 @php
     $asset = fn (string $name) => "/js/bsp-viewer/{$name}?v=".@filemtime(public_path("js/bsp-viewer/{$name}"));
@@ -39,8 +40,8 @@
                 {{ __('site.interactive_3d_map_preview') }}
             </div>
             <div class="text-gray-500 text-xs mt-0.5" style="overflow-wrap:anywhere">
-                <span class="bsp-for-mouse">{{ __('site.map_wasd_to_move_mouse_to_look', ['map' => $file->map_name]) }}</span>
-                <span class="bsp-for-touch">{{ __('site.map3d_touch_subtitle', ['map' => $file->map_name]) }}</span>
+                <span class="bsp-for-mouse">{{ __('site.map_wasd_to_move_mouse_to_look', ['map' => $mapTitle]) }}</span>
+                <span class="bsp-for-touch">{{ __('site.map3d_touch_subtitle', ['map' => $mapTitle]) }}</span>
             </div>
         </div>
         <div class="text-gray-600 group-hover:text-amber-400/60 transition-colors">
@@ -54,7 +55,7 @@
 <link rel="stylesheet" href="{{ $asset('viewer.css') }}">
 
 @push('scripts')
-    <div id="bsp-viewer" role="dialog" aria-modal="true" aria-label="{{ __('site.interactive_3d_map_preview') }}: {{ $file->map_name }}" tabindex="-1" hidden>
+    <div id="bsp-viewer" role="dialog" aria-modal="true" aria-label="{{ __('site.interactive_3d_map_preview') }}: {{ $mapTitle }}" tabindex="-1" hidden>
         {{-- Zeichenfläche: Maus, linker und rechter Daumen --}}
         <div id="bsp-stage">
             <div id="bsp-click">
@@ -103,7 +104,7 @@
         {{-- Laden und Fehler --}}
         <div id="bsp-loading" class="bsp-center" role="status">
             <svg class="bsp-spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/></svg>
-            <div class="bsp-white">{{ __('site.loading_map_bsp', ['map' => $file->map_name]) }}</div>
+            <div class="bsp-white">{{ __('site.loading_map_bsp', ['map' => $mapTitle]) }}</div>
             <div class="bsp-bar"><div id="bsp-progress-bar"></div></div>
             <div id="bsp-progress-text" class="bsp-dim"></div>
         </div>
@@ -127,7 +128,7 @@
 
         <div id="bsp-top">
             <div class="bsp-title">
-                <h3>{{ $file->map_name }}</h3>
+                <h3>{{ $mapTitle }}</h3>
                 <p>{{ __('site.3d_map_preview_bsp_v46_webgl') }}</p>
             </div>
             <span id="bsp-fps">-- FPS</span>

@@ -25,12 +25,7 @@ class BspExtractorService
         $ext = strtolower($file->file_extension ?? pathinfo($file->file_name, PATHINFO_EXTENSION));
 
         // Only process archives that could contain maps
-        if (!in_array($ext, ['pk3', 'zip', 'rar'])) {
-            return null;
-        }
-
-        // Must have a map_name (detected during analysis)
-        if (empty($file->map_name)) {
+        if (!in_array($ext, ['pk3', 'zip', 'rar', '7z'])) {
             return null;
         }
 
@@ -46,33 +41,24 @@ class BspExtractorService
                     return null;
                 }
                 $archivePath = $tempDir . '/archive.' . $ext;
-                file_put_contents($archivePath, $disk->get($file->file_path));
+                $in = $disk->readStream($file->file_path); // nicht ganz in den Speicher: es gibt Archive mit 2 GB
+                $out = fopen($archivePath, 'w');
+                stream_copy_to_stream($in, $out);
+                fclose($out);
+                fclose($in);
             }
 
-            $pk3Path = null;
-
-            if ($ext === 'pk3') {
-                $pk3Path = $archivePath;
-            } elseif ($ext === 'zip') {
-                $pk3Path = $this->findPk3InZip($archivePath, $tempDir);
-            } elseif ($ext === 'rar') {
-                $pk3Path = $this->findPk3InRar($archivePath, $tempDir);
-            }
-
-            if (!$pk3Path) return null;
-
-            // Extract BSP
-            $bspLocalPath = $this->extractBsp($pk3Path, $tempDir, $file->map_name);
+            $bspLocalPath = $this->findBsp($archivePath, $ext, $tempDir, $file->map_name);
             if (!$bspLocalPath) return null;
 
             // Upload BSP to S3
-            $mapSlug = Str::slug($file->map_name, '_');
+            $mapSlug = Str::slug($file->map_name ?: pathinfo($bspLocalPath, PATHINFO_FILENAME), '_');
             if (empty($mapSlug)) {
                 $mapSlug = 'map_' . $file->id;
             }
             $s3BspPath = "bsp/{$file->id}/{$mapSlug}.bsp";
 
-            $disk->put($s3BspPath, file_get_contents($bspLocalPath), 'public');
+            $disk->put($s3BspPath, fopen($bspLocalPath, 'r'), 'public');
 
             // Update file record
             $file->update(['bsp_path' => $s3BspPath]);
@@ -97,200 +83,81 @@ class BspExtractorService
         }
     }
 
+    /** Größer ist keine echte Map; schützt vor Archiven, die beim Entpacken die Platte füllen. */
+    private const MAX_BSP = 268435456;
+
     /**
-     * Find and extract PK3 from a ZIP file
+     * Sucht die Map im Archiv, auch lose und in jeder enthaltenen pk3, und legt sie im Arbeitsordner ab.
+     * Gelesen wird über die Nummer des Eintrags: Klammern, Leerzeichen und „\\“ in Namen stören dann nicht.
+     * Ohne bekannten Kartennamen nur, wenn genau eine Map drin ist, sonst wäre es geraten (Mods, Spielpakete).
      */
-    private function findPk3InZip(string $zipPath, string $tempDir): ?string
+    private function findBsp(string $archivePath, string $ext, string $tempDir, ?string $mapName): ?string
     {
-        $zip = new ZipArchive();
-        if ($zip->open($zipPath) !== true) return null;
-
-        $pk3Names = [];
-        for ($i = 0; $i < $zip->numFiles; $i++) {
-            $name = $zip->getNameIndex($i);
-            if (str_ends_with(strtolower($name), '.pk3')) {
-                $pk3Names[] = $name;
+        $zips = [$archivePath];
+        $found = []; // Name der Map => [Zip oder Ordner, Nummer oder Pfad]
+        if (in_array($ext, ['rar', '7z'])) {
+            $dir = $tempDir . '/bsp_unpacked';
+            $archive = new ArchiveHelper($archivePath);
+            $archive->open() && $archive->extractTo($dir . '/');
+            $archive->close();
+            $zips = [];
+            if (is_dir($dir)) {
+                foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, RecursiveDirectoryIterator::SKIP_DOTS)) as $f) {
+                    // Eine Verknüpfung im Archiv darf keine Datei des Servers liefern
+                    if (!$f->isFile() || $f->isLink()) continue;
+                    $type = strtolower($f->getExtension());
+                    if ($type === 'pk3') $zips[] = $f->getPathname();
+                    if ($type === 'bsp') $found[] = ['name' => $f->getFilename(), 'path' => $f->getPathname()];
+                }
             }
-        }
-        $zip->close();
-
-        if (empty($pk3Names)) return null;
-
-        $extractDir = $tempDir . '/zip_pk3';
-        @mkdir($extractDir, 0755, true);
-
-        // Try extracting with shell (handles special chars better)
-        foreach ($pk3Names as $pk3Name) {
-            $cmd = sprintf('unzip -o %s %s -d %s 2>&1',
-                escapeshellarg($zipPath),
-                escapeshellarg($pk3Name),
-                escapeshellarg($extractDir)
-            );
-            shell_exec($cmd);
+            sort($zips, SORT_NATURAL | SORT_FLAG_CASE);
         }
 
-        // Find extracted PK3
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($extractDir, RecursiveDirectoryIterator::SKIP_DOTS)
-        );
-        // Mehrere pk3s (z.B. Map + Texturenpaket): die mit einer BSP bevorzugen
-        $first = null;
-        foreach ($iterator as $file) {
-            if (!str_ends_with(strtolower($file->getFilename()), '.pk3')) continue;
-            $path = $file->getRealPath();
-            $first ??= $path;
-            if (self::pk3HasBsp($path)) {
-                return $path;
-            }
-        }
-
-        return $first;
-    }
-
-    private static function pk3HasBsp(string $pk3Path): bool
-    {
-        $zip = new ZipArchive();
-        if ($zip->open($pk3Path) !== true) return false;
-        try {
+        for ($z = 0; $z < count($zips); $z++) {
+            $zip = new ZipArchive();
+            if ($zip->open($zips[$z]) !== true) continue;
             for ($i = 0; $i < $zip->numFiles; $i++) {
-                if (str_ends_with(strtolower($zip->getNameIndex($i)), '.bsp')) return true;
+                $name = str_replace('\\', '/', (string) $zip->getNameIndex($i));
+                if (str_contains($name, '__MACOSX/')) continue;
+                $type = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+                if ($type === 'bsp') {
+                    $found[] = ['name' => basename($name), 'zip' => $zips[$z], 'index' => $i];
+                } elseif ($type === 'pk3' && $zips[$z] === $archivePath) {
+                    $target = $tempDir . '/inner_' . $i . '.pk3';
+                    if (self::copyEntry($zip, $i, $target)) $zips[] = $target;
+                }
             }
-            return false;
+            $zip->close();
+        }
+
+        $clean = fn (string $name) => preg_replace('/[^a-z0-9_-]/', '', strtolower($name));
+        $names = array_unique(array_map(fn ($b) => $clean(pathinfo($b['name'], PATHINFO_FILENAME)), $found));
+        if (!$found || (!$mapName && count($names) > 1)) return null;
+        $hit = $mapName ? array_search($clean($mapName), $names, true) : false;
+        $bsp = $found[$hit === false ? 0 : $hit];
+        if (isset($bsp['path'])) return filesize($bsp['path']) <= self::MAX_BSP ? $bsp['path'] : null;
+
+        $target = $tempDir . '/' . (Str::slug(pathinfo($bsp['name'], PATHINFO_FILENAME), '_') ?: 'map') . '.bsp';
+        $zip = new ZipArchive();
+        if ($zip->open($bsp['zip']) !== true) return null;
+        try {
+            return self::copyEntry($zip, $bsp['index'], $target, self::MAX_BSP) ? $target : null;
         } finally {
             $zip->close();
         }
     }
 
-    /**
-     * Find and extract PK3 from a RAR file
-     */
-    private function findPk3InRar(string $rarPath, string $tempDir): ?string
+    /** Schreibt einen Eintrag in eine Datei; false, wenn er leer, kaputt oder größer als $max ist. */
+    private static function copyEntry(ZipArchive $zip, int $index, string $target, int $max = 4294967296): bool
     {
-        $extractDir = $tempDir . '/rar_pk3';
-        @mkdir($extractDir, 0755, true);
+        $in = $zip->getStreamIndex($index);
+        if (!$in) return false;
+        $out = fopen($target, 'w');
+        $size = (int) @stream_copy_to_stream($in, $out, $max + 1);
+        fclose($out);
+        fclose($in);
 
-        // Primary path: use the same ArchiveHelper the analyzer uses.
-        // The system 7z lacks the RAR codec and unrar-free cannot read RAR4/5.
-        try {
-            $archive = new ArchiveHelper($rarPath);
-            if ($archive->open()) {
-                foreach ($archive->listEntries() as $entry) {
-                    $name = $entry['name'] ?? '';
-                    if (!str_ends_with(strtolower($name), '.pk3')) continue;
-
-                    $out = $extractDir . '/' . basename($name);
-
-                    $data = $archive->getFromName($name);
-                    if (!empty($data)) {
-                        file_put_contents($out, $data);
-                    } else {
-                        // RAR/7z: fall back to extractTo for this single entry
-                        $archive->extractTo($extractDir, $name);
-                        if (!file_exists($out)) {
-                            // entry may extract with its full inner path
-                            $found = glob($extractDir . '/*.pk3') ?: [];
-                            if (!empty($found)) $out = $found[0];
-                        }
-                    }
-
-                    if (file_exists($out) && filesize($out) > 0) {
-                        $archive->close();
-                        return $out;
-                    }
-                }
-                $archive->close();
-            }
-        } catch (Throwable $e) {
-            Log::warning("findPk3InRar ArchiveHelper failed [{$rarPath}]: {$e->getMessage()}");
-        }
-
-        // 7z first: the box ships unrar-free which cannot read RAR5 archives.
-        if (!empty(trim(shell_exec('which 7z 2>/dev/null') ?? ''))) {
-            $cmd = sprintf('7z e -y -o%s %s "*.pk3" 2>&1',
-                escapeshellarg($extractDir),
-                escapeshellarg($rarPath)
-            );
-            shell_exec($cmd);
-        } elseif (!empty(trim(shell_exec('which 7za 2>/dev/null') ?? ''))) {
-            $cmd = sprintf('7za e -y -o%s %s "*.pk3" 2>&1',
-                escapeshellarg($extractDir),
-                escapeshellarg($rarPath)
-            );
-            shell_exec($cmd);
-        } else {
-            Log::warning('findPk3InRar: no 7z/7za binary available');
-            return null;
-        }
-
-        if (!is_dir($extractDir)) return null;
-
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($extractDir, RecursiveDirectoryIterator::SKIP_DOTS)
-        );
-        foreach ($iterator as $f) {
-            if (str_ends_with(strtolower($f->getFilename()), '.pk3')) {
-                return $f->getRealPath();
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Extract BSP file from PK3
-     */
-    private function extractBsp(string $pk3Path, string $tempDir, ?string $mapName): ?string
-    {
-        $extractDir = $tempDir . '/bsp_extract';
-        @mkdir($extractDir, 0755, true);
-
-        // Extract maps/*.bsp
-        $cmd = sprintf('unzip -o %s "maps/*.bsp" "maps/*.BSP" -d %s 2>/dev/null',
-            escapeshellarg($pk3Path),
-            escapeshellarg($extractDir)
-        );
-        shell_exec($cmd);
-
-        // Find BSP files
-        $bspFiles = [];
-        if (is_dir($extractDir . '/maps')) {
-            foreach (scandir($extractDir . '/maps') as $f) {
-                if (str_ends_with(strtolower($f), '.bsp')) {
-                    $bspFiles[] = $extractDir . '/maps/' . $f;
-                }
-            }
-        }
-
-        // Fallback: extract everything and search
-        if (empty($bspFiles)) {
-            $cmd2 = sprintf('unzip -o %s -d %s 2>/dev/null', escapeshellarg($pk3Path), escapeshellarg($extractDir));
-            shell_exec($cmd2);
-
-            $iterator = new RecursiveIteratorIterator(
-                new RecursiveDirectoryIterator($extractDir, RecursiveDirectoryIterator::SKIP_DOTS)
-            );
-            foreach ($iterator as $file) {
-                if (str_ends_with(strtolower($file->getFilename()), '.bsp')) {
-                    $bspFiles[] = $file->getRealPath();
-                }
-            }
-        }
-
-        if (empty($bspFiles)) return null;
-
-        // Match by map_name
-        if ($mapName) {
-            $cleanName = strtolower(preg_replace('/[^a-z0-9_-]/i', '', $mapName));
-            foreach ($bspFiles as $bsp) {
-                $bspName = strtolower(pathinfo($bsp, PATHINFO_FILENAME));
-                $cleanBsp = preg_replace('/[^a-z0-9_-]/', '', $bspName);
-                if ($cleanBsp === $cleanName) {
-                    return $bsp;
-                }
-            }
-        }
-
-        return $bspFiles[0];
+        return $size > 0 && $size <= $max;
     }
 
     /**
