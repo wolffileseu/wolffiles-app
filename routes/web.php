@@ -298,6 +298,8 @@ Route::post('/files/{file}/rate-criterion', function (\Illuminate\Http\Request $
     Route::delete('/my/settings', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::post('/my/settings/delete-account', [ProfileController::class, 'destroy'])->name('profile.destroy.post');
     Route::post('/my/settings/notifications', [ProfileController::class, 'updateNotifications'])->name('profile.notifications.update');
+    Route::post('/my/settings/staff-dm', [\App\Http\Controllers\Frontend\StaffDmController::class, 'update'])->name('profile.staff-dm.update');
+    Route::post('/my/settings/staff-dm/test', [\App\Http\Controllers\Frontend\StaffDmController::class, 'test'])->middleware('throttle:5,1,staff-dm-test')->name('profile.staff-dm.test');
 
     // Discord connect/disconnect
     Route::get('/auth/discord/disconnect', [DiscordController::class, 'disconnect'])->name('auth.discord.disconnect');

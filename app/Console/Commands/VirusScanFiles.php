@@ -201,12 +201,19 @@ class VirusScanFiles extends Command
 
     private function updateFile(File $file, bool $scanned, ?bool $clean, string $result): void
     {
+        $known = $clean === false && in_array(DB::table('files')->where('id', $file->id)->value('virus_clean'), [0, '0', false], true);
+
         // Ohne Events und ohne updated_at: Die Prüfung ist keine Änderung an der Datei
         DB::table('files')->where('id', $file->id)->update([
             'virus_scanned' => $scanned,
             'virus_clean' => $clean,
             'virus_scan_result' => $result,
         ]);
+
+        // Darum hier von Hand: neuer Fund ans Team
+        if ($clean === false && ! $known) {
+            app(\App\Services\StaffDm::class)->virus($file);
+        }
     }
 
     private function writeLog(): void

@@ -48,6 +48,9 @@
                 <a href="#section-avatar"   class="snav-item active flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-amber-400">🖼️ {{ __('messages.avatar') }}</a>
                 <a href="#section-profile"  class="snav-item flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-gray-400">👤 {{ __('messages.public_profile') }}</a>
                 <a href="#section-notifs"   class="snav-item flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-gray-400">🔔 {{ __('messages.notifications') }}</a>
+                @if(auth()->user()->isModerator() && \App\Services\StaffDm::configured())
+                <a href="#section-staff-dm" class="snav-item flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-gray-400">📨 {{ __('staff_dm.settings_nav') }}</a>
+                @endif
                 <div class="text-xs font-semibold text-gray-600 uppercase tracking-widest px-3 py-2 mt-2">{{ __('messages.security') }}</div>
                 <a href="#section-password" class="snav-item flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-gray-400">🔐 {{ __('messages.password') }}</a>
                 <a href="#section-discord"  class="snav-item flex items-center gap-2.5 px-3 py-2 rounded-r-lg text-sm text-gray-400">💬 Discord</a>
@@ -302,6 +305,10 @@
                     </div>
                 </div>
             </div>
+
+            @if(auth()->user()->isModerator() && \App\Services\StaffDm::configured())
+                @include('frontend.profile._staff-dm')
+            @endif
 
             {{-- PASSWORD --}}
             <div class="scard" id="section-password">
