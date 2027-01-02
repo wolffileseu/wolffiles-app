@@ -1,0 +1,1 @@
+<path d="M45.8 29h4.400v8h-4.400ZM45.8 57h4.400v8h-4.400ZM30 44.800h8v4.400h-8ZM58 44.800h8v4.400h-8Z"/><circle cx="48" cy="47" r="12" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="48" cy="47" r="4.2"/>

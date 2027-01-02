@@ -24,10 +24,15 @@
                     @if($author->id === (int) $thread->user_id)
                         <span class="px-2 py-0.5 rounded bg-blue-500/15 text-blue-400">{{ __('messages.forum_starter') }}</span>
                     @endif
-                    @foreach($author->badges->take(3) as $badge)
-                        <span class="px-2 py-0.5 rounded" style="background-color:{{ $badge->color }}20;color:{{ $badge->color }};" title="{{ $badge->description }}">{{ $badge->name }}</span>
-                    @endforeach
                 </div>
+                @if(($medals = App\Services\AchievementService::showcase($author)->take(4))->isNotEmpty())
+                    <div class="flex md:justify-center gap-1.5 mt-1.5">
+                        @foreach($medals as $badge)
+                            @php($hidden = $badge->hiddenFor(auth()->user()))
+                            <span title="{{ $hidden ? __('badges.secret_desc') : $badge->label().': '.$badge->hint() }}"><x-badge-medal :badge="$badge" :locked="$hidden" size="sm" class="w-6 h-6" /></span>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         </div>
         <dl class="flex flex-wrap md:block gap-x-4 gap-y-1 mt-3 md:pt-3 md:border-t border-gray-700 text-xs">

@@ -4,10 +4,10 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use App\Models\Category;
-use App\Models\Badge;
 use App\Models\Menu;
 use App\Models\MenuItem;
 use App\Models\Setting;
+use App\Services\AchievementService;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;
 
@@ -68,11 +68,7 @@ class DatabaseSeeder extends Seeder
         // =====================
         // BADGES
         // =====================
-        Badge::create(['name' => 'First Upload', 'description' => 'Uploaded your first file', 'color' => '#4CAF50', 'criteria_type' => 'first_upload', 'criteria_value' => 1]);
-        Badge::create(['name' => 'Contributor', 'description' => '10 approved uploads', 'color' => '#2196F3', 'criteria_type' => 'uploads_count', 'criteria_value' => 10]);
-        Badge::create(['name' => 'Top Contributor', 'description' => '50 approved uploads', 'color' => '#FFD700', 'criteria_type' => 'uploads_count', 'criteria_value' => 50]);
-        Badge::create(['name' => 'Legend', 'description' => '100 approved uploads', 'color' => '#FF5722', 'criteria_type' => 'uploads_count', 'criteria_value' => 100]);
-        Badge::create(['name' => 'Popular', 'description' => 'A file reached 1000 downloads', 'color' => '#9C27B0', 'criteria_type' => 'downloads_total', 'criteria_value' => 1000]);
+        AchievementService::install();
 
         // =====================
         // MENUS

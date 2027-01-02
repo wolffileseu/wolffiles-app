@@ -1,0 +1,1 @@
+<path d="M48 38C40 20 62 20 52 37" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="2.5 1.8"/><g transform="rotate(-12 48 50)"><rect x="37.5" y="33" width="21" height="33" rx="9"/><g fill="{{ $cut }}"><circle cx="48" cy="38.5" r="2.4"/><path d="M42 46H54V48.500H42ZM42 51.500H54V54H42ZM42 57H50V59.500H42Z"/></g></g>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Badge;
+use App\Services\AchievementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -26,18 +27,17 @@ class EasterEggController extends Controller
             ], 401);
         }
 
-        // Badge aus der Datenbank holen
-        $badge = Badge::where('slug', 'secret-agent')->first();
-
-        if (! $badge) {
+        if (! Badge::where('slug', 'secret-agent')->where('is_active', true)->exists()) {
             return response()->json([
                 'success' => false,
                 'message' => __('site.badge_not_found'),
             ], 404);
         }
 
-        // Prüfen ob User das Badge bereits hat
-        if ($user->badges()->where('badge_id', $badge->id)->exists()) {
+        // Ob es neu ist, entscheidet die Datenbank: zwei gleichzeitige Aufrufe vergeben es nur einmal
+        $badge = AchievementService::award($user, 'secret-agent');
+
+        if (! $badge) {
             return response()->json([
                 'success' => true,
                 'message' => __('site.you_already_have_this_badge'),
@@ -45,19 +45,14 @@ class EasterEggController extends Controller
             ], 409);
         }
 
-        // Badge vergeben
-        $user->badges()->attach($badge->id, [
-            'awarded_at' => now(),
-        ]);
-
         return response()->json([
             'success' => true,
             'message' => __('site.achievement_unlocked_secret_agent'),
             'badge' => [
-                'name' => $badge->name,
+                'name' => $badge->label(),
                 'slug' => $badge->slug,
                 'icon' => $badge->icon,
-                'description' => $badge->description,
+                'description' => $badge->hint(),
             ],
         ]);
     }

@@ -232,6 +232,9 @@ Route::post('/contact', [ContactController::class, 'send'])->name('contact.send'
 // User Profiles (public)
 Route::get('/user/{user}', [ProfileController::class, 'show'])->name('profile.show');
 
+// Abzeichen (public)
+Route::get('/achievements', [\App\Http\Controllers\Frontend\AchievementController::class, 'index'])->name('achievements.index');
+
 // RSS Feed
 Route::get('/rss/files', [RssFeedController::class, 'files'])->name('rss.files');
 
