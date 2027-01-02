@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.94 – 2027-01-02
+
+### Behoben
+- Wiki auf dem Handy: Das Menü klappt jetzt über dem Artikel auf und liegt nicht mehr halb durchsichtig auf dem Text.
+
 ## 2.1.93 – 2027-01-02
 
 ### Neu

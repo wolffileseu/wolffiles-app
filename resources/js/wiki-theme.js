@@ -32,7 +32,9 @@
     // Mobile sidebar toggle (inkludiert hier weil eng verwandt)
     function mobileToggle() {
         const sb = document.querySelector('.wiki-sidebar');
-        if (sb) sb.classList.toggle('is-open');
+        if (!sb) return;
+        const open = sb.classList.toggle('is-open');
+        document.querySelector('.wiki-mobile-toggle')?.setAttribute('aria-expanded', open);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -41,6 +43,9 @@
         if (btn) btn.addEventListener('click', toggle);
         const mb = document.querySelector('.wiki-mobile-toggle');
         if (mb) mb.addEventListener('click', mobileToggle);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.querySelector('.wiki-sidebar.is-open')) { mobileToggle(); mb?.focus(); }
+        });
     });
 
     // Globally für inline-onclick-Fallbacks
