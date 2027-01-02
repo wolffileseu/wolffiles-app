@@ -77,7 +77,7 @@
             </div>
         </div>
 
-        <div class="flex border-b border-gray-700 -mb-px">
+        <div class="flex overflow-x-auto border-b border-gray-700 -mb-px">
             <button onclick="showTab('overview')" id="tab-overview" class="tab-btn active px-5 py-3 text-sm font-medium text-amber-400">{{ __('messages.overview') ?? 'Übersicht' }}</button>
             <button onclick="showTab('uploads')" id="tab-uploads" class="tab-btn px-5 py-3 text-sm font-medium text-gray-400 flex items-center gap-1.5">
                 {{ __('messages.uploads') ?? 'Uploads' }}
@@ -86,6 +86,11 @@
             @if($luaScripts->isNotEmpty())
             <button onclick="showTab('lua')" id="tab-lua" class="tab-btn px-5 py-3 text-sm font-medium text-gray-400 flex items-center gap-1.5">
                 LUA <span class="text-xs px-2 py-0.5 rounded-full font-mono border border-gray-700 bg-gray-800 text-gray-400">{{ $luaScripts->count() }}</span>
+            </button>
+            @endif
+            @if($fileLists->isNotEmpty())
+            <button onclick="showTab('lists')" id="tab-lists" class="tab-btn px-5 py-3 text-sm font-medium text-gray-400 flex items-center gap-1.5">
+                {{ __('lists.tab') }} <span class="text-xs px-2 py-0.5 rounded-full font-mono border border-gray-700 bg-gray-800 text-gray-400">{{ $fileLists->count() }}</span>
             </button>
             @endif
             @php $claimedTotal = $claimedPlayers->count() + $claimedClans->count() + $claimedServers->count(); @endphp
@@ -297,6 +302,16 @@
             </div>
             @endif
 
+            @if($fileLists->isNotEmpty())
+            <div id="pane-lists" class="hidden">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    @foreach($fileLists as $list)
+                        @include('frontend.lists._card', ['owner' => false])
+                    @endforeach
+                </div>
+            </div>
+            @endif
+
             {{-- ============================================================
                  CLAIMED ENTITIES — Players, Clans, Servers
             ============================================================ --}}
@@ -395,7 +410,7 @@
 
 <script>
 function showTab(name) {
-    ['overview','uploads','lua','claimed'].forEach(function(t) {
+    ['overview','uploads','lua','lists','claimed'].forEach(function(t) {
         var pane = document.getElementById('pane-'+t);
         var tab  = document.getElementById('tab-'+t);
         if (!pane || !tab) return;

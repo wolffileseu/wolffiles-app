@@ -7,7 +7,9 @@ use App\Models\Clan;
 use App\Models\Tracker\TrackerServer;
 use App\Models\ProfileField;
 use App\Http\Controllers\Controller;
+use App\Models\FileList;
 use App\Models\User;
+use App\Support\FileLists;
 use Illuminate\Http\Request;
 use App\Services\ActivityLogger;
 use Illuminate\Support\Facades\Storage;
@@ -38,13 +40,17 @@ class ProfileController extends Controller
             ->orderByDesc('last_seen_at')
             ->get();
 
-        return view('frontend.profile.show', compact('user', 'uploads', 'luaScripts', 'uploadHeatmap', 'claimedPlayers', 'claimedClans', 'claimedServers'));
+        $fileLists = FileLists::covers(FileList::publicOf($user, auth()->user()));
+
+        return view('frontend.profile.show', compact('user', 'uploads', 'fileLists', 'luaScripts', 'uploadHeatmap', 'claimedPlayers', 'claimedClans', 'claimedServers'));
     }
 
     public function favorites()
     {
         $favorites = auth()->user()->favorites()->with(['file.category', 'file.screenshots', 'file.familyMembers:id,family_id,youtube_id'])->latest()->paginate(24);
-        return view('frontend.profile.favorites', compact('favorites'));
+        $lists = FileLists::covers(auth()->user()->fileLists()->withCount('items')->latest('updated_at')->latest('id')->get());
+
+        return view('frontend.profile.favorites', compact('favorites', 'lists'));
     }
 
     public function myUploads()
@@ -142,6 +148,7 @@ class ProfileController extends Controller
         $user = auth()->user();
         auth()->logout();
         if ($user->avatar && Storage::disk("s3")->exists($user->avatar)) { Storage::disk("s3")->delete($user->avatar); }
+        $user->fileLists()->delete(); // das Konto wird nur als gelöscht markiert
         $user->delete();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

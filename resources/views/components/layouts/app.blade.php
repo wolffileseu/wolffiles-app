@@ -147,7 +147,7 @@
                                  class="absolute right-0 mt-2 w-48 bg-gray-800 rounded-md shadow-lg border border-gray-700 py-1">
                                 <a href="{{ route('profile.show', auth()->user()) }}" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700">{{ __('messages.profile') }}</a>
                                 <a href="{{ route('profile.uploads') }}" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700">{{ __('messages.my_uploads') }}</a>
-                                <a href="{{ route('profile.favorites') }}" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700">{{ __('messages.my_favorites') }}</a>
+                                <a href="{{ route('profile.favorites') }}" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700">{{ __('lists.menu') }}</a>
                                 <a href="{{ route('profile.settings') }}" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700">{{ __('messages.settings') }}</a>
                                 <a href="{{ route('dm.inbox') }}" class="flex items-center justify-between px-4 py-2 text-sm text-gray-300 hover:bg-gray-700">
                                     <span>📬 {{ __('messages.dm_inbox') }}</span>
@@ -235,6 +235,8 @@
 
     {{-- Social Media Sidebar --}}
     @include('components.social-sidebar')
+
+    @auth @include('components.file-list-dialog') @endauth
 
     {{-- Footer --}}
     <footer class="bg-gray-800 border-t border-gray-700 mt-12">
