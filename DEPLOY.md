@@ -11,7 +11,7 @@
    - `git reset --hard vX.Y.Z`
    - `composer install --no-dev`, `npm ci && npm run build`
    - `php artisan migrate --force`
-   - Caches neu aufbauen, Queue-Worker und Tracker-Listener neu starten
+   - Caches neu aufbauen, Blade-Dateien übersetzen, wichtige Seiten vorwärmen, Queue-Worker und Tracker-Listener neu starten
    - Wartungsmodus aus, Health-Check auf `https://wolffiles.eu/up`
    - **Bei einem Fehler: automatischer Rollback auf den vorherigen Stand**
 
