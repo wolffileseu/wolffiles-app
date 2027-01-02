@@ -1111,6 +1111,7 @@ return [
     'map_type_dm' => 'Match à mort',
     'map_type_lms' => 'Dernier survivant',
     'map_type_trickjump' => 'Trickjump',
+    'map_type_hns' => 'Cache-cache (Hide & Seek)',
     'map_type_sniper' => 'Sniper',
     'map_type_panzer' => 'Panzerfaust',
     'map_type_frag' => 'Carte frag',
