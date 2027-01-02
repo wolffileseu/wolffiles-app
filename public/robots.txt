@@ -28,6 +28,21 @@ Crawl-delay: 60
 User-agent: PetalBot
 Crawl-delay: 60
 
+# Suchmaschinen ohne Wartezeit
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: DuckDuckBot
+Allow: /servers?lang=
+Allow: /players?lang=
+Disallow: /servers?
+Disallow: /servers/export
+Disallow: /players?
+Disallow: /admin/
+Disallow: /filament/
+Disallow: /files/*/download
+Disallow: /api/
+Allow: /api/heatmap
+
 User-agent: *
 Crawl-delay: 10
 Disallow: /servers?
