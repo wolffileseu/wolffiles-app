@@ -104,7 +104,8 @@ var bspViewer = {
 
         var options = { antialias: false }; // Kanten glättet q3bsp selbst, bevor es die Helligkeit umrechnet
         var gl = v.gl = canvas.getContext('webgl2', options) || canvas.getContext('webgl', options);
-        if (!gl) return fail('webgl');
+        // Große Maps brauchen 32-Bit-Nummern (in WebGL 2 eingebaut); ohne sie bliebe das Bild leer
+        if (!gl || !(window.WebGL2RenderingContext && gl instanceof WebGL2RenderingContext || gl.getExtension('OES_element_index_uint'))) return fail('webgl');
         gl.clearColor(0.1, 0.12, 0.19, 1.0);
         gl.clearDepth(1.0);
         gl.enable(gl.DEPTH_TEST);

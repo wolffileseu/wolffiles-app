@@ -36,8 +36,6 @@ q3bsp = function(gl) {
     var map = this;
     this.gl = gl;
     q3glshader.init(gl);
-    // Große Maps brauchen 32-Bit-Nummern (in WebGL2 eingebaut)
-    if (!q3glshader.webgl2 && !gl.getExtension('OES_element_index_uint')) { console.warn('OES_element_index_uint fehlt, große Maps sind unvollständig'); }
 
     this.onbsp = this.onentitiesloaded = this.onerror = null;
     this.showLoadStatus();
@@ -93,6 +91,7 @@ q3bsp.prototype.onMessage = function(msg) {
         case 'geometry':
             this.buildBuffers(d.vertices, d.indices);
             this.surfaces = d.surfaces;
+            this.measure(); // gleich, denn die Shader kommen manchmal erst nach dem Start
             break;
         case 'models': this.addModels(d); break;
         case 'fogs':
@@ -189,11 +188,20 @@ q3bsp.prototype.setWireframe = function(on) {
     return this.wireframe;
 };
 
+// Wie groß ist die Map? So weit muss man sehen können
+q3bsp.prototype.measure = function() {
+    var min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
+    this.surfaces.forEach(function(s) {
+        for (var i = 0; i < 3; ++i) { min[i] = Math.min(min[i], s.min[i]); max[i] = Math.max(max[i], s.max[i]); }
+    });
+    if (max[0] >= min[0]) { this.farClip = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) || 4096; }
+};
+
 // ── Shader den Flächen zuordnen ─────────────────────────────────────────────
 
 q3bsp.prototype.bindShaders = function() {
     if (!this.fogs || !this.shadersReady) { return; } // kommt noch einmal, wenn der Rest da ist
-    var map = this, materials = {}, min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
+    var map = this, materials = {};
 
     this.fogs.forEach(function(fog, i) {
         var shader = q3shader.get(fog.shaderName), parms = shader && shader.fogParms;
@@ -205,7 +213,6 @@ q3bsp.prototype.bindShaders = function() {
 
     this.surfaces.forEach(function(s) {
         var shader = q3shader.get(s.shaderName);
-        for (var i = 0; i < 3; ++i) { min[i] = Math.min(min[i], s.min[i]); max[i] = Math.max(max[i], s.max[i]); }
         if (shader && shader.fogVars) { map.haze = shader.fogVars; }
         if (shader && shader.sky) {
             if (!map.sky) { map.buildSky(shader); }
@@ -230,7 +237,6 @@ q3bsp.prototype.bindShaders = function() {
     });
     if (this.models) { this.bindModels(); }
 
-    this.farClip = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) || 4096;
     if (this.globalFog) { this.farClip = Math.min(this.farClip, this.globalFog.depth); }
     if (this.haze && this.haze.density > 1) { this.farClip = Math.min(this.farClip, this.haze.density); }
     this.vertices = null;

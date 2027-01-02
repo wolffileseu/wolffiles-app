@@ -301,7 +301,7 @@ q3glshader.material = function(shader, name, lit) {
     var stage = q3glshader.stage, light = stage({ lightmap: true, blend: ['DST_COLOR', 'ZERO'] });
     shader = shader || { cull: 'front', sort: 0, deforms: [], stages: [], mipmaps: true, implicit: { kind: 'map', map: name } };
     var stages = shader.stages, implicit = shader.implicit;
-    if (!stages.length && !shader.sky && !shader.fogParms) {
+    if (!stages.length && !shader.skipped && !shader.sky && !shader.fogParms) {
         // Kurzform: ein Bild, dazu das Licht
         var base = { maps: [implicit ? implicit.map : name], depthWrite: true };
         if (implicit && implicit.kind === 'mask') { base.alphaFunc = 'GE128'; }

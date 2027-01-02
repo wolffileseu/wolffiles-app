@@ -115,13 +115,14 @@ q3shader.parse = function(name, text) {
     var t = new q3tokens(text), word, shader = {
         name: name, cull: 'front', sort: 0, polygonOffset: false, noFog: false, mipmaps: true, picmip: true,
         deforms: [], stages: [], sky: false, outerBox: '', cloudHeight: 0, sunShader: '', sunDir: null,
-        fogParms: null, fogVars: null, implicit: null
+        fogParms: null, fogVars: null, implicit: null, skipped: false
     };
     while ((word = t.next()) !== undefined) {
         switch (word.toLowerCase()) {
             case '{':
                 var stage = q3shader.parseStage(t);
                 if (stage) { shader.stages.push(stage); }
+                else { shader.skipped = true; } // Stufe ohne Bild, zum Beispiel ein Film (videoMap)
                 break;
             case 'cull':
                 word = t.take().toLowerCase();
