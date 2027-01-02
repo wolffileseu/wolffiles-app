@@ -80,4 +80,5 @@ return [
     'list_support_tickets' => 'Supporttickets',
     'test_title' => 'Het werkt',
     'test_text' => 'Vanaf nu krijg je de berichten die je in je instellingen hebt gekozen.',
+    'account_taken' => 'Dit Discord-account is al gekoppeld aan een ander Wolffiles-account. Koppel het daar eerst los.',
 ];

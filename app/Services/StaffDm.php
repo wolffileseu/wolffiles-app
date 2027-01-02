@@ -63,6 +63,9 @@ class StaffDm
     /** Nach einer Flut wird länger gesammelt. */
     private const LONG_WINDOW = 900;
 
+    /** So lange gelten die Zähler: auch wenn der Worker stundenlang steht, kommt danach eine Zusammenfassung. */
+    private const KEEP = 3 * 86400;
+
     /** @var array<string, array{Model, ?int}> In dieser Anfrage entstanden, wird nach der Antwort eingereiht */
     private array $pending = [];
 
@@ -184,7 +187,7 @@ class StaffDm
     private function count(string $window, ?int $actor): void
     {
         foreach (array_filter(["staff-dm:count:{$window}", $actor ? "staff-dm:count:{$window}:{$actor}" : null]) as $key) {
-            Cache::add($key, 0, 7200);
+            Cache::add($key, 0, self::KEEP);
             $count = Cache::increment($key);
         }
         if (Cache::get("staff-dm:count:{$window}") > self::LIMIT) {

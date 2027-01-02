@@ -80,4 +80,5 @@ return [
     'list_support_tickets' => 'Support-Tickets',
     'test_title' => 'Es funktioniert',
     'test_text' => 'Ab jetzt bekommst du die Nachrichten, die du in den Einstellungen ausgewählt hast.',
+    'account_taken' => 'Dieses Discord-Konto ist schon mit einem anderen Wolffiles-Konto verbunden. Trenne es zuerst dort.',
 ];

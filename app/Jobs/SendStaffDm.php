@@ -77,6 +77,10 @@ class SendStaffDm implements ShouldQueue
 
         if ($result === 'sent') {
             Cache::put("staff-dm:sent:{$nonce}", 1, now()->addDay());
+        }
+        $user->refresh(); // Discord kann dauern: inzwischen geänderte Einstellungen nicht überschreiben
+
+        if ($result === 'sent') {
             if ($test && StaffDm::settings($user)['error']) {
                 StaffDm::store($user, StaffDm::settings($user)['kinds']); // geht wieder: Sperre aufheben
             }

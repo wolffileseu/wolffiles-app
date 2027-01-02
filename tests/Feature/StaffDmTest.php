@@ -25,11 +25,13 @@ use App\Models\User;
 use App\Models\WikiArticle;
 use App\Models\WikiRevision;
 use App\Models\WikiTalkMessage;
+use App\Services\MultipartUploadService;
 use App\Services\StaffDm;
 use App\Support\StaffDmMessage;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -540,4 +542,110 @@ it('keeps removing the profile picture out of the upload form and lists every se
     foreach ($links[1] as $id) {
         expect($html)->toContain('id="'.$id.'"');
     }
+});
+
+it('announces every way to upload exactly once', function (string $way, bool $trusted) {
+    discordFake();
+    Storage::fake('s3');
+    Role::create(['name' => 'admin', 'guard_name' => 'web']);
+    Schema::table('files', fn ($t) => $t->timestamp('reviewed_at')->nullable());
+    Schema::table('file_screenshots', fn ($t) => [$t->string('original_name')->nullable(), $t->string('source')->nullable(), $t->timestamps()]);
+    dmTable('social_media_channels', ['is_active', 'provider', 'events']);
+    DB::table('categories')->insert(['id' => 1, 'name' => 'Maps', 'slug' => 'maps']);
+    $this->bob->forceFill(['is_trusted_uploader' => $trusted ? 1 : null])->save();
+    MultipartUploadService::remember('files/bob.pk3', $this->bob->id, 'files');
+
+    $data = ['title' => 'Oasis', 'category_id' => 1] + (str_contains($way, 'multipart')
+        ? ['file_s3_key' => 'files/bob.pk3', 'file_filename' => 'bob.pk3', 'file_size' => 5]
+        : ['file' => UploadedFile::fake()->create('bob.pk3', 4)]);
+    str_starts_with($way, 'api')
+        ? $this->actingAs($this->bob, 'sanctum')->post('/api/v1/files', $data, ['Accept' => 'application/json'])->assertCreated()
+        : $this->actingAs($this->bob)->post('/upload', $data)->assertRedirect()->assertSessionHasNoErrors();
+
+    Queue::assertPushed(SendStaffDm::class, 1);
+    $messages = sendDms();
+    expect($messages)->toHaveCount(1)
+        ->and($messages[0]['embeds'][0]['title'])->toBe($trusted ? 'Neue Datei ohne Freigabe online' : 'Neuer Upload wartet auf Freigabe')
+        ->and($messages[0]['embeds'][0]['fields'][0]['value'])->toBe('Bob');
+})->with(['web', 'web multipart', 'api', 'api multipart'])->with([false, true]);
+
+it('says nothing about edited posts and comments', function () {
+    dmFile(['status' => 'approved']);
+    DB::table('forum_categories')->insert(['id' => 1, 'name' => 'Mapping', 'slug' => 'mapping', 'is_locked' => 0]);
+    DB::table('forum_threads')->insert(['id' => 1, 'forum_category_id' => 1, 'title' => 'Terrain', 'slug' => 'terrain', 'is_locked' => 0]);
+    DB::table('forum_posts')->insert(['id' => 1, 'forum_thread_id' => 1, 'user_id' => $this->bob->id, 'body' => 'alt']);
+    DB::table('comments')->insert(['id' => 1, 'user_id' => $this->bob->id, 'commentable_type' => File::class, 'commentable_id' => 1, 'body' => 'alt', 'is_approved' => 1]);
+
+    $this->actingAs(dmUser('Mod', [], 'moderator'))->put(route('forum.update-post', 1, false), ['body' => 'neuer Text'])->assertRedirect();
+    duringRequest($this, $this->bob, fn () => Comment::find(1)->update(['body' => 'neu']));
+
+    expect(DB::table('forum_posts')->value('body'))->toBe('neuer Text');
+    Queue::assertNotPushed(SendStaffDm::class);
+});
+
+it('knows an article that was online before as changed', function () {
+    discordFake();
+    dmTable('wiki_articles', ['title', 'slug', 'namespace', 'content', 'wikitext', 'excerpt', 'wiki_category_id', 'user_id', 'status', 'revision_count', 'published_at', 'tags', 'approved_by', 'is_locked']);
+    dmTable('wiki_revisions', ['wiki_article_id', 'user_id', 'title', 'content', 'change_summary', 'revision_number']);
+    dmTable('wiki_categories', ['name']);
+    DB::table('wiki_categories')->insert(['name' => 'Maps']);
+    // Im Admin-Bereich angelegt: ohne Revision
+    DB::table('wiki_articles')->insert(['title' => 'Oasis', 'slug' => 'oasis', 'namespace' => 'main', 'content' => 'alt', 'status' => 'published', 'published_at' => now(), 'user_id' => $this->anna->id, 'revision_count' => 0]);
+
+    $this->actingAs($this->bob)->put(route('wiki.update', WikiArticle::first(), false), ['title' => 'Oasis', 'content' => 'neu', 'wiki_category_id' => 1])->assertSessionHasNoErrors();
+    expect(array_column(array_column(sendDms(), 'embeds'), 0)[0]['title'])->toBe('Geänderter Wiki-Artikel wartet auf Prüfung');
+
+    // Neuer Titel: der WikiArticleObserver speichert dabei selbst noch einmal
+    DB::table('wiki_articles')->update(['status' => 'published']);
+    $this->travel(10)->minutes();
+    $this->put(route('wiki.update', WikiArticle::first(), false), ['title' => 'Oasis 2', 'content' => 'neu', 'wiki_category_id' => 1])->assertSessionHasNoErrors();
+    Queue::assertPushed(SendStaffDm::class, fn ($job) => ! $job->userId && $job->kind === 'guides');
+    expect(sendDms())->toHaveCount(2);
+});
+
+it('still sums up when the worker was down for hours', function () {
+    discordFake();
+    duringRequest($this, $this->bob, fn () => array_map(fn () => dmFile(), range(1, 8)));
+    $this->travel(5)->hours();
+
+    expect(array_map(fn ($m) => $m['embeds'][0]['title'], sendDms()))->toBe(['8 neue: Uploads, die auf Freigabe warten']);
+});
+
+it('counts events that arrive while a summary is pending, and starts anew afterwards', function () {
+    discordFake();
+    duringRequest($this, $this->bob, fn () => array_map(fn () => dmFile(), range(1, 6)));
+    $this->travel(2)->minutes();
+    duringRequest($this, $this->bob, fn () => array_map(fn () => dmFile(), range(1, 2)));
+    $this->travel(2)->minutes();
+    expect(array_map(fn ($m) => $m['embeds'][0]['title'], sendDms()))->toBe(['8 neue: Uploads, die auf Freigabe warten']);
+
+    duringRequest($this, $this->bob, fn () => dmFile(['title' => 'Später']));
+    $this->travel(16)->minutes();
+    $messages = sendDms();
+    expect($messages)->toHaveCount(2)->and($messages[1]['embeds'][0]['description'])->toContain('Später');
+});
+
+it('keeps settings that were changed while Discord was asked', function () {
+    dmFile();
+    Http::fake(['*/channels' => function () {
+        User::find($this->anna->id)->update(['notification_preferences' => ['comments' => 'off', 'discord_dm' => ['kinds' => ['forum'], 'error' => null]]]);
+
+        return Http::response(['code' => 50007], 403);
+    }]);
+    app()->call([new SendStaffDm('uploads', File::class, 1, 2, 'uploads-x', $this->anna->id), 'handle']);
+
+    expect($this->anna->fresh()->notification_preferences)->toBe(['comments' => 'off', 'discord_dm' => ['kinds' => ['forum'], 'error' => 'closed']]);
+});
+
+it('explains when the Discord account belongs to another account', function () {
+    Schema::table('users', fn ($t) => $t->unique('discord_id'));
+    $fake = fn (string $id) => Http::swap(new Factory) ?? Http::fake(['*/oauth2/token' => Http::response(['access_token' => 'x']), '*/users/@me' => Http::response(['id' => $id, 'username' => 'wolf'])]);
+
+    $fake($this->anna->discord_id);
+    $this->actingAs($this->bob)->withCookie('locale', 'de')->get('/auth/discord/callback?code=1')->assertRedirect(route('profile.settings'))->assertSessionHas('error');
+    expect($this->bob->fresh()->discord_id)->toBeNull();
+
+    $fake('12345');
+    $this->get('/auth/discord/callback?code=1')->assertSessionHas('success');
+    expect($this->bob->fresh()->discord_id)->toBe('12345');
 });
