@@ -26,6 +26,7 @@ class FileCommented extends Notification
             'file_id' => $this->file->id,
             'file_title' => $this->file->title,
             'comment_id' => $this->comment->id,
+            'actor_id' => $this->comment->user?->id,
             'commenter_name' => $this->comment->user->name ?? 'Guest',
             'comment_excerpt' => Str::limit($this->comment->body, 100),
             'url' => route('files.show', $this->file),

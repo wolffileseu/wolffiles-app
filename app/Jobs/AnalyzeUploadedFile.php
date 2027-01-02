@@ -153,11 +153,6 @@ class AnalyzeUploadedFile implements ShouldQueue
      */
     private function extractBspForPreview(string $tempPath): void
     {
-        // Only process if the file has a map_name (set during analysis)
-        if (empty($this->file->map_name)) {
-            return;
-        }
-
         // Already has BSP extracted
         if (!empty($this->file->bsp_path)) {
             return;

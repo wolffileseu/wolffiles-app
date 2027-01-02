@@ -35,7 +35,7 @@
                             // For groups: show all OTHER participants
                             $others = $conv->participants
                                 ->where('user_id', '!=', auth()->id())
-                                ->pluck('user.name')
+                                ->pluck('user.display_name')
                                 ->filter()
                                 ->take(3)
                                 ->implode(', ');
@@ -70,12 +70,12 @@
 
                                     @if($latest && $latest->body)
                                         <p class="text-sm text-gray-400 truncate mt-1">
-                                            <span class="text-gray-500">{{ $latest->sender?->name ?? __('messages.dm_user') }}:</span>
+                                            <span class="text-gray-500">{{ $latest->sender?->display_name ?? __('messages.dm_user') }}:</span>
                                             {{ $renderer->toPlainText($latest->body, 100) }}
                                         </p>
                                     @elseif($latest && $latest->attachments_count)
                                         <p class="text-sm text-gray-400 truncate mt-1">
-                                            <span class="text-gray-500">{{ $latest->sender?->name ?? __('messages.dm_user') }}:</span>
+                                            <span class="text-gray-500">{{ $latest->sender?->display_name ?? __('messages.dm_user') }}:</span>
                                             📎 {{ __('messages.dm_files_count', ['count' => $latest->attachments_count]) }}
                                         </p>
                                     @elseif($latest && $latest->isPurged())

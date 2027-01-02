@@ -41,6 +41,7 @@ class NewFileUploaded extends Notification implements ShouldQueue
         return [
             'file_id' => $this->file->id,
             'file_title' => $this->file->title,
+            'actor_id' => $this->uploader?->id,
             'uploader_name' => $this->uploader->name,
             'url' => \App\Support\AdminUrl::to('files/' . $this->file->slug . '/edit'),
         ];

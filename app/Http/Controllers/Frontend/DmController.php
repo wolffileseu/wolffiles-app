@@ -50,9 +50,9 @@ class DmController extends Controller
                 "conversation" => function ($q) {
                     $q->with([
                         "latestMessage" => fn ($q) => $q->withCount(["attachments" => fn ($q) => $q->whereNull("purged_at")]),
-                        "latestMessage.sender:id,name,avatar",
+                        "latestMessage.sender:avatar,".User::NAME_COLUMNS,
                         "participants" => function ($q2) {
-                            $q2->whereNull("left_at")->with("user:id,name,avatar");
+                            $q2->whereNull("left_at")->with("user:avatar,".User::NAME_COLUMNS);
                         },
                     ]);
                 },
@@ -89,12 +89,12 @@ class DmController extends Controller
 
         // Load messages with sender + edits
         $messages = $conversation->messages()
-            ->with(["sender:id,name,avatar", "attachments"])
+            ->with(["sender:avatar,".User::NAME_COLUMNS, "attachments"])
             ->orderBy("created_at")
             ->get();
 
         $participants = $conversation->participants()
-            ->with("user:id,name,avatar")
+            ->with("user:avatar,".User::NAME_COLUMNS)
             ->whereNull("left_at")
             ->get();
 
@@ -117,7 +117,7 @@ class DmController extends Controller
     {
         $recipientId = $request->query("to");
         $recipient = $recipientId
-            ? User::find($recipientId)
+            ? User::where("is_active", true)->find($recipientId)
             : null;
 
         // Load all active users (excluding self) for the recipient suggestions datalist.
@@ -125,6 +125,7 @@ class DmController extends Controller
         // If you scale to thousands of users, switch to AJAX search.
         $allUsers = User::query()
             ->select("id", "name")
+            ->where("is_active", true)
             ->where("id", "!=", Auth::id())
             ->orderBy("name")
             ->get();
@@ -291,7 +292,7 @@ class DmController extends Controller
         $settings = $this->policy->getOrCreateSettings($user);
 
         // Loaded blocks: blockerships I created
-        $blocks = PmUserBlock::with("blocked:id,name")
+        $blocks = PmUserBlock::with("blocked:".User::NAME_COLUMNS)
             ->where("blocker_id", $user->id)
             ->orderByDesc("created_at")
             ->get();
@@ -300,6 +301,7 @@ class DmController extends Controller
         $alreadyBlockedIds = $blocks->pluck("blocked_id")->push($user->id)->all();
         $allUsers = User::query()
             ->select("id", "name")
+            ->where("is_active", true)
             ->whereNotIn("id", $alreadyBlockedIds)
             ->orderBy("name")
             ->get();

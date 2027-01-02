@@ -22,15 +22,15 @@ class HomeController extends Controller
         $latestFiles = Cache::remember('home_latest', 300, function () {
             return File::familyHeads()
                 ->orderByDesc('created_at')
-                ->with(['category', 'screenshots', 'user', 'familyMembers:id,family_id,youtube_id'])
+                ->with(['category', 'screenshots', 'familyMembers:id,family_id,youtube_id'])
                 ->limit(12)->get();
-        });
+        })->load('user'); // frisch, damit Gesperrte sofort „User Blocked“ zeigen
 
         $latestPosts = Cache::remember('home_posts', 600, function () {
-            return Post::where('is_published', true)->with(['user', 'clan'])
+            return Post::where('is_published', true)->with(['clan'])
                 ->orderByDesc('published_at')
                 ->limit(5)->get();
-        });
+        })->load('user');
 
         $categories = Cache::remember('home_categories', 900, function () {
             return Category::whereNull('parent_id')

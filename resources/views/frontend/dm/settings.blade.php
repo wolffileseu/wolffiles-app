@@ -143,7 +143,7 @@
                         @foreach($blocks as $block)
                             <li class="flex items-center gap-3 p-4">
                                 <div class="flex-1 min-w-0">
-                                    <div class="text-white font-medium">{{ $block->blocked->name ?? __('messages.dm_user') }}</div>
+                                    <div class="text-white font-medium">{{ $block->blocked?->display_name ?? __('messages.dm_user') }}</div>
                                     @if($block->reason)
                                         <div class="text-xs text-gray-400 mt-0.5">{{ $block->reason }}</div>
                                     @endif

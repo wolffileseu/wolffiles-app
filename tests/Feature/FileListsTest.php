@@ -27,7 +27,7 @@ beforeEach(function () {
     Schema::table('favorites', fn (Blueprint $t) => $t->integer('user_id')->nullable());
     (require database_path('migrations/2026_02_10_122517_create_permission_tables.php'))->up();
     $tables = [
-        'users' => ['name', 'email', 'locale', 'last_activity_at', 'bio', 'website', 'avatar', 'clan', 'favorite_games', 'discord_username', 'telegram_username', 'notification_preferences', 'birthday_day', 'birthday_month', 'password', 'data_export_ready'],
+        'users' => ['deleted_by', 'name', 'email', 'locale', 'last_activity_at', 'bio', 'website', 'avatar', 'clan', 'favorite_games', 'discord_username', 'telegram_username', 'notification_preferences', 'birthday_day', 'birthday_month', 'password', 'data_export_ready'],
         'activity_logs' => ['user_id', 'action', 'subject_type', 'subject_id', 'properties', 'ip_address'],
         'reports' => ['user_id', 'reportable_type', 'reportable_id', 'reason', 'description', 'status'],
         'lua_scripts' => ['user_id', 'status'], 'tracker_players' => ['claimed_by_user_id', 'last_seen_at'], 'tracker_servers' => ['claimed_by_user_id', 'is_online', 'last_seen_at'],
@@ -171,8 +171,10 @@ it('shows public lists on the profile, but not for blocked people or closed acco
     DB::table('users')->where('id', $this->owner->id)->update(['is_active' => false]);
     $this->get($address)->assertNotFound();
     $this->get($profile)->assertDontSee('Server maps');
-    DB::table('users')->where('id', $this->owner->id)->update(['is_active' => true, 'deleted_at' => now()]);
+    DB::table('users')->where('id', $this->owner->id)->update(['is_active' => true, 'deleted_at' => now(), 'deleted_by' => 'admin']);
     $this->get($address)->assertNotFound();
+    DB::table('users')->where('id', $this->owner->id)->update(['deleted_by' => 'self']); // selbst gelöscht: die Liste bleibt
+    $this->get($address)->assertOk()->assertSee('User Deleted')->assertDontSee('Wolf<', false);
 });
 
 it('lets moderators hide a public list that was reported', function () {

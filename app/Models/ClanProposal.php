@@ -21,7 +21,7 @@ class ClanProposal extends Model
 
     protected $casts = ['reviewed_at' => 'datetime'];
 
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
+    public function user(): BelongsTo { return $this->belongsTo(User::class)->withTrashed(); }
     public function reviewer(): BelongsTo { return $this->belongsTo(User::class, 'reviewed_by'); }
     public function createdTrackerClan(): BelongsTo { return $this->belongsTo(TrackerClan::class, 'created_tracker_clan_id'); }
 

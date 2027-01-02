@@ -21,7 +21,7 @@ class TrackerScrim extends Model
         return ['scheduled_at' => 'datetime'];
     }
 
-    public function createdBy(): BelongsTo { return $this->belongsTo(User::class, 'created_by_user_id'); }
+    public function createdBy(): BelongsTo { return $this->belongsTo(User::class, 'created_by_user_id')->withTrashed(); }
     public function clan(): BelongsTo { return $this->belongsTo(TrackerClan::class, 'clan_id'); }
 
     public function scopeOpen($query) { return $query->where('status', 'open'); }

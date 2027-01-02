@@ -40,7 +40,7 @@ class DiscordWebhookService
                     ],
                     [
                         'name' => 'Uploaded by',
-                        'value' => $file->user->name ?? 'Unknown',
+                        'value' => $file->user?->display_name ?? 'Unknown',
                         'inline' => true,
                     ],
                 ],

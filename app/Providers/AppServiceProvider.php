@@ -71,6 +71,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Gesperrte Konten kommen auch mit einem alten API-Schlüssel nicht mehr rein
+        \Laravel\Sanctum\Sanctum::authenticateAccessTokensUsing(fn ($token, bool $valid) => $valid && $token->tokenable?->is_active !== false);
+
         // Admin-Bildspalten: keine exists()-Prüfung je Zeile. Bei Hetzner S3 ist das
         // ein HTTP-Request pro Bild (Wallpapers/Partner-Links: ~1,7 s pro Seite).
         \Filament\Tables\Columns\ImageColumn::configureUsing(

@@ -31,12 +31,12 @@ class ForumPost extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     public function editor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'edited_by');
+        return $this->belongsTo(User::class, 'edited_by')->withTrashed();
     }
 
     /** Adresse des Beitrags, auch wenn er nicht auf der ersten Seite steht. */

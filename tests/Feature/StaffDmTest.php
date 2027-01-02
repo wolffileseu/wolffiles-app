@@ -717,7 +717,7 @@ it('shows who wrote a forum post, with picture, role and numbers', function () {
     $url = route('forum.thread', ['mapping', 'terrain'], false);
     $guest = $this->get($url)->assertOk()
         ->assertSee('avatars/b.jpg')->assertSee('Wölfe')->assertSee('Thread starter')->assertSee('Legend')
-        ->assertSee('Deleted user')->assertDontSee('forum-quote')->assertDontSee('bob@example.com')->getContent();
+        ->assertSee('User Deleted')->assertDontSee('forum-quote')->assertDontSee('bob@example.com')->getContent();
     expect(substr_count($guest, '>Admin<'))->toBe(1); // Anna hat nur super_admin
 
     $this->actingAs($this->anna)->withCookie('locale', 'de')->get($url)->assertOk()

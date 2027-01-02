@@ -37,7 +37,7 @@ $canManageServer = auth()->check() && (
                         <span class="inline-flex items-center gap-1">{{ __('site.operator') }}
                             <a href="{{ route('clan.show', $server->clan->tracker_clan_id ?: $server->clan->slug) }}" class="text-amber-400 hover:text-amber-300 font-medium">{{ $server->clan->display_tag }} {{ $server->clan->name }}</a>
                         </span>
-                    @elseif($server->claimedByUser)
+                    @elseif($server->claimedByUser && ! $server->claimedByUser->isGone())
                         <span class="inline-flex items-center gap-1">{{ __('site.operator') }}
                             <a href="{{ route('profile.show', $server->claimedByUser->id) }}" class="text-amber-400 hover:text-amber-300 font-medium">{{ $server->claimedByUser->name }}</a>
                         </span>

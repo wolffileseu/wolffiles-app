@@ -13,7 +13,7 @@ class Report extends Model
         'reason', 'description', 'status', 'resolved_by', 'resolution_note',
     ];
 
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
+    public function user(): BelongsTo { return $this->belongsTo(User::class)->withTrashed(); }
     public function reportable(): MorphTo { return $this->morphTo(); }
     public function resolver(): BelongsTo { return $this->belongsTo(User::class, 'resolved_by'); }
 }

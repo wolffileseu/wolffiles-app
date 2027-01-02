@@ -45,7 +45,7 @@ class LuaScript extends Model
 
     public function getRouteKeyName(): string { return 'slug'; }
 
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
+    public function user(): BelongsTo { return $this->belongsTo(User::class)->withTrashed(); }
     public function category(): BelongsTo { return $this->belongsTo(Category::class); }
     public function reviewer(): BelongsTo { return $this->belongsTo(User::class, 'reviewed_by'); }
     public function screenshots(): HasMany { return $this->hasMany(LuaScriptScreenshot::class)->orderBy('sort_order'); }

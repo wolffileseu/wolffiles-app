@@ -28,7 +28,7 @@ class ForumThread extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     public function posts(): HasMany
@@ -48,7 +48,7 @@ class ForumThread extends Model
 
     public function lastPostUser(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'last_post_user_id');
+        return $this->belongsTo(User::class, 'last_post_user_id')->withTrashed();
     }
 
     public function incrementViews(): void

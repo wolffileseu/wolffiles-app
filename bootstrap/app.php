@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->web(prepend: [\App\Http\Middleware\NoSessionForCrawlers::class], append: [
             \App\Http\Middleware\SecurityHeaders::class,
+            \App\Http\Middleware\LogoutBlockedUsers::class,
             \App\Http\Middleware\TrackUserActivity::class,
             \App\Http\Middleware\SetLocale::class,
         ]);

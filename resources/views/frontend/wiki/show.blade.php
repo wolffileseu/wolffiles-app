@@ -65,6 +65,6 @@
     @php $edited = $text->updated_at ?? $article->updated_at; @endphp
     <div class="wiki-lastedit">
         {{ __('site.wiki_last_edited', ['date' => $edited->translatedFormat('d. F Y'), 'time' => $edited->format('H:i')]) }}
-        <strong>{{ $text->editor?->name ?? $article->user?->name ?? __('site.unknown_lower') }}</strong> {{ __('site.wiki_views_revisions', ['views' => $article->view_count + 1, 'revisions' => $article->revision_count]) }}
+        <strong>{{ $text->editor?->display_name ?? $article->user?->display_name ?? __('site.unknown_lower') }}</strong> {{ __('site.wiki_views_revisions', ['views' => $article->view_count + 1, 'revisions' => $article->revision_count]) }}
     </div>
 </x-layouts.wiki>

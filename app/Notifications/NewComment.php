@@ -41,6 +41,7 @@ class NewComment extends Notification implements ShouldQueue
     {
         return [
             'comment_id' => $this->comment->id,
+            'actor_id' => $this->comment->user?->id,
             'commenter_name' => $this->comment->user->name,
             'commentable_title' => $this->commentableTitle,
             'body' => Str::limit($this->comment->body, 100),

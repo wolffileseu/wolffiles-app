@@ -25,7 +25,7 @@ class WikiArticleTranslation extends Model
 
     public function editor()
     {
-        return $this->belongsTo(User::class, 'updated_by');
+        return $this->belongsTo(User::class, 'updated_by')->withTrashed();
     }
 
     /** Fertiges HTML; fehlt es (nach einem Umbau des Parsers), wird es hier einmal erzeugt und gemerkt. */

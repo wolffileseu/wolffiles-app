@@ -94,8 +94,8 @@ class SendDailyDigest extends Command
             ->where('ratings.user_id', '!=', $user->id)
             ->whereBetween('ratings.created_at', [$from, $until])
             ->orderBy('ratings.created_at')
-            ->get(['files.title', 'users.name', 'ratings.rating'])
-            ->map(fn ($r) => ['title' => $r->title, 'user' => $r->name, 'rating' => (int) $r->rating])
+            ->get(['files.title', 'ratings.user_id', 'ratings.rating'])
+            ->map(fn ($r) => ['title' => $r->title, 'user' => User::label(User::withTrashed()->find($r->user_id)), 'rating' => (int) $r->rating])
             ->all();
     }
 
@@ -105,7 +105,7 @@ class SendDailyDigest extends Command
         $result = [];
 
         Comment::query()
-            ->with(['user:id,name', 'commentable'])
+            ->with(['user:'.\App\Models\User::NAME_COLUMNS, 'commentable'])
             ->where('is_approved', true)
             ->whereBetween('created_at', [$from, $until])
             ->orderBy('created_at')
@@ -117,7 +117,7 @@ class SendDailyDigest extends Command
                 }
                 $result[$ownerId][] = [
                     'title' => $c->commentable->title ?? $c->commentable->name ?? '—',
-                    'user'  => $c->user?->name ?? '—',
+                    'user'  => $c->user?->display_name ?? '—',
                     'body'  => \Illuminate\Support\Str::limit(strip_tags($c->body), 120),
                 ];
             });

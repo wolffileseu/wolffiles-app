@@ -86,7 +86,7 @@ class SocialMediaService
             'url' => route('files.show', $file),
             'category' => $file->category->name ?? 'Unknown',
             'file_size' => $file->file_size_formatted ?? '-',
-            'uploader' => $file->user->name ?? 'Unknown',
+            'uploader' => $file->user?->display_name ?? 'Unknown',
             'thumbnail_url' => $file->screenshots?->first()?->url,
             'image_url' => $file->screenshots?->first()?->url,
         ];
@@ -123,7 +123,7 @@ class SocialMediaService
             'title' => $file->title,
             'description' => $file->description ?? '',
             'url' => route('files.show', $file),
-            'author' => $file->author ?? $file->user->name ?? 'Unknown',
+            'author' => $file->author ?? $file->user?->display_name ?? 'Unknown',
             'download_count' => $file->download_count ?? 0,
             'rating' => $file->average_rating ?? null,
             'image_url' => $file->screenshots?->first()?->url,
@@ -190,7 +190,7 @@ class SocialMediaService
             'title' => $post->title ?? 'News',
             'description' => Str::limit(strip_tags($post->excerpt ?? $post->content ?? ''), 200),
             'url' => route('posts.show', $post),
-            'author' => $post->user->name ?? 'Wolffiles.eu',
+            'author' => $post->user?->display_name ?? 'Wolffiles.eu',
             'image_url' => $post->featured_image ? Storage::disk('s3')->url($post->featured_image) : null,
             'published_at' => $post->published_at?->format('d.m.Y H:i') ?? now()->format('d.m.Y H:i'),
         ];
