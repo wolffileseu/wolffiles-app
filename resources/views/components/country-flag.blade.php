@@ -3,7 +3,7 @@
 $code = strtolower(trim($code));
 @endphp
 @if($code)
-<img src="https://flagcdn.com/{{ $code }}.svg"
+<img src="/images/flags/{{ $code }}.svg"
      alt="{{ $country ?? strtoupper($code) }}"
      title="{{ $country ?? strtoupper($code) }}"
      width="{{ $size }}"

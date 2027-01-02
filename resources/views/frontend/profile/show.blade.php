@@ -322,7 +322,7 @@
                         @foreach($claimedPlayers as $p)
                         <a href="{{ route('tracker.player.show', $p) }}" class="fcard flex items-center gap-3 bg-gray-900 border border-gray-700 rounded-lg p-3 hover:border-amber-500">
                             @if($p->country_code)
-                                <img src="https://flagcdn.com/{{ strtolower($p->country_code) }}.svg" class="w-6 h-4 rounded-sm flex-shrink-0" alt="{{ $p->country_code }}">
+                                <img src="/images/flags/{{ strtolower($p->country_code) }}.svg" class="w-6 h-4 rounded-sm flex-shrink-0" alt="{{ $p->country_code }}">
                             @endif
                             <div class="min-w-0 flex-1">
                                 <div class="text-amber-400 font-mono text-sm truncate">{{ $p->name_clean ?? $p->name }}</div>

@@ -7,6 +7,42 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.83 – 2027-01-02
+
+### Verbessert
+- 3D-Ansicht der Maps für Handy und Tablet neu: Hoch- und Querformat, linker Daumen bewegt, rechter schaut, Knöpfe für hoch, runter und schneller, Menü und eine kurze Erklärung beim ersten Start.
+- 3D-Ansicht: schärferes Bild auf feinen Bildschirmen, automatisch gröber auf langsamen Geräten; Vollbild-Knopf; alle Texte in 8 Sprachen.
+
+### Behoben
+- 3D-Ansicht: Im Laufmodus fällt man nicht mehr durch den Boden, und Wände stehen dort, wo man sie sieht.
+- 3D-Ansicht: Schließen beendet sie wirklich. Bei Ladefehlern oder zu wenig Speicher kommt eine Meldung mit „Erneut versuchen“ statt eines endlosen Ladebalkens.
+- 3D-Ansicht: Flächen sind beim Laden grau statt pink; Cmd-Kürzel am Mac lassen keine Taste mehr hängen; im schmalen Fenster bleibt der Schließen-Knopf sichtbar.
+- Deploy: Der Build nutzt keinen gemeinsamen Zwischenspeicher in `/tmp` mehr; eine fremde Datei dort ließ ihn abbrechen.
+
+## 2.1.82 – 2027-01-02
+
+### Neu
+- Private Discord-Nachrichten fürs Team: Admins und Moderatoren wählen im Profil, worüber der Bot ihnen schreibt (wartende Uploads, Kommentare, Forum, Demos, Lua, Tutorials und Wiki, Meldungen, Clans, Kontakt, Fehlerberichte, Support-Tickets, Virenfunde). Am Anfang ist alles aus.
+- Kommen viele Ereignisse auf einmal, gibt es eine Zusammenfassung; Importe melden nichts (außer Virenfunden).
+- Kann der Bot jemandem nicht schreiben, steht der Grund in den Einstellungen; mit „Testnachricht senden“ geht es wieder an.
+
+### Geändert
+- Profil-Einstellungen: neue Seitenleiste, die den gelesenen Abschnitt markiert, am Handy als Zeile zum Wischen.
+- Alle Flaggen kommen vom eigenen Server statt von flagcdn.com.
+
+### Behoben
+- Flaggen in Auswahllisten und im Admin-Bereich werden auch unter Windows angezeigt (vorher nur „GB“).
+- Spieler- und Server-Banner zeigen wieder die Flagge; die Bilder dafür fehlten.
+- Ein neues Profilbild ersetzt das alte; vorher wurde nur das alte gelöscht.
+
+## 2.1.81 – 2027-01-02
+
+### Sicherheit
+- Anmeldung mit Discord strenger geprüft: Die Antwort muss zum Besucher gehören, und nur bestätigte E-Mail-Adressen zählen.
+
+### Behoben
+- Ein Discord-Konto, das schon mit einem anderen Konto verbunden ist, ergab einen Serverfehler. Jetzt steht dort, was zu tun ist.
+
 ## 2.1.80 – 2027-01-02
 
 ### Neu

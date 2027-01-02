@@ -69,7 +69,7 @@
                             {{ $idx + 1 }}.
                         </span>
                         @if($server->country_code)
-                            <img src="https://flagcdn.com/{{ strtolower($server->country_code) }}.svg"
+                            <img src="/images/flags/{{ strtolower($server->country_code) }}.svg"
                                  alt="{{ $server->country_code }}"
                                  class="w-4 h-3 rounded-sm flex-shrink-0"
                                  loading="lazy">

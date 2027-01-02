@@ -49,7 +49,7 @@
                     <label class="block text-xs uppercase tracking-wide text-gray-400 mb-1.5">{{ __('messages.country') }}</label>
                     <div class="flex items-center gap-2">
                         @if($player->country_code)
-                            <img src="https://flagcdn.com/{{ strtolower($player->country_code) }}.svg" class="w-6 h-4 rounded-sm flex-shrink-0" alt="{{ $player->country_code }}">
+                            <img src="/images/flags/{{ strtolower($player->country_code) }}.svg" class="w-6 h-4 rounded-sm flex-shrink-0" alt="{{ $player->country_code }}">
                         @endif
                         <select name="country_code" class="w-full bg-gray-900 border border-gray-600 text-gray-200 px-3 py-2 rounded-lg text-sm focus:outline-none focus:border-amber-500">
                             <option value="">{{ __('site.none') }}</option>

@@ -9,7 +9,7 @@
 
 <div class="relative" x-data="{ open: false }" @click.away="open = false">
     <button @click="open = !open" class="flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-gray-700/50 transition-colors">
-        <img src="https://flagcdn.com/{{ $currentLang['country'] ?? 'gb' }}.svg"
+        <img src="/images/flags/{{ $currentLang['country'] ?? 'gb' }}.svg"
              alt="{{ $currentLang['name'] }}"
              width="22" height="16"
              class="inline-block rounded-sm shadow-sm"
@@ -31,7 +31,7 @@
         @foreach($available as $code => $lang)
         <a href="{{ request()->fullUrlWithQuery(['lang' => $code]) }}"
            class="flex items-center gap-3 px-4 py-2 text-sm transition-colors {{ $code === $currentLocale ? 'bg-amber-600/20 text-amber-400' : 'text-gray-300 hover:bg-gray-700 hover:text-white' }}">
-            <img src="https://flagcdn.com/{{ $lang['country'] ?? $code }}.svg"
+            <img src="/images/flags/{{ $lang['country'] ?? $code }}.svg"
                  alt="{{ $lang['name'] }}"
                  width="20" height="15"
                  class="inline-block rounded-sm shadow-sm"
