@@ -24,7 +24,7 @@ it('finds the folder with the lightmaps of a map', function () {
     }
     MapAssetIndex::forget(7);
     expect(MapAssetIndex::lightmapFolder(7, 'umrush'))->toBe('(um)rush')
-        ->and(MapAssetIndex::lightmapFolder(7, 'anders'))->toBeString();
+        ->and(MapAssetIndex::lightmapFolder(7, 'anders'))->toBeNull();
 });
 
 it('tells the 3D viewer the folder name with the map', function () {
