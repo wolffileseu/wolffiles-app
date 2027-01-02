@@ -10,7 +10,11 @@ Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `D
 ## 2.1.87 – 2027-01-02
 
 ### Geändert
-- Discord-Nachrichten fürs Team: Eine private Nachricht wird sofort gemeldet statt erst nach 3 Minuten. Wer sie in dieser Zeit schon auf der Website geöffnet hatte, bekam bisher gar nichts. Schreibt jemand gleich weiter, kommt dafür eine gesammelte Meldung.
+- Discord-Nachrichten fürs Team kommen sofort statt erst nach 3 Minuten. Treffen mehr als 5 einer Art kurz hintereinander ein, wird der Rest zu einer Nachricht zusammengefasst.
+- Startseite, Hall of Fame: Die Listen „Meiste Downloads“ und „Top bewertet“ zeigen 10 Dateien. Für „Top bewertet“ zählt schon die erste Bewertung; viele gute Bewertungen stehen vor einer einzelnen.
+
+### Behoben
+- Eine private Nachricht wurde gar nicht auf Discord gemeldet, wenn man sie in den ersten 3 Minuten schon auf der Website geöffnet hatte.
 
 ## 2.1.86 – 2027-01-02
 

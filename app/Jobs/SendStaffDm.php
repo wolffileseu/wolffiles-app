@@ -112,7 +112,7 @@ class SendStaffDm implements ShouldQueue
     {
         $count = $dm->countFor($this->window, $user->id);
         $single = fn () => StaffDmMessage::single($this->kind, $this->class, $this->id, $this->actor, $user);
-        if ($this->kind !== 'pm' && $count <= StaffDm::LIMIT) {
+        if ($this->kind !== 'pm' && $count <= 1) {
             return $single();
         }
 
