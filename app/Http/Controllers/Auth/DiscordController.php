@@ -15,13 +15,18 @@ class DiscordController extends Controller
     /**
      * Redirect to Discord OAuth
      */
-    public function redirect()
+    public function redirect(Request $request)
     {
+        // Gehört die Antwort später wirklich zu diesem Besucher? Sonst ließe sich ein fremdes Discord unterschieben.
+        $state = Str::random(40);
+        $request->session()->put('discord_state', $state);
+
         $params = http_build_query([
             'client_id' => config('services.discord.client_id'),
             'redirect_uri' => config('services.discord.redirect'),
             'response_type' => 'code',
             'scope' => 'identify email',
+            'state' => $state,
         ]);
 
         return redirect('https://discord.com/api/oauth2/authorize?' . $params);
@@ -32,12 +37,15 @@ class DiscordController extends Controller
      */
     public function callback(Request $request)
     {
+        $state = $request->session()->pull('discord_state');
+
         if ($request->has('error')) {
             return redirect()->route('login')->with('error', __('site.discord_login_cancelled'));
         }
 
-        $code = $request->get('code');
-        if (!$code) {
+        $code = $request->query('code');
+        $returned = $request->query('state');
+        if (! is_string($code) || $code === '' || ! is_string($state) || ! is_string($returned) || ! hash_equals($state, $returned)) {
             return redirect()->route('login')->with('error', __('site.invalid_discord_response'));
         }
 
@@ -68,13 +76,18 @@ class DiscordController extends Controller
         $discordUser = $userResponse->json();
         $discordId = $discordUser['id'];
         $discordUsername = $discordUser['username'];
-        $discordEmail = $discordUser['email'] ?? null;
+        // Nur eine von Discord bestätigte Adresse beweist, wem sie gehört
+        $discordEmail = ($discordUser['verified'] ?? false) === true ? ($discordUser['email'] ?? null) : null;
         $discordAvatar = isset($discordUser['avatar'])
             ? "https://cdn.discordapp.com/avatars/{$discordId}/{$discordUser['avatar']}.png"
             : null;
 
         // If user is logged in → link Discord account
         if (Auth::check()) {
+            if (User::where('discord_id', $discordId)->whereKeyNot(Auth::id())->exists()) {
+                return redirect()->route('profile.settings')->with('error', __('site.discord_used_by_other_account'));
+            }
+
             Auth::user()->update([
                 'discord_id' => $discordId,
                 'discord_username' => $discordUsername,
@@ -89,6 +102,10 @@ class DiscordController extends Controller
         // Or find by email
         if (!$user && $discordEmail) {
             $user = User::where('email', $discordEmail)->first();
+            // Ist dort schon ein anderes Discord verbunden, wird es nicht still ersetzt
+            if ($user && $user->discord_id) {
+                return redirect()->route('login')->with('error', __('site.discord_login_link_first'));
+            }
             if ($user) {
                 $user->update([
                     'discord_id' => $discordId,

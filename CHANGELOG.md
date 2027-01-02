@@ -7,6 +7,14 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.81 – 2027-01-02
+
+### Sicherheit
+- Anmeldung mit Discord strenger geprüft: Die Antwort muss zum Besucher gehören, und nur bestätigte E-Mail-Adressen zählen.
+
+### Behoben
+- Ein Discord-Konto, das schon mit einem anderen Konto verbunden ist, ergab einen Serverfehler. Jetzt steht dort, was zu tun ist.
+
 ## 2.1.80 – 2027-01-02
 
 ### Neu

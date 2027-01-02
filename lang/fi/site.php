@@ -348,6 +348,8 @@ return [
     'direct_message' => 'Yksityisviesti',
     'disabled' => 'Poistettu käytöstä',
     'disconnect' => 'Katkaise yhteys',
+    'discord_used_by_other_account' => 'Tämä Discord-tili on jo yhdistetty toiseen Wolffiles-tiliin. Katkaise yhteys ensin siellä.',
+    'discord_login_link_first' => 'Tällä sähköpostiosoitteella on jo tili. Kirjaudu salasanallasi ja yhdistä Discord profiilissasi.',
     'discord_account_connected' => 'Discord-tili yhdistetty!',
     'discord_account_disconnected' => 'Discord-tilin yhteys poistettu.',
     'discord_account_has_no_email_please_register' => 'Discord-tililläsi ei ole sähköpostia. Rekisteröidy ensin sähköpostilla ja yhdistä sitten Discord.',
