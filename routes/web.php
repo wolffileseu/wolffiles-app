@@ -399,6 +399,8 @@ Route::get('/bsp-proxy/{file_id}', function (int $file_id) {
     return response()->stream(function () use ($s3, $file) {
         echo $s3->get($file->bsp_path);
     }, 200, [
+        // Ordner der Lichtkarten (maps/<Name>/lm_0000.tga), in der .bsp selbst steht der Name nicht
+        'X-Map-Name' => rawurlencode(App\Services\MapAssetIndex::lightmapFolder($file_id, pathinfo($file->bsp_path, PATHINFO_FILENAME)) ?? ''),
         'Content-Type' => 'application/octet-stream',
         'Content-Disposition' => 'inline',
         'Cache-Control' => 'public, max-age=86400',

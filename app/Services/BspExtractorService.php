@@ -434,9 +434,9 @@ class BspExtractorService
                     $isImage = (bool) preg_match('/\.(png|jpe?g|tga)$/i', $rel);
                     $stem = $isImage ? SharedAssetIndex::stem($rel) : null;
                     if ($stem !== null && $seen !== null) $seen[$stem] = true;
-                    // .shader immer mitnehmen (klein; andere Maps verweisen auf ihre Shader, siehe SharedShaderIndex)
-                    $isShader = str_ends_with(strtolower($rel), '.shader');
-                    if ($only !== null && ! $isShader && ($stem === null || ! isset($only[$stem]))) continue;
+                    // Shader, Modelle und Lichtkarten immer mitnehmen (andere Maps verweisen auf ihre Shader, siehe SharedShaderIndex)
+                    $always = preg_match('/\.(shader|md3|skin)$/i', $rel) || self::isLightmap($rel);
+                    if ($only !== null && ! $always && ($stem === null || ! isset($only[$stem]))) continue;
                 }
 
                 $data = $zip->getFromIndex($i);
@@ -444,12 +444,12 @@ class BspExtractorService
 
                 $fileExt = strtolower(pathinfo($rel, PATHINFO_EXTENSION));
                 if ($fileExt === 'tga' && $hasConvert) {
-                    [$data, $newExt] = $this->convertTga($data, $tempDir) ?? [$data, 'tga'];
+                    [$data, $newExt] = $this->convertTga($data, $tempDir, self::isLightmap($rel)) ?? [$data, 'tga'];
                     $rel = preg_replace('/\.tga$/i', '.' . $newExt, $rel);
                     $fileExt = $newExt;
                 }
 
-                if (!in_array($fileExt, ['jpg', 'jpeg', 'png', 'tga', 'shader'])) continue;
+                if (!in_array($fileExt, ['jpg', 'jpeg', 'png', 'tga', 'shader', 'md3', 'skin'])) continue;
 
                 try {
                     $disk->put("{$basePath}/{$rel}", $data, 'public');
@@ -508,21 +508,27 @@ class BspExtractorService
         return null;
     }
 
+    /** Lichtkarte? Sie wird viermal heller gezeichnet, in einem JPG sähe man dann bunte Flecken. */
+    public static function isLightmap(string $rel): bool
+    {
+        return (bool) preg_match('#^maps/[^/]+/lm_\d+\.#i', $rel);
+    }
+
     /**
-     * TGA -> PNG (mit Alpha, 32 bit) bzw. JPG (24 bit). Ohne -flip: ImageMagick
+     * TGA -> PNG (mit Alpha, 32 bit, oder $lossless) bzw. JPG (24 bit). Ohne -flip: ImageMagick
      * wertet die Ausrichtung im TGA-Header selbst aus.
      *
      * @return array{0: string, 1: string}|null [Daten, Endung]
      */
-    private function convertTga(string $data, string $tempDir): ?array
+    private function convertTga(string $data, string $tempDir, bool $lossless = false): ?array
     {
         $hasAlpha = strlen($data) >= 18 && (ord($data[16]) === 32 || (ord($data[17]) & 0x0F) > 0);
         $in = $tempDir . '/' . Str::random(12) . '.tga';
-        $outExt = $hasAlpha ? 'png' : 'jpg';
+        $outExt = $hasAlpha || $lossless ? 'png' : 'jpg';
         $out = $in . '.' . $outExt;
         file_put_contents($in, $data);
         try {
-            $cmd = $hasAlpha
+            $cmd = $outExt === 'png'
                 ? sprintf('convert %s PNG32:%s 2>/dev/null', escapeshellarg($in), escapeshellarg($out))
                 : sprintf('convert %s -quality 90 JPG:%s 2>/dev/null', escapeshellarg($in), escapeshellarg($out)); // Format explizit, sonst bleibt bei "x.tga.jpg" TGA
             exec($cmd, $o, $ret);
