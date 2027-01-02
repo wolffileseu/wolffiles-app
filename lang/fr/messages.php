@@ -901,7 +901,7 @@ return [
     'export_not_ready' => 'L’export n’est pas encore prêt, veuillez patienter.',
     'delete_account_title' => 'Supprimer le compte',
     'delete_account_description' => 'Cette action est irréversible. Votre compte et toutes vos données personnelles seront définitivement supprimés.',
-    'delete_keeps_uploads' => 'Vos fichiers resteront (anonymisés)',
+    'delete_keeps_uploads' => 'Vos fichiers restent et passent à l’équipe Wolffiles. Vos messages et commentaires affichent « Utilisateur supprimé ».',
     'delete_removes_profile' => 'Profil, avatar et données personnelles seront supprimés',
     'delete_removes_messages' => 'Les messages privés seront supprimés',
     'delete_account_button' => 'Supprimer définitivement le compte',

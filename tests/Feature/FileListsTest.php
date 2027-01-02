@@ -33,7 +33,7 @@ beforeEach(function () {
         'lua_scripts' => ['user_id', 'status'], 'tracker_players' => ['claimed_by_user_id', 'last_seen_at'], 'tracker_servers' => ['claimed_by_user_id', 'is_online', 'last_seen_at'],
         'clans' => ['name'], 'clan_managers' => ['clan_id', 'user_id'], 'forum_posts' => ['user_id', 'body'],
         'badges' => ['slug', 'name', 'description', 'icon', 'color', 'criteria_type', 'is_active', 'sort_order', 'criteria_value'], 'user_badges' => ['user_id', 'badge_id', 'earned_at'],
-        'notifications' => ['type', 'notifiable_type', 'notifiable_id', 'data', 'read_at'], 'pm_conversations' => ['last_message_at'],
+        'notifications' => ['type', 'notifiable_type', 'notifiable_id', 'data', 'read_at'], 'pm_conversations' => ['last_message_at'], 'pm_messages' => ['sender_id', 'body'],
         'pm_conversation_participants' => ['conversation_id', 'user_id', 'left_at', 'last_read_at', 'muted'],
         'wallpapers' => ['is_active', 'sort_order'], 'menus' => ['location'], 'site_stats' => ['key', 'value'], 'partner_links' => ['is_active', 'sort_order'],
         'fastdl_clans' => ['leader_user_id', 'is_active'], 'fastdl_clan_admins' => ['clan_id', 'user_id'], 'settings' => ['key', 'type', 'value'], 'seasonal_events' => ['is_active', 'starts_at', 'ends_at'],
@@ -439,7 +439,7 @@ it('leaves the heart alone', function () {
     $this->get('/my/favorites')->assertRedirect('/login');
 });
 
-it('puts the lists into the export and removes them with the account', function () {
+it('puts the lists into the export and removes them with the user row', function () {
     $list = fileList($this->owner, files: [1, 4], visibility: 'public');
     $list->items()->where('file_id', 4)->first()->update(['note' => 'mine']);
     DB::table('files')->where('id', 4)->update(['status' => 'rejected']);
@@ -454,10 +454,8 @@ it('puts the lists into the export and removes them with the account', function 
     expect($data['file_lists'][0]['name'])->toBe('Server maps')->and($data['file_lists'][0]['files'][0]['title'])->toBe('Oasis Night')
         ->and($data['file_lists'][0]['files'][1])->toMatchArray(['title' => null, 'url' => null, 'note' => 'mine'])->and($data['forum_posts'][0]['body'])->toBe('Hello');
 
-    $this->owner->forceFill(['password' => 'Secret-word-1'])->save();
-    $this->actingAs($this->owner)->delete('/my/settings', ['password' => 'Secret-word-1'])->assertRedirect('/');
-    expect(FileList::count())->toBe(0)->and(DB::table('file_list_items')->count())->toBe(0);
-
+    // Konto löschen auf beiden Seiten: DeleteAccountTest
+    $this->owner->fileLists()->delete();
     fileList($this->other, 'Gone with the row', [1]);
     DB::table('users')->where('id', $this->other->id)->delete();
     expect(FileList::count())->toBe(0);

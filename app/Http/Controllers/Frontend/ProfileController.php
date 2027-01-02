@@ -147,9 +147,7 @@ class ProfileController extends Controller
         $request->validate(["password" => ["required", "current_password"]], [], ["password.userDeletion"]);
         $user = auth()->user();
         auth()->logout();
-        if ($user->avatar && Storage::disk("s3")->exists($user->avatar)) { Storage::disk("s3")->delete($user->avatar); }
-        $user->fileLists()->delete(); // das Konto wird nur als gelöscht markiert
-        $user->delete();
+        app(\App\Actions\DeleteUserAccount::class)->execute($user);
         $request->session()->invalidate();
         $request->session()->regenerateToken();
         return redirect("/");

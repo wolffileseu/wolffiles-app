@@ -28,7 +28,7 @@ class GenerateUserDataExport implements ShouldQueue
             ],
             'uploads'      => $this->user->files()->select('id','title','description','created_at','download_count','file_size')->get()->toArray(),
             'forum_posts'  => method_exists($this->user, 'forumPosts') ? $this->user->forumPosts()->select('id','body','created_at')->get()->toArray() : [],
-            'messages_sent'=> method_exists($this->user, 'sentMessages') ? $this->user->sentMessages()->select('id','subject','body','created_at')->get()->toArray() : [],
+            'messages_sent'=> \App\Models\Pm\PmMessage::where('sender_id', $this->user->id)->select('id','body','created_at')->get()->toArray(),
             'file_lists'   => $this->fileLists(),
         ];
 

@@ -189,7 +189,7 @@
                 @foreach($file->comments as $comment)
                     <div class="border-b border-gray-700 py-4 last:border-0">
                         <div class="flex items-center space-x-2 mb-2">
-                            <span class="font-medium text-amber-400">{{ $comment->user?->name }}</span><x-birthday-cake :user="$comment->user" />
+                            <span class="font-medium text-amber-400">{{ $comment->user?->name ?? __('messages.forum_deleted_user') }}</span><x-birthday-cake :user="$comment->user" />
                             <x-dm-button :user="$comment->user" />
                             <span class="text-gray-500 text-xs">{{ $comment->created_at->diffForHumans() }}</span>
                             @if(auth()->check() && (auth()->id() === $comment->user_id || auth()->user()->isModerator()))
