@@ -14,6 +14,12 @@ it('names the game type only when it is clear', function () {
         ->and(MapFacts::mapType(['Oasis'], ['wolfmp']))->toBeNull()
         ->and(MapFacts::mapType(['Oasis'], []))->toBeNull()
         ->and(MapFacts::mapType(['actfast', 'jtj', 'tjena', "TJ's Beach"], []))->toBeNull()
+        ->and(MapFacts::mapType(['radarhns'], ['wolfmp']))->toBe('hns')
+        ->and(MapFacts::mapType(['adlernest_hns'], []))->toBe('hns')
+        ->and(MapFacts::mapType(['KRHNS_b3a'], []))->toBe('hns')
+        ->and(MapFacts::mapType(['beach', '^7ET Beach ^2H&S'], []))->toBe('hns')
+        ->and(MapFacts::mapType(['x', "Hide 'n Seek Arena"], []))->toBe('hns')
+        ->and(MapFacts::mapType(['johns_house', 'bahns', '2hide', 'mp_seekersdream'], []))->toBeNull()
         ->and(MapFacts::mapType(['ctf_trickjump'], []))->toBeNull() // widersprüchlich
         ->and(MapFacts::mapType(['ctf_pack'], [], 3))->toBeNull();
 });
