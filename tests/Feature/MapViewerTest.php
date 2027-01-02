@@ -2,6 +2,7 @@
 
 use App\Models\File;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Str;
 
 /** 3D-Ansicht ohne den Rest der Dateiseite, samt dem Teil am Ende des body. */
 function mapViewer(string $locale, string $map = 'oasis'): string
@@ -31,6 +32,21 @@ it('has every element the 3D viewer script asks for', function () {
     expect($ids[1])->not->toBeEmpty();
     foreach (array_unique($ids[1]) as $id) {
         expect($html)->toContain("id=\"{$id}\"");
+    }
+});
+
+it('has every text the 3D viewer script asks for', function () {
+    $config = Str::between(mapViewer('en'), 'window.bspConfig', '</script>');
+    preg_match_all('/\btext\.([a-z_]+)/', file_get_contents(public_path('js/bsp-viewer/viewer.js')), $keys);
+    expect($keys[1])->toContain('jump', 'crouch');
+    foreach (array_unique($keys[1]) as $key) {
+        expect($config)->toMatch('/[^a-z_]'.$key.'[^a-z_]/');
+    }
+});
+
+it('explains walking and flying in every language', function () {
+    foreach (siteLocales() as $locale) {
+        expect(mapViewer($locale))->toContain('bsp-when-walking', __('site.map3d_crouch'), __('site.map3d_walk_or_fly'));
     }
 });
 

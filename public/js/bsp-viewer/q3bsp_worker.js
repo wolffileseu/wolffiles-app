@@ -111,6 +111,7 @@ q3bsp.parse = function(src, tesselationLevel) {
     var verts = q3bsp.readVerts(header.lumps[10], src);
     var meshVerts = q3bsp.readMeshVerts(header.lumps[11], src);
     faces = q3bsp.readFaces(header.lumps[13], src);
+    var walk = q3bsp.readWalkData(header.lumps[7], src, faces, verts, shaders);
     
     q3bsp.compileMap(verts, faces, meshVerts, lightmaps, shaders, tesselationLevel);
     
@@ -144,11 +145,49 @@ q3bsp.parse = function(src, tesselationLevel) {
             brushSides: brushSides,
             surfaces: shaders,
             visBuffer: visBuffer,
-            visSize: visSize
+            visSize: visSize,
+            models: walk.models,
+            patches: walk.patches
         }
     });
-    
-    
+
+
+};
+
+// Nur fürs Laufen (bsp-walk.js): Teile mit eigener Entity und die Punkte gebogener Flächen.
+// Muss vor compileMap laufen, das die Flächen umbaut.
+q3bsp.readWalkData = function(lump, src, faces, verts, shaders) {
+    var models = [], patches = [];
+
+    src.seek(lump.offset);
+    for(var i = 0; i < Math.floor(lump.length / 40); ++i) {
+        models.push({
+            min: [ src.readFloat(), src.readFloat(), src.readFloat() ],
+            max: [ src.readFloat(), src.readFloat(), src.readFloat() ],
+            face: src.readLong(), faceCount: src.readLong(),
+            brush: src.readLong(), brushCount: src.readLong()
+        });
+    }
+
+    for(var i = 0; i < faces.length; ++i) {
+        var face = faces[i], width = face.size[0], height = face.size[1];
+        if(face.type != 2 || !(shaders[face.shader].contents & 0x10001) || width < 3 || height < 3) { continue; }
+        var points = [], lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+        for(var j = 0; j < width * height; ++j) {
+            var pos = verts[face.vertex + j].pos;
+            points.push(pos.slice());
+            for(var k = 0; k < 3; ++k) {
+                lo[k] = Math.min(lo[k], pos[k]);
+                hi[k] = Math.max(hi[k], pos[k]);
+            }
+        }
+        patches.push({
+            face: i, width: width, height: height, points: points, lo: lo, hi: hi,
+            contents: shaders[face.shader].contents, flags: shaders[face.shader].flags
+        });
+    }
+
+    return { models: models, patches: patches };
 };
 
 // Read all lump headers

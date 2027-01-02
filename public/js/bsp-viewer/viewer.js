@@ -4,8 +4,8 @@
 var bspViewer = {
     open: false, active: false, touch: false, locked: false,
     map: null, walk: null, gl: null, canvas: null, projMat: null,
-    yaw: 3, pitch: 0, cameraPosition: [0, 0, 0], velocity: [0, 0, 0],
-    keys: {}, hold: { up: false, down: false }, sprint: false, prevJump: false,
+    yaw: 3, pitch: 0, cameraPosition: [0, 0, 0], velocity: [0, 0, 0], spawn: null,
+    keys: {}, hold: { up: false, down: false }, sprint: false, jumpTap: false,
     joystick: { id: null, x: 0, y: 0, dx: 0, dy: 0 },
     look: { id: null, x: 0, y: 0 },
     moveSpeed: 400, farClip: 4096, noclip: true, ratio: 1
@@ -19,6 +19,8 @@ var bspViewer = {
     var SLOW_FPS = 28;
     var STALL_MS = 90000;       // so lange darf beim Laden nichts passieren
     var JOY_RADIUS = 50;
+    var MOUSE = 5 * 0.022 * Math.PI / 180; // wie im Spiel: sensitivity 5, m_yaw 0.022 Grad
+    var EYES = 40;              // Augen über dem Ursprung der Spielfigur
     var $ = function (id) { return document.getElementById(id); };
     var root = $('bsp-viewer'), stage = $('bsp-stage');
     var frame = 0, stallTimer = 0, shaderRequest = null, closeWatcher = null, pageState = null;
@@ -155,19 +157,33 @@ var bspViewer = {
     }
 
     function goToSpawn(entities) {
-        var names = ['info_player_deathmatch', 'info_player_start', 'team_CTF_bluespawn', 'info_player_allied', 'info_player_intermission'];
-        var name = names.find(function (n) { return entities && entities[n] && entities[n][0]; });
-        var spawn = name && entities[name][0];
-        if (!spawn || !spawn.origin) return;
-        v.cameraPosition = [0, 1, 2].map(function (i) { return parseFloat(spawn.origin[i]); });
-        if (spawn.angle) v.yaw = (parseFloat(spawn.angle) + 90) * Math.PI / 180;
+        v.spawn = findSpawn(entities, ['info_player_deathmatch', 'info_player_start', 'team_CTF_bluespawn', 'info_player_allied', 'info_player_intermission']);
+        if (v.spawn) lookFrom(v.spawn);
+    }
+
+    function findSpawn(entities, names) {
+        for (var i = 0; i < names.length; i++) {
+            var spawn = entities && entities[names[i]] && entities[names[i]][0];
+            if (!spawn || !spawn.origin) continue;
+            var turned = spawn.angles ? String(spawn.angles).split(' ')[1] : spawn.angle; // ohne Angabe 0
+            // Der Ursprung einer Spielfigur liegt 24 über ihren Füßen; das Spiel setzt sie 9 höher ab
+            return { origin: [spawn.origin[0], spawn.origin[1], spawn.origin[2] + 9], yaw: (parseFloat(turned) || 0) * Math.PI / 180 };
+        }
+        return null;
+    }
+
+    function lookFrom(spawn) {
+        v.cameraPosition = [spawn.origin[0], spawn.origin[1], spawn.origin[2] + EYES];
+        v.yaw = spawn.yaw;
     }
 
     function play(bsp, keepPosition) {
         clearTimeout(stallTimer);
         if (v.gl.getError() === v.gl.OUT_OF_MEMORY) return fail('memory');
-        v.walk = new BSPWalk(bsp);
-        if (!v.noclip) v.walk.enter(v.cameraPosition);
+        v.walk = new BSPWalk(bsp, v.map.entities);
+        v.walk.safe = v.spawn && v.spawn.origin;
+        v.walk.calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!v.noclip) v.walk.place(v.cameraPosition);
         $('bsp-loading').hidden = true;
         v.active = true;
         setClass('is-playing', true);
@@ -191,10 +207,10 @@ var bspViewer = {
         v.active = v.locked = false;
         v.map = v.walk = v.gl = v.canvas = shaderRequest = null;
         v.velocity = [0, 0, 0];
-        v.sprint = false;
+        setSprint(false);
         releaseAll();
         ['is-playing', 'is-locked', 'is-lockless'].forEach(function (name) { setClass(name, false); });
-        $('bsp-sprint').setAttribute('aria-pressed', 'false');
+        $('bsp-stamina').hidden = true;
         $('bsp-wire').setAttribute('aria-pressed', 'false');
         $('bsp-fps').textContent = '-- FPS';
         if (!canvas) return;
@@ -225,20 +241,22 @@ var bspViewer = {
         if (v.active) draw(); // neue Größe leert das Bild, sonst flackert es beim Drehen
     }
 
-    // 72° von oben nach unten; im Hochformat mehr, damit es von links nach rechts mindestens 50° bleiben
+    // Wie ET: Legacy: 90° Breite bei 4:3, also fest 73,74° von oben nach unten, breite Bildschirme sehen seitlich mehr.
+    // Im Hochformat mehr, damit es von links nach rechts mindestens 50° bleiben.
     function setProjection() {
         var aspect = v.canvas.width / v.canvas.height;
-        var fov = Math.max(72 * Math.PI / 180, Math.min(100 * Math.PI / 180, 2 * Math.atan(Math.tan(25 * Math.PI / 180) / aspect)));
+        var fov = Math.max(2 * Math.atan(0.75), Math.min(100 * Math.PI / 180, 2 * Math.atan(Math.tan(25 * Math.PI / 180) / aspect)));
         mat4.perspective(v.projMat, fov, aspect, 1.0, v.farClip);
     }
 
     function loop(now) {
         frame = requestAnimationFrame(loop);
         now = performance.now();
-        var dt = Math.min((now - v.lastTime) / 1000, 0.05);
+        var dt = Math.min((now - v.lastTime) / 1000, 0.1);
         v.lastTime = now;
         measure(now);
         move(dt);
+        if (!v.noclip && fps.frames % 6 === 0) showValues(); // Tempo mitzeigen
         v.map.updateVisibility(v.cameraPosition);
         draw();
     }
@@ -263,12 +281,32 @@ var bspViewer = {
     }
 
     function move(dt) {
-        // Q3: X = vorne, Y = links, Z = oben. Vorwärts bleibt waagerecht, auch beim Blick nach unten.
-        var k = v.keys, cos = Math.cos(v.yaw), sin = Math.sin(v.yaw);
+        var k = v.keys;
         var forward = (k.w ? 1 : 0) - (k.s ? 1 : 0) - v.joystick.dy;
         var side = (k.d ? 1 : 0) - (k.a ? 1 : 0) + v.joystick.dx;
         var up = k[' '] || v.hold.up, down = k.c || v.hold.down;
         var sprint = k.shift || v.sprint;
+        if (v.noclip) fly(Math.min(dt, 0.05), forward, side, up, down, sprint);
+        else walk(dt, forward, side, up, down, sprint);
+    }
+
+    function walk(dt, forward, side, up, down, sprint) {
+        // Schräg voll ausgeschlagen heißt im Spiel beide Tasten: den Kreis des Joysticks auf ein Quadrat ziehen
+        var most = Math.max(Math.abs(forward), Math.abs(side)), stretch = most && Math.min(Math.hypot(forward, side), 1) / most;
+        var steps = v.walk.advance(dt, {
+            forward: forward * stretch, side: side * stretch, jump: !!up || v.jumpTap, crouch: !!down, sprint: !!sprint, yaw: v.yaw, pitch: v.pitch
+        });
+        if (steps) v.jumpTap = false;
+        v.cameraPosition = v.walk.eye;
+        if (v.sprint && v.walk.stamina <= 50) setSprint(false); // Knopf springt heraus, sonst käme die Ausdauer nie zurück
+        var left = v.walk.stamina / BSPWalk.MAX_STAMINA;
+        $('bsp-stamina').hidden = left === 1;
+        $('bsp-stamina').firstElementChild.style.transform = 'scaleX(' + left + ')';
+    }
+
+    function fly(dt, forward, side, up, down, sprint) {
+        // Q3: X = vorne, Y = links, Z = oben. Vorwärts bleibt waagerecht, auch beim Blick nach unten.
+        var cos = Math.cos(v.yaw), sin = Math.sin(v.yaw);
         var wish = [cos * forward + sin * side, sin * forward - cos * side, (up ? 1 : 0) - (down ? 1 : 0)];
 
         var length = Math.hypot(wish[0], wish[1], wish[2]);
@@ -281,23 +319,17 @@ var bspViewer = {
                 v.velocity[i] *= Math.max(0, 1 - 8 * dt);
                 if (Math.abs(v.velocity[i]) < 0.5) v.velocity[i] = 0;
             }
-            if (v.noclip) v.cameraPosition[i] += v.velocity[i] * dt;
+            v.cameraPosition[i] += v.velocity[i] * dt;
         }
-
-        if (!v.noclip) {
-            var amount = Math.min(1, Math.hypot(wish[0], wish[1]));
-            v.walk.step(dt, { wishDir: [wish[0], wish[1]], speed: 320 * (amount || 1), jump: !!up && !v.prevJump, sprint: !!sprint });
-            for (var j = 0; j < 3; j++) v.cameraPosition[j] = v.walk.position[j];
-        }
-        v.prevJump = !!up;
     }
 
     function draw() {
-        // Q3-Koordinaten nach OpenGL drehen, dann zur Kamera schieben (+57 Augenhöhe)
-        var view = mat4.create(), gl = v.gl, p = v.cameraPosition;
-        mat4.rotateX(view, view, v.pitch - Math.PI / 2);
+        // Q3-Koordinaten nach OpenGL drehen, dann zur Kamera schieben
+        var view = mat4.create(), gl = v.gl, p = v.cameraPosition, sway = !v.noclip && v.walk;
+        if (sway) mat4.rotateZ(view, view, sway.viewRoll);
+        mat4.rotateX(view, view, v.pitch + (sway ? sway.viewPitch : 0) - Math.PI / 2);
         mat4.rotateZ(view, view, -v.yaw + Math.PI / 2);
-        mat4.translate(view, view, [-p[0], -p[1], -p[2] - 57]);
+        mat4.translate(view, view, [-p[0], -p[1], -p[2]]);
         gl.viewport(0, 0, v.canvas.width, v.canvas.height);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         v.map.draw(view, v.projMat);
@@ -306,19 +338,31 @@ var bspViewer = {
     // ── Einstellungen ───────────────────────────────────────────────────────
 
     function showValues() {
-        var values = { noclip: v.noclip ? text.on : text.off, far: v.farClip, speed: Math.round(v.moveSpeed) };
+        var values = { noclip: v.noclip ? text.on : text.off, far: v.farClip, speed: Math.round(v.noclip || !v.walk ? v.moveSpeed : v.walk.speed) };
         root.querySelectorAll('[data-bsp]').forEach(function (el) { el.textContent = values[el.dataset.bsp]; });
         $('bsp-noclip').setAttribute('aria-pressed', String(v.noclip));
         $('bsp-up').setAttribute('aria-label', v.noclip ? text.up : text.jump);
-        $('bsp-down').hidden = !v.noclip;
+        $('bsp-down').setAttribute('aria-label', v.noclip ? text.down : text.crouch);
+        setClass('is-walking', !v.noclip);
+    }
+
+    function setSprint(on) {
+        v.sprint = on;
+        $('bsp-sprint').setAttribute('aria-pressed', String(on));
     }
 
     function toggleNoclip() {
         if (!v.active) return;
         v.noclip = !v.noclip;
         v.velocity = [0, 0, 0];
-        v.hold.down = false;
-        if (!v.noclip) v.walk.enter(v.cameraPosition);
+        v.jumpTap = false;
+        $('bsp-stamina').hidden = true;
+        if (!v.noclip) {
+            // Noch nicht geflogen: Der erste Blick auf die Map hängt oft in der Luft, das Spiel beginnt beim Team
+            var team = v.spawn && v.cameraPosition[2] === v.spawn.origin[2] + EYES && findSpawn(v.map.entities, ['team_CTF_bluespawn', 'team_CTF_redspawn']);
+            if (team) lookFrom(team);
+            v.walk.place(v.cameraPosition);
+        }
         showValues();
     }
 
@@ -386,6 +430,7 @@ var bspViewer = {
 
     function releaseAll() {
         v.keys = {};
+        v.jumpTap = false;
         v.hold.up = v.hold.down = false;
         v.look.id = null;
         $('bsp-up').classList.remove('is-down');
@@ -442,6 +487,7 @@ var bspViewer = {
         $('bsp-' + name).addEventListener('pointerdown', function (e) {
             try { this.setPointerCapture(e.pointerId); } catch (err) { /* Finger schon wieder weg */ }
             v.hold[name] = true;
+            if (name === 'up') v.jumpTap = true; // auch ein ganz kurzer Druck zählt
             this.classList.add('is-down');
         });
     });
@@ -468,10 +514,7 @@ var bspViewer = {
     }
     onPress('bsp-close', closeViewer);
     onPress('bsp-menu', function () { toggleMenu(!root.classList.contains('is-menu')); });
-    onPress('bsp-sprint', function () {
-        v.sprint = !v.sprint;
-        this.setAttribute('aria-pressed', String(v.sprint));
-    });
+    onPress('bsp-sprint', function () { setSprint(!v.sprint); });
     $('bsp-error-close').addEventListener('click', closeViewer);
     $('bsp-hint-ok').addEventListener('click', hideHint);
     $('bsp-show-hint').addEventListener('click', function () { toggleMenu(false); if (v.active) $('bsp-hint').hidden = false; });
@@ -498,9 +541,10 @@ var bspViewer = {
         v.look.id = null;
         setClass('is-locked', v.locked);
     });
-    document.addEventListener('mousemove', function (e) { if (v.locked) turn(e.movementX, e.movementY, 0.003); });
+    document.addEventListener('mousemove', function (e) { if (v.locked) turn(e.movementX, e.movementY, MOUSE); });
     stage.addEventListener('wheel', function (e) {
         e.preventDefault();
+        if (!v.noclip) return; // beim Laufen gilt das Tempo des Spiels
         v.moveSpeed = clamp(v.moveSpeed - e.deltaY * 0.5, 50, 2000);
         showValues();
     }, { passive: false });
@@ -515,9 +559,10 @@ var bspViewer = {
             return closeViewer();
         }
         v.keys[key] = true;
+        if (key === ' ' && !e.repeat) v.jumpTap = true;
         if (e.target === $('bsp-bright') && key.indexOf('arrow') === 0) return;
         if (['w', 'a', 's', 'd', ' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', '+', '=', '-', '_'].indexOf(key) >= 0) e.preventDefault();
-        if (key === 'v') toggleNoclip();
+        if (key === 'v' && !e.repeat) toggleNoclip();
         if (key === '+' || key === '=') setFarClip(v.farClip * 2);
         if (key === '-' || key === '_') setFarClip(v.farClip / 2);
     });
