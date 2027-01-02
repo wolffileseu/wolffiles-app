@@ -50,6 +50,17 @@
         </nav>
     @endif
 
+    @if($files->isNotEmpty())
+        <nav class="wiki-related" aria-labelledby="wiki-files-title">
+            <h2 id="wiki-files-title">{{ __('seo.files_about') }}</h2>
+            <ul>
+                @foreach($files as $f)
+                    <li><a href="{{ route('files.show', $f) }}">{{ $f->display_title }}</a></li>
+                @endforeach
+            </ul>
+        </nav>
+    @endif
+
     {{-- Last edited footer --}}
     @php $edited = $text->updated_at ?? $article->updated_at; @endphp
     <div class="wiki-lastedit">

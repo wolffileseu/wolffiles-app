@@ -4,7 +4,7 @@
     $sections = ApiDocs::sections();
     $badge = fn ($method) => $method === 'GET' ? 'bg-green-500/20 text-green-400' : 'bg-blue-500/20 text-blue-400';
 @endphp
-<x-layouts.app :title="__('api.title')" :seo="['description' => __('api.intro'), 'og:title' => __('api.title'), 'og:description' => __('api.intro')]">
+<x-layouts.app :title="__('api.title')" :seo="['description' => __('api.intro')]">
 <div id="api-docs" class="max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
 
     <h1 class="text-3xl font-bold text-amber-400 mb-2">{{ __('api.title') }}</h1>

@@ -52,7 +52,7 @@ class CategoryController extends Controller
         $typeCounts = FileSearch::typeCounts($category);
 
         // #30 SEO
-        $seo = SeoService::forCategory($category);
+        $seo = SeoService::forCategory($category, $files->total());
 
         return view('frontend.categories.show', compact('category', 'files', 'seo', 'typeCounts'));
     }

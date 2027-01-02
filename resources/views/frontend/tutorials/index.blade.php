@@ -1,4 +1,4 @@
-<x-layouts.app :title="__('site.tutorials')">
+<x-layouts.app :seo="['empty' => $tutorials->isEmpty()]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="flex justify-between items-center mb-8">
             <h1 class="text-3xl font-bold text-white">🎓 {{ __('site.tutorials') }}</h1>
@@ -49,7 +49,7 @@
                         @endphp
                         @if($ytId)
                             <div class="relative">
-                                <img src="https://img.youtube.com/vi/{{ $ytId }}/mqdefault.jpg" alt="{{ $tutorial->title }}" class="w-full h-40 object-cover">
+                                <img loading="lazy" src="https://img.youtube.com/vi/{{ $ytId }}/mqdefault.jpg" alt="{{ $tutorial->title }}" class="w-full h-40 object-cover">
                                 <div class="absolute inset-0 flex items-center justify-center bg-black/40">
                                     <svg class="w-12 h-12 text-white opacity-80" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                                 </div>

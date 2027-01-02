@@ -355,8 +355,6 @@ class TrackerController extends Controller
             $row->label = $row->engine_family === 'unknown' ? __('site.unknown') : (EngineVersionParser::FAMILY_LABELS[$row->engine_family] ?? $row->engine_family);
         }
 
-        $payload['seo'] = ['og:url' => route('tracker.servers')];
-
         return view('frontend.tracker.servers', $payload);
     }
 

@@ -54,10 +54,9 @@ class OmnibotController extends Controller
             'lastSync' => $index['last_sync'] ? \Carbon\Carbon::parse($index['last_sync']) : null,
             'repo' => 'https://github.com/'.GitHub::repo(),
             'seo' => [
-                'og:title' => __('omnibot.seo_title_'.$game),
-                'description' => $text = __('omnibot.seo_text_'.$game, ['count' => $usable]),
-                'og:description' => $text,
-                'og:url' => route('tools.omnibot', $game === 'et' ? [] : ['game' => $game]),
+                'title' => __('omnibot.seo_title_'.$game),
+                'description' => __('omnibot.seo_text_'.$game, ['count' => $usable]),
+                'canonical' => route('tools.omnibot', $game === 'et' ? [] : ['game' => $game]),
             ],
         ]);
     }

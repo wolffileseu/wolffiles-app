@@ -1,4 +1,4 @@
-<x-layouts.app :title="($player->name_clean ?: __('site.player')) . ' - '.__('messages.player_profile')">
+<x-layouts.app :title="($player->name_clean ?: __('site.player')) . ' - '.__('messages.player_profile')" :seo="\App\Services\SeoService::forPlayer($player)">
 <div class="max-w-7xl mx-auto px-4 py-8">
 
     <a href="{{ route('tracker.players') }}" class="text-amber-400 hover:text-amber-300 text-sm">&larr; {{ __('messages.back_to_players') }}</a>
@@ -10,7 +10,7 @@
                 <div class="flex items-center gap-3">
                     <h1 class="text-2xl font-bold text-white flex items-center gap-2 flex-wrap">
                         @if($player->avatar_url)
-                            <img src="{{ $player->avatar_url }}" class="w-10 h-10 rounded-full object-cover border-2 border-amber-500/40 inline-block flex-shrink-0" alt="{{ __('messages.avatar') }}">
+                            <img width="40" height="40" src="{{ $player->avatar_url }}" class="w-10 h-10 rounded-full object-cover border-2 border-amber-500/40 inline-block flex-shrink-0" alt="{{ __('messages.avatar') }}">
                         @endif
                         <span>{!! ($liveNameHtml ?? null) ?: ($player->name_html ?: e($player->name_clean ?: __('site.unknown'))) !!}</span>
                         @if($player->display_name)
@@ -631,7 +631,7 @@
                         @php $classCfg = config('tracker-classes.'.($latestMatchStats->class ?? -1)); @endphp
                         @if($classCfg)
                             <div class="flex items-center gap-2">
-                                <img src="/img/tracker/classes/{{ $classCfg['icon'] }}"
+                                <img width="24" height="24" src="/img/tracker/classes/{{ $classCfg['icon'] }}"
                                      alt="{{ $classCfg['name'] }}"
                                      class="w-6 h-6 object-contain"
                                      loading="lazy">
@@ -759,7 +759,7 @@
                         @php $cfg = config('tracker-weapons.'.$w->weapon_bit); @endphp
                         @if($cfg)
                         <div class="flex items-center gap-3 bg-gray-800/60 rounded-lg p-2.5 hover:bg-gray-800 transition">
-                            <img src="/img/tracker/weapons/{{ $cfg['icon'] }}"
+                            <img width="40" height="40" src="/img/tracker/weapons/{{ $cfg['icon'] }}"
                                  alt="{{ $cfg['name'] }}"
                                  class="w-10 h-10 object-contain flex-shrink-0"
                                  loading="lazy">
@@ -875,7 +875,7 @@
                         {{-- Class icon column --}}
                         <div class="flex-shrink-0 w-12 flex flex-col items-center pt-1">
                             @if($classCfg)
-                                <img src="/img/tracker/classes/{{ $classCfg['icon'] }}"
+                                <img width="40" height="40" src="/img/tracker/classes/{{ $classCfg['icon'] }}"
                                      alt="{{ $classCfg['name'] }}"
                                      title="{{ $classCfg['name'] }}"
                                      class="w-10 h-10 object-contain opacity-90"
@@ -981,7 +981,7 @@
                         @if($evUrl)
                             @if($ev->type === 'screenshot')
                                 <a href="{{ $evUrl }}" target="_blank" rel="noopener">
-                                    <img src="{{ $evUrl }}" class="w-32 h-20 sm:w-40 sm:h-24 object-cover rounded border border-red-500/30 hover:border-red-400 transition" alt="{{ $ev->caption }}">
+                                    <img width="128" height="80" loading="lazy" src="{{ $evUrl }}" class="w-32 h-20 sm:w-40 sm:h-24 object-cover rounded border border-red-500/30 hover:border-red-400 transition" alt="{{ $ev->caption }}">
                                 </a>
                             @else
                                 <a href="{{ $evUrl }}" target="_blank" rel="noopener"

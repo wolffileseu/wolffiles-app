@@ -1,4 +1,4 @@
-<x-layouts.app :title="$luaScript->title">
+<x-layouts.app :title="$luaScript->title" :seo="\App\Services\SeoService::forLua($luaScript)">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <nav class="text-sm text-gray-400 mb-6">
             <a href="{{ route('home') }}" class="hover:text-amber-400">{{ __('messages.home') }}</a> /

@@ -6,7 +6,7 @@
 <div class="mb-6">
     <div id="fileStage" class="relative w-full rounded-lg border border-gray-700 overflow-hidden bg-gray-800" style="aspect-ratio: 16/9;">
         @if($file->primary_image_url)
-            <img src="{{ $file->primary_image_url }}" alt="{{ $file->display_title }}" class="w-full h-full" id="mainImage" style="aspect-ratio: 16/9;">
+            <img src="{{ $file->primary_image_url }}" alt="{{ __('seo.shot_alt', ['name' => $file->display_title, 'n' => 1]) }}" class="w-full h-full" id="mainImage" width="1280" height="720" fetchpriority="high" style="aspect-ratio: 16/9;">
         @endif
         @if($youtube)
             <button type="button" id="playVideo" data-youtube="{{ $youtube }}"
@@ -22,12 +22,12 @@
         <div class="flex space-x-2 mt-4 overflow-x-auto">
             @if($youtube)
                 <button type="button" id="videoThumb" class="relative shrink-0 w-24 h-16 rounded overflow-hidden border-2 border-transparent hover:border-amber-400 bg-gray-700" aria-label="{{ __('messages.watch_video') }}">
-                    @if($file->thumbnail_url)<img src="{{ $file->thumbnail_url }}" alt="" class="w-full h-full object-cover" width="96" height="64">@endif
+                    @if($file->thumbnail_url)<img loading="lazy" src="{{ $file->thumbnail_url }}" alt="" class="w-full h-full object-cover" width="96" height="64">@endif
                     <span class="absolute inset-0 flex items-center justify-center text-white text-xl" style="background: rgba(185, 28, 28, 0.55);" aria-hidden="true">▶</span>
                 </button>
             @endif
             @foreach($file->screenshots as $screenshot)
-                <img src="{{ $screenshot->thumbnail_url }}" alt="{{ __('site.screenshot_of_name', ['name' => $file->title]) }}" data-full="{{ $screenshot->url }}"
+                <img src="{{ $screenshot->thumbnail_url }}" alt="{{ __('seo.shot_alt', ['name' => $file->title, 'n' => $loop->iteration]) }}" data-full="{{ $screenshot->url }}"
                      class="file-thumb shrink-0 w-24 h-16 object-cover rounded cursor-pointer border-2 border-transparent hover:border-amber-400" width="96" height="64" loading="lazy">
             @endforeach
         </div>

@@ -1,4 +1,4 @@
-<x-layouts.app>
+<x-layouts.app :seo="$seo">
 <div class="max-w-4xl mx-auto px-4 py-8" x-data="serverConfigurator()">
 
     <a href="{{ route('hosting.index') }}" class="text-amber-500 hover:text-amber-400 text-sm mb-4 inline-block">{{ __('messages.hosting_back_to_overview') }}</a>

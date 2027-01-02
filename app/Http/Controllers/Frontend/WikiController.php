@@ -15,6 +15,8 @@ use App\Services\StaffDm;
 use App\Services\Wiki\HtmlToWikitext;
 use App\Services\Wiki\WikiHtml;
 use App\Services\Wiki\WikitextDiff;
+use App\Support\RelatedFiles;
+use App\Support\StructuredData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -99,6 +101,7 @@ class WikiController extends Controller
             'text' => $text,
             'bodyHtml' => WikiHtml::present($text->html(), $text->locale, auth()->user()?->can('update', $article) ? $article : null),
             'related' => $related,
+            'files' => RelatedFiles::forArticle($article),
             'seo' => $this->seo($article, $text),
         ]);
     }
@@ -107,14 +110,21 @@ class WikiController extends Controller
     {
         $url = fn (string $locale) => route('wiki.show', ['slug' => $article->slug, 'lang' => $locale]);
         $locales = $article->availableLocales();
+        $description = Str::limit($text->summary(), 158, '…', true);
+        $category = $article->category;
 
         return [
-            'description' => Str::limit($text->summary(), 160),
-            'og:title' => $text->title,
-            'og:description' => Str::limit($text->summary(), 160),
+            'title' => __('seo.wiki_title', ['title' => $text->title]),
+            'description' => $description,
             'og:type' => 'article',
+            'breadcrumbs' => array_values(array_filter([
+                [__('site.wiki'), route('wiki.special.categories')],
+                $category ? [$category->localized_name, route('wiki.index', ['category' => $category->slug])] : null,
+                [$text->title, route('wiki.show', $article->slug)],
+            ])),
+            'schema' => [StructuredData::wiki($article, $text, $description, route('wiki.show', $article->slug))],
             // Mit ?lang= steht jede Sprache für sich; eine nicht übersetzte zeigt auf die gelesene Fassung
-            'og:url' => request()->has('lang') ? $url($text->locale) : route('wiki.show', $article->slug),
+            'canonical' => request()->has('lang') ? $url($text->locale) : route('wiki.show', $article->slug),
             'alternates' => count($locales) > 1
                 ? collect($locales)->mapWithKeys(fn ($l) => [$l => $url($l)])->put('x-default', route('wiki.show', $article->slug))->all()
                 : [],

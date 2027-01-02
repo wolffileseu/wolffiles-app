@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-layouts.app :title="__('messages.forum_title')">
     <div class="max-w-4xl mx-auto px-4 py-8">
 
         <nav class="text-sm text-gray-400 mb-6">
@@ -42,4 +42,4 @@
             </div>
         </form>
     </div>
-</x-app-layout>
+</x-layouts.app>

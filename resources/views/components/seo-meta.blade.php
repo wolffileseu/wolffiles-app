@@ -1,47 +1,46 @@
-{{-- SEO Meta Tags Component --}}
-{{-- Usage: @include('components.seo-meta', ['seo' => $seo]) --}}
-@php $seo = array_merge(\App\Services\SeoService::defaults(), $seo ?? []); @endphp
-
-@if(isset($seo['description']))
-    <meta name="description" content="{{ $seo['description'] }}">
+{{-- Kopfangaben für Suchmaschinen und geteilte Links; $head kommt aus SeoService::resolve() --}}
+<title>{{ $head['title'] }}</title>
+@if($head['description'])
+    <meta name="description" content="{{ $head['description'] }}">
 @endif
-@if(isset($seo['keywords']))
-    <meta name="keywords" content="{{ $seo['keywords'] }}">
+@if($head['robots'])
+    <meta name="robots" content="{{ $head['robots'] }}">
 @endif
-
-{{-- Open Graph --}}
-<meta property="og:site_name" content="{{ $seo['og:site_name'] ?? 'Wolffiles.eu' }}">
-@if(isset($seo['og:title']))
-    <meta property="og:title" content="{{ $seo['og:title'] }}">
+@if($head['canonical'])
+    <link rel="canonical" href="{{ $head['canonical'] }}">
 @endif
-@if(isset($seo['og:description']))
-    <meta property="og:description" content="{{ $seo['og:description'] }}">
-@endif
-@if(isset($seo['og:image']))
-    <meta property="og:image" content="{{ $seo['og:image'] }}">
-@endif
-@if(isset($seo['og:url']))
-    <meta property="og:url" content="{{ $seo['og:url'] }}">
-@endif
-<meta property="og:type" content="{{ $seo['og:type'] ?? 'website' }}">
-<meta property="og:locale" content="{{ $seo['og:locale'] ?? 'en_US' }}">
-
-{{-- Twitter --}}
-<meta name="twitter:card" content="{{ $seo['twitter:card'] ?? 'summary' }}">
-@if(isset($seo['og:title']))
-    <meta name="twitter:title" content="{{ $seo['og:title'] }}">
-@endif
-@if(isset($seo['og:description']))
-    <meta name="twitter:description" content="{{ $seo['og:description'] }}">
-@endif
-@if(isset($seo['og:image']))
-    <meta name="twitter:image" content="{{ $seo['og:image'] }}">
-@endif
-
-{{-- Canonical URL --}}
-@if(isset($seo['og:url']))
-    <link rel="canonical" href="{{ $seo['og:url'] }}">
-@endif
-@foreach($seo['alternates'] ?? [] as $hreflang => $href)
+@foreach($head['alternates'] as $hreflang => $href)
     <link rel="alternate" hreflang="{{ $hreflang }}" href="{{ $href }}">
+@endforeach
+@foreach($head['verification'] as $name => $value)
+    <meta name="{{ $name }}" content="{{ $value }}">
+@endforeach
+
+<meta property="og:site_name" content="Wolffiles.eu">
+<meta property="og:type" content="{{ $head['og:type'] }}">
+<meta property="og:locale" content="{{ $head['og:locale'] }}">
+<meta property="og:title" content="{{ $head['og:title'] }}">
+@if($head['description'])
+    <meta property="og:description" content="{{ $head['description'] }}">
+@endif
+@if($head['canonical'])
+    <meta property="og:url" content="{{ $head['canonical'] }}">
+@endif
+@if($head['image'])
+    <meta property="og:image" content="{{ $head['image'] }}">
+    <meta property="og:image:alt" content="{{ $head['image:alt'] }}">
+@endif
+
+<meta name="twitter:card" content="{{ $head['image'] ? 'summary_large_image' : 'summary' }}">
+<meta name="twitter:site" content="@wolffiles">
+<meta name="twitter:title" content="{{ $head['og:title'] }}">
+@if($head['description'])
+    <meta name="twitter:description" content="{{ $head['description'] }}">
+@endif
+@if($head['image'])
+    <meta name="twitter:image" content="{{ $head['image'] }}">
+@endif
+
+@foreach($head['schema'] as $schema)
+    <script type="application/ld+json">{!! \App\Support\StructuredData::json($schema) !!}</script>
 @endforeach

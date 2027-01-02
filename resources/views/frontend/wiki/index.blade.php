@@ -8,7 +8,8 @@
 @endphp
 
 <x-layouts.wiki :title="$heading" :article="null" :category="$category?->slug"
-    :seo="$category && $search === '' ? ['description' => Str::limit((string) $category->localized_description, 160), 'og:title' => $heading, 'og:url' => route('wiki.index', ['category' => $category->slug])] : []">
+    :seo="['title' => __('seo.wiki_title', ['title' => $heading]), 'empty' => $total === 0]
+        + ($category && $search === '' ? ['description' => Str::limit((string) $category->localized_description, 160), 'canonical' => route('wiki.index', ['category' => $category->slug]), 'paged' => false] : [])">
     <h1 class="wiki-firstheading">{{ $heading }}</h1>
     @if($category && $search === '' && filled($category->localized_description))
         <p class="wiki-intro">{{ $category->localized_description }}</p>

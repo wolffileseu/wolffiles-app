@@ -41,9 +41,8 @@ class PostController extends Controller
     {
         abort_unless($post->is_published, 404);
         $post->load(["user", "clan", "tags", "reactions.user:id,name"]);
-        $post->increment("view_count");
+        Post::withoutTimestamps(fn () => $post->increment("view_count"));
         $seo    = SeoService::forPost($post);
-        $jsonLd = ["type" => "post", "post" => $post];
-        return view("frontend.posts.show", compact("post", "seo", "jsonLd"));
+        return view("frontend.posts.show", compact("post", "seo"));
     }
 }

@@ -3,38 +3,46 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
-use App\Models\File;
-use App\Models\WikiArticle;
-use App\Models\WikiArticleTranslation;
-use App\Services\SeoService;
-use Carbon\Carbon;
+use App\Services\SitemapBuilder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Symfony\Component\HttpFoundation\Response;
 
+/** Gibt die fertigen Dateien aus, gebaut werden sie von „sitemap:build“ (stündlich). */
 class SitemapController extends Controller
 {
-    public function index()
+    public function index(Request $request): Response
     {
-        // Neueste Änderung an Dateien oder am Wiki als Last-Modified-Basis
-        $lastModRaw = max(File::where('status', 'approved')->max('updated_at'), WikiArticleTranslation::max('updated_at'), WikiArticle::max('updated_at'));
-        $lastModified = $lastModRaw ? Carbon::parse($lastModRaw) : now();
-
-        // 304 Not Modified: spart Google den vollen Sitemap-Download
-        $ifModSince = request()->header('If-Modified-Since');
-        if ($ifModSince && strtotime($ifModSince) >= $lastModified->timestamp) {
-            return response('', 304)
-                ->header('Last-Modified', $lastModified->toRfc7231String());
+        $file = SitemapBuilder::dir().'/index.xml';
+        if (! is_file($file)) {
+            // Nur beim allerersten Aufruf nach der Einrichtung; wer währenddessen kommt, versucht es später wieder
+            $lock = Cache::lock('sitemap:build', 300);
+            if (! $lock->get()) {
+                return response('', 503)->header('Retry-After', '120');
+            }
+            try {
+                is_file($file) || app(SitemapBuilder::class)->build();
+            } finally {
+                $lock->release();
+            }
         }
 
-        // Cache-Key enthält Timestamp -> auto-invalidiert bei neuem File-Approve
-        $cacheKey = 'sitemap.urls.v2.' . $lastModified->timestamp;
-        $urls = Cache::remember($cacheKey, 86400, function () {
-            return SeoService::getSitemapUrls();
-        });
+        return $this->send($request, $file);
+    }
 
-        return response()
-            ->view('frontend.sitemap', compact('urls'))
-            ->header('Content-Type', 'application/xml; charset=utf-8')
-            ->header('Cache-Control', 'public, max-age=21600')
-            ->header('Last-Modified', $lastModified->toRfc7231String());
+    public function part(Request $request, string $part): Response
+    {
+        return $this->send($request, SitemapBuilder::dir()."/{$part}.xml");
+    }
+
+    private function send(Request $request, string $file): Response
+    {
+        $xml = is_file($file) ? file_get_contents($file) : false;
+        abort_if($xml === false, 404);
+
+        $response = response($xml, 200, ['Content-Type' => 'application/xml; charset=utf-8', 'Cache-Control' => 'public, max-age=3600']);
+        $response->setEtag(md5($xml))->isNotModified($request); // 304 spart den Download
+
+        return $response;
     }
 }
