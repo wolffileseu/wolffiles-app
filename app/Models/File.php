@@ -46,7 +46,7 @@ class File extends Model
 
     /** Spielarten von Maps und ihr Zeichen; Namen stehen in messages.map_type_* */
     public const MAP_TYPES = [
-        'objective' => '🎯', 'ctf' => '🚩', 'tdm' => '⚔️', 'dm' => '💀', 'lms' => '🛡️', 'trickjump' => '🤸',
+        'objective' => '🎯', 'ctf' => '🚩', 'tdm' => '⚔️', 'dm' => '💀', 'lms' => '🛡️', 'trickjump' => '🤸', 'hns' => '🙈',
         'sniper' => '🔭', 'panzer' => '🚀', 'frag' => '💥', 'fun' => '🎉', 'race' => '🏁', 'sp' => '👤', 'coop' => '🤝',
     ];
 

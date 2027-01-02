@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.102 – 2027-01-02
+
+### Neu
+- Hide & Seek ist ein eigener Map-Typ, wie Trickjump und Sniper. Neue Maps mit „hns“ oder „Hide & Seek“ im Namen werden automatisch erkannt.
+
 ## 2.1.101 – 2027-01-02
 
 ### Behoben
