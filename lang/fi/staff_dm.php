@@ -52,6 +52,7 @@ return [
     'new_viruses' => 'Virus löytyi',
     'by' => 'Tekijä',
     'unread' => 'Lukematta',
+    'files' => 'Tiedostot',
     'category' => 'Luokka',
     'size' => 'Koko',
     'virus_scan' => 'Virustarkistus',

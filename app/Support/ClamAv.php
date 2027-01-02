@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\File;
+
 /**
  * ClamAV mit eigener, aktueller Signatur-Datenbank in storage/app/clamav-db.
  * Der System-Dienst freshclam läuft auf dem Server nicht (braucht Root) – darum
@@ -9,6 +11,24 @@ namespace App\Support;
  */
 class ClamAv
 {
+    /** Steht im Ergebnis, bis `wolffiles:virus-scan --new` (jede Minute) die Datei geprüft hat. */
+    public const WAITING = 'Waiting for the scan';
+
+    /**
+     * Datei zur Prüfung anmelden. Geprüft wird nicht in der Warteschlange: Die Arbeitsprozesse dürfen
+     * nur 512 MB Speicher nutzen, clamscan braucht für die Signaturen etwa 1 GB und wurde dort beendet.
+     */
+    public static function request(File $file): void
+    {
+        $file->update([
+            'virus_scanned' => false,
+            'virus_clean' => null,
+            'virus_scan_result' => config('services.clamav.enabled') ? self::WAITING : null,
+        ]);
+    }
+    /** So beginnt die Meldung „zu viel Inhalt, nicht alles geprüft“ (zum Beispiel über 10.000 Dateien in einem Archiv). */
+    public const INCOMPLETE = 'Heuristics.Limits.Exceeded';
+
     public static function dbDir(): string
     {
         return storage_path('app/clamav-db');
@@ -45,11 +65,13 @@ class ClamAv
     /**
      * Alle Dateien eines Ordners mit einem einzigen Start prüfen (das Laden der Signaturen dauert am längsten).
      *
-     * @return array{code:int, threats:array<int|string,string>, output:string} code: 0 sauber, 1 Fund, ab 2 Fehler
+     * @param  ?int  $seconds  Danach wird clamscan beendet (Code 124, also ein Fehler); null = ohne Grenze
+     * @param  bool  $limits  Auch melden, wenn clamscan etwas ausgelassen hat (self::INCOMPLETE). Ohne das heißt es dann nur „OK“.
+     * @return array{code:int, threats:array<int|string,string>, output:string} code: 0 sauber, 1 Fund, sonst Fehler
      */
-    public static function scanDir(string $dir): array
+    public static function scanDir(string $dir, ?int $seconds = null, bool $limits = false): array
     {
-        exec('nice -n 15 clamscan' . self::dbArg() . ' --no-summary --infected --max-filesize=600M --max-scansize=2000M --max-scantime=600000 -r '
+        exec(($seconds ? "timeout -k 10 {$seconds} " : '') . 'nice -n 15 clamscan' . self::dbArg() . ' --no-summary --infected --max-filesize=600M --max-scansize=2000M --max-scantime=600000' . ($limits ? ' --alert-exceeds-max=yes' : '') . ' -r '
             . escapeshellarg($dir) . ' 2>&1', $out, $code);
 
         return ['code' => $code, 'threats' => self::threats($out), 'output' => implode("\n", array_slice($out, -5))];

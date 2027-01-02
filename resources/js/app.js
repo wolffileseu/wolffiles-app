@@ -5,10 +5,12 @@ import './bootstrap';
 // Livewire wird dafür per @livewireScriptConfig statt per Auto-Injection eingebunden.
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
 import videoPlayer from './components/video-player';
+import dmForm from './components/dm-form';
 
 window.Alpine = Alpine;
 
 // Register Alpine components
 Alpine.data('videoPlayer', videoPlayer);
+Alpine.data('dmForm', dmForm);
 
 Livewire.start();

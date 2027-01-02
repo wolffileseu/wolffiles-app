@@ -52,6 +52,7 @@ return [
     'new_viruses' => 'Virüs bulundu',
     'by' => 'Gönderen',
     'unread' => 'Okunmamış',
+    'files' => 'Dosyalar',
     'category' => 'Kategori',
     'size' => 'Boyut',
     'virus_scan' => 'Virüs taraması',

@@ -10,12 +10,16 @@ use App\Models\Pm\PmUserBlock;
 use App\Http\Controllers\Controller;
 use App\Models\Pm\PmConversation;
 use App\Models\Pm\PmParticipant;
+use App\Services\Pm\PmAttachmentService;
 use App\Services\Pm\PmConversationService;
 use App\Services\Pm\PmMarkdownRenderer;
 use App\Services\Pm\PmPolicyService;
 use App\Services\Pm\PmRateLimiter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Frontend controller for Direct Messages (PM system).
@@ -30,6 +34,7 @@ class DmController extends Controller
         private PmPolicyService $policy,
         private PmMarkdownRenderer $renderer,
         private PmRateLimiter $rateLimiter,
+        private PmAttachmentService $attachments,
     ) {}
 
     /**
@@ -44,6 +49,7 @@ class DmController extends Controller
             ->with([
                 "conversation" => function ($q) {
                     $q->with([
+                        "latestMessage" => fn ($q) => $q->withCount(["attachments" => fn ($q) => $q->whereNull("purged_at")]),
                         "latestMessage.sender:id,name,avatar",
                         "participants" => function ($q2) {
                             $q2->whereNull("left_at")->with("user:id,name,avatar");
@@ -83,7 +89,7 @@ class DmController extends Controller
 
         // Load messages with sender + edits
         $messages = $conversation->messages()
-            ->with("sender:id,name,avatar")
+            ->with(["sender:id,name,avatar", "attachments"])
             ->orderBy("created_at")
             ->get();
 
@@ -98,6 +104,8 @@ class DmController extends Controller
             "messages"     => $messages,
             "participants" => $participants,
             "renderer"     => $this->renderer,
+            "upload"       => $this->attachments->form($user),
+            "usedBytes"    => $this->attachments->usedBytes($user),
         ]);
     }
 
@@ -126,6 +134,8 @@ class DmController extends Controller
             "recipientId" => $recipientId,
             "recipient"   => $recipient,
             "allUsers"    => $allUsers,
+            "upload"      => $this->attachments->form(Auth::user()),
+            "usedBytes"   => $this->attachments->usedBytes(Auth::user()),
         ]);
     }
 
@@ -136,12 +146,13 @@ class DmController extends Controller
     public function store(Request $request)
     {
         $sender = Auth::user();
+        $files = $this->attachments->fromRequest($request);
 
         $validated = $request->validate([
             // Either recipient_id (from pre-filled link with ?to=) or recipient_name (typed)
             "recipient_id"   => "nullable|integer|exists:users,id",
             "recipient_name" => "nullable|string|max:255",
-            "body"           => "required|string|min:1|max:" . config("pm.max_body_length", 10000),
+            "body"           => ($files ? "nullable" : "required") . "|string|max:" . config("pm.max_body_length", 10000),
             "subject"        => "nullable|string|max:" . config("pm.max_subject_length", 200),
         ], [
             "body.required" => __("messages.dm_body_required"),
@@ -157,26 +168,23 @@ class DmController extends Controller
         }
 
         if (! $recipient) {
-            return back()
-                ->withInput()
-                ->withErrors(["recipient_name" => __("messages.dm_recipient_not_found")]);
+            throw ValidationException::withMessages(["recipient_name" => __("messages.dm_recipient_not_found")]);
         }
 
         // Policy: can sender send to recipient?
         $policyResult = $this->policy->canSendTo($sender, $recipient);
         if (! $policyResult["ok"]) {
-            return back()
-                ->withInput()
-                ->withErrors(["recipient_id" => __("messages.dm_reason_" . $policyResult["reason"])]);
+            throw ValidationException::withMessages(["recipient_id" => __("messages.dm_reason_" . $policyResult["reason"])]);
         }
+
+        // Dateien vor dem Anlegen prüfen, sonst bliebe bei einem Fehler eine leere Unterhaltung zurück
+        $this->attachments->check($sender, $files);
 
         // Find-or-create the 1:1 conversation
         try {
             $conversation = $this->conversations->findOrCreateDirect($sender, $recipient);
         } catch (PmServiceException $e) {
-            return back()
-                ->withInput()
-                ->withErrors(["recipient_id" => __("messages.dm_reason_" . $e->reasonCode)]);
+            throw ValidationException::withMessages(["recipient_id" => __("messages.dm_reason_" . $e->reasonCode)]);
         }
 
         // Send the message
@@ -184,29 +192,24 @@ class DmController extends Controller
             $this->conversations->sendMessage(
                 $sender,
                 $conversation,
-                $validated["body"],
+                $validated["body"] ?? "",
                 "markdown",
                 $request->ip(),
-                $request->userAgent()
+                $request->userAgent(),
+                $files
             );
         } catch (RateLimitExceededException $e) {
-            return back()
-                ->withInput()
-                ->withErrors(["body" => __("messages.dm_rate_limit", [
+            throw ValidationException::withMessages(["body" => __("messages.dm_rate_limit", [
                     "minutes" => ceil($e->retryAfterSeconds / 60),
                 ])]);
         } catch (PmServiceException $e) {
-            return back()
-                ->withInput()
-                ->withErrors(["body" => __("messages.dm_reason_" . $e->reasonCode)]);
+            throw ValidationException::withMessages(["body" => __("messages.dm_reason_" . $e->reasonCode)]);
         }
 
         // Invalidate the dmUnreadCount cache for the recipient (composer cache)
         Cache::forget("pm:unread_count:{$recipient->id}");
 
-        return redirect()
-            ->route("dm.show", $conversation)
-            ->with("status", __("messages.dm_sent"));
+        return $this->sent($request, $conversation);
     }
 
     /**
@@ -222,8 +225,9 @@ class DmController extends Controller
             abort(403, __("messages.dm_reason_not_a_participant"));
         }
 
+        $files = $this->attachments->fromRequest($request);
         $validated = $request->validate([
-            "body" => "required|string|min:1|max:" . config("pm.max_body_length", 10000),
+            "body" => ($files ? "nullable" : "required") . "|string|max:" . config("pm.max_body_length", 10000),
         ], [
             "body.required" => __("messages.dm_body_required"),
             "body.max"      => __("messages.dm_body_too_long"),
@@ -233,21 +237,18 @@ class DmController extends Controller
             $this->conversations->sendMessage(
                 $sender,
                 $conversation,
-                $validated["body"],
+                $validated["body"] ?? "",
                 "markdown",
                 $request->ip(),
-                $request->userAgent()
+                $request->userAgent(),
+                $files
             );
         } catch (RateLimitExceededException $e) {
-            return back()
-                ->withInput()
-                ->withErrors(["body" => __("messages.dm_rate_limit", [
+            throw ValidationException::withMessages(["body" => __("messages.dm_rate_limit", [
                     "minutes" => ceil($e->retryAfterSeconds / 60),
                 ])]);
         } catch (PmServiceException $e) {
-            return back()
-                ->withInput()
-                ->withErrors(["body" => __("messages.dm_reason_" . $e->reasonCode)]);
+            throw ValidationException::withMessages(["body" => __("messages.dm_reason_" . $e->reasonCode)]);
         }
 
         // Invalidate dmUnreadCount cache for all OTHER participants
@@ -257,9 +258,16 @@ class DmController extends Controller
             }
         }
 
-        return redirect()
-            ->route("dm.show", $conversation)
-            ->with("status", __("messages.dm_sent"));
+        return $this->sent($request, $conversation);
+    }
+
+    /** Nach dem Senden zur Unterhaltung. Mit Fortschrittsbalken (JavaScript) springt die Seite selbst dorthin. */
+    private function sent(Request $request, PmConversation $conversation): JsonResponse|RedirectResponse
+    {
+        $request->session()->flash("status", __("messages.dm_sent"));
+        $url = route("dm.show", $conversation);
+
+        return $request->expectsJson() ? response()->json(["redirect" => $url]) : redirect()->to($url);
     }
 
     /**

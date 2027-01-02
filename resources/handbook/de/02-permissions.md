@@ -17,7 +17,7 @@ Die Tabelle kommt direkt aus den Rechten der Rolle „moderator“. Ändert ein 
 
 ## Was nicht in deinem Menü steht
 
-Bereiche wie das Web-Archiv, Relay-Nodes, Vertragsvorlagen und Demos sind nur für Admins. Fehlt dir etwas, das du für deine Arbeit brauchst, [frag einen Admin](handbook:ask-admin).
+Bereiche wie Relay-Nodes, Vertragsvorlagen und Demos sind nur für Admins. Das Web-Archiv siehst du, ändere dort aber bitte nichts ohne Absprache mit einem Admin. Fehlt dir etwas, das du für deine Arbeit brauchst, [frag einen Admin](handbook:ask-admin).
 
 ## Das Handbuch
 

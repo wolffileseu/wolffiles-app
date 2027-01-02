@@ -100,7 +100,7 @@ return [
         'files_random' => ['t' => 'Willekeurig bestand', 'd' => 'Elke keer een ander. Kan een oudere versie zijn.'],
         'files_show' => ['t' => 'Eén bestand met alle versies', 'd' => 'Op nummer of slug.'],
         'files_by_map' => ['t' => 'Bestanden bij een mapnaam', 'd' => 'Voor de naam van een BSP, hoofdletters of niet, met of zonder .bsp. Tot 10 bestanden inclusief oudere versies, meest gedownloade eerst.'],
-        'bots' => ['t' => 'Bot-waypoints voor een map', 'd' => 'Uploads met Omni-Bot-waypoints voor deze map, beste resultaat eerst.'],
+        'bots' => ['t' => 'Bot-waypoints voor een map', 'd' => 'De waypoints uit onze verzameling (/tools/omni-bot) voor deze map en de uploads met Omni-Bot-waypoints ervoor, beste resultaat eerst.'],
         'bots_download' => ['t' => 'Waypoints downloaden', 'd' => 'Een zip met alleen de waypointbestanden van deze map.'],
         'stats' => ['t' => 'Cijfers van de site', 'd' => 'Bestanden, downloads, gebruikers en bestanden per categorie.'],
         'categories' => ['t' => 'Categorieën', 'd' => 'Hoofdcategorieën met hun subcategorieën. `slug` is het filter, `id` heb je nodig voor uploads.'],
@@ -239,6 +239,8 @@ return [
         'recruitment_requirements' => 'Lijst met eisen',
     ],
     'f' => [
+        'bot_state' => 'complete, no_script, no_goals of incomplete',
+        'bot_date' => 'dag waarop de waypoints voor het laatst zijn opgeslagen',
         'has_more' => 'hierna komt nog meer',
         'error' => 'korte code',
         'message' => 'tekst',

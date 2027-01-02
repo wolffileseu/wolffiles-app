@@ -21,11 +21,17 @@ class MapLinkService
         'et_ice', 'et_beach', 'et_mor2',
     ];
 
+    /** Maps, die zum Spiel gehören: sie brauchen keinen Download. */
+    public static function isStock(string $mapName): bool
+    {
+        return in_array($mapName, self::$stockMaps, true);
+    }
+
     public static function findFile(?string $mapName): ?File
     {
         $mapName = strtolower(trim((string) $mapName));
         if (empty($mapName)) return null;
-        if (in_array($mapName, self::$stockMaps, true)) return null;
+        if (self::isStock($mapName)) return null;
 
         return Cache::remember("map_link:{$mapName}", 3600, function () use ($mapName) {
             // 1. Exact match on generated column (uses index, instant)

@@ -139,6 +139,8 @@ class PmConversationResource extends Resource
 
     public static function infolist(Schema $schema): Schema
     {
+        $schema->getRecord()?->loadMissing(["messages.sender", "messages.attachments", "participants.user"]);
+
         return $schema->components([
             Section::make("Conversation #" . $schema->getRecord()?->id)
                 ->schema([
@@ -186,6 +188,11 @@ class PmConversationResource extends Resource
                                 ->placeholder(fn ($record) => $record?->body_purged_at ? "(purged by retention on " . $record->body_purged_at->format("Y-m-d") . ")" : "(empty)")
                                 ->columnSpanFull()
                                 ->html(),
+                            TextEntry::make("files")
+                                ->label(__("messages.dm_files"))
+                                ->state(fn ($record) => view("filament.infolists.pm-attachments", ["attachments" => $record->attachments, "canDownload" => true]))
+                                ->visible(fn ($record) => (bool) $record?->attachments->isNotEmpty())
+                                ->columnSpanFull(),
                         ])
                         ->columns(3),
                 ]),

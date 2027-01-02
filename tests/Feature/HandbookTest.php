@@ -296,11 +296,13 @@ it('keeps areas without their own rights for admins', function (string $resource
     expect($resource::canAccess())->toBeTrue();
 })->with([
     App\Filament\Resources\NdaTemplateResource::class, App\Filament\Resources\NdaInvitationResource::class, App\Filament\Resources\RelayNodeResource::class,
-    App\Filament\Resources\WaybackSiteResource::class, App\Filament\Resources\WaybackCandidateResource::class, App\Filament\Resources\WaybackFindingResource::class,
 ]);
 
 it('has a right for every area a moderator can open', function () {
     foreach (Filament::getPanel('admin')->getResources() as $resource) {
+        if (str_contains($resource, 'Wayback')) {
+            continue; // das Web-Archiv ist für das ganze Team offen
+        }
         expect($resource::canAccess() && ! Gate::getPolicyFor($resource::getModel()))->toBeFalse($resource);
     }
 });
@@ -360,4 +362,11 @@ it('offers no buttons to change users, comments or wiki articles to a role that 
     $id = DB::table('comments')->insertGetId(['user_id' => $this->player->id, 'commentable_type' => File::class, 'commentable_id' => ($this->file)()->id, 'body' => 'x', 'is_approved' => false]);
     Livewire::test(App\Filament\Resources\CommentResource\Pages\ListComments::class)->assertOk()
         ->assertTableActionHidden('approve', App\Models\Comment::find($id))->assertTableBulkActionHidden('approve_all');
+});
+
+it('shows a file that waits for the scan as not yet checked', function () {
+    $file = ($this->file)(['virus_clean' => null, 'virus_scan_result' => App\Support\ClamAv::WAITING]);
+    expect(FileReview::virusState($file->fresh()))->toBe('open');
+    $file->update(['virus_scan_result' => 'Scan error: kaputt']);
+    expect(FileReview::virusState($file->fresh()))->toBe('error');
 });

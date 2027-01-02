@@ -25,6 +25,7 @@ class FileReview
         return match (true) {
             $file->virus_clean === true => 'clean',
             $file->virus_clean === false => 'found',
+            $file->virus_scan_result === ClamAv::WAITING => 'open',
             filled($file->virus_scan_result) => 'error',
             default => 'open',
         };

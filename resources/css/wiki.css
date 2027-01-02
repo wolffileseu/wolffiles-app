@@ -77,8 +77,7 @@
 
 @media (max-width: 900px) {
     .wiki-shell { grid-template-columns: 1fr; }
-    .wiki-sidebar { display: none; }
-    .wiki-sidebar.is-open { display: block; position: fixed; top: 4rem; left: 0; bottom: 0; z-index: 40; width: 240px; overflow-y: auto; }
+    .wiki-shell { align-content: start; }
 }
 
 .wiki-sidebar {
@@ -109,6 +108,15 @@
     text-decoration: none;
 }
 .wiki-sidebar li a:hover { color: var(--wiki-link-hover); text-decoration: underline; }
+
+/* Auf dem Handy klappt das Menü über dem Artikel auf, statt ihn zu verdecken */
+@media (max-width: 900px) {
+    .wiki-sidebar { display: none; border-right: 0; border-bottom: 1px solid var(--wiki-border); font-size: 15px; }
+    .wiki-sidebar.is-open { display: block; }
+    .wiki-sidebar li a { padding: 0.45rem 0; }
+    .wiki-sidebar ul { columns: 2; column-gap: 1.25rem; }
+    .wiki-sidebar li { break-inside: avoid; }
+}
 
 /* ===== Search ===== */
 .wiki-search {

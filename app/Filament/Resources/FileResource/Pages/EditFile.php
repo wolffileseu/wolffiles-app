@@ -4,7 +4,7 @@ namespace App\Filament\Resources\FileResource\Pages;
 
 use Filament\Actions\DeleteAction;
 use Exception;
-use App\Jobs\ScanFileForViruses;
+use App\Support\ClamAv;
 use App\Models\File;
 use App\Filament\Resources\FileResource;
 use App\Models\FileScreenshot;
@@ -41,7 +41,7 @@ class EditFile extends EditRecord
                 ->color('gray')
                 ->visible(fn () => auth()->user()?->can('update', $this->getRecord()))
                 ->action(function () {
-                    ScanFileForViruses::dispatch($this->getRecord());
+                    ClamAv::request($this->getRecord());
                     Notification::make()->title(__('The scan is running. Reload the page in about a minute.'))->success()->send();
                 }),
             DeleteAction::make(),

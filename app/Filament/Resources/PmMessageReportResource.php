@@ -87,6 +87,15 @@ class PmMessageReportResource extends Resource
                             return $record->message->body;
                         }),
 
+                    Placeholder::make("message_files")
+                        ->label(__("messages.dm_files"))
+                        ->visible(fn ($record) => (bool) $record?->message?->attachments->isNotEmpty())
+                        ->content(fn ($record) => view("filament.infolists.pm-attachments", [
+                            "attachments" => $record->message->attachments,
+                            "canDownload" => (bool) ($record->conversation && auth()->user()?->can("view", $record->conversation)),
+                        ]))
+                        ->columnSpanFull(),
+
                     Placeholder::make("message_sender")
                         ->label(__("Sender of reported message"))
                         ->content(fn ($record) => $record?->message?->sender?->name ?? "(unknown)"),

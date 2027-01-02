@@ -52,6 +52,7 @@ return [
     'new_viruses' => 'Wykryto wirusa',
     'by' => 'Od',
     'unread' => 'Nieprzeczytane',
+    'files' => 'Pliki',
     'category' => 'Kategoria',
     'size' => 'Rozmiar',
     'virus_scan' => 'Skan antywirusowy',

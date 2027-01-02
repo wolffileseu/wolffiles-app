@@ -17,7 +17,7 @@ Le tableau vient directement des droits du rôle « moderator ». Si un admin 
 
 ## Ce qui n’est pas dans votre menu
 
-L’archive du web, les nœuds relais, les modèles de contrat et les démos sont réservés aux admins. S’il vous manque quelque chose pour votre travail, [demandez à un admin](handbook:ask-admin).
+Les nœuds relais, les modèles de contrat et les démos sont réservés aux admins. Vous voyez l’archive du web, mais n’y changez rien sans l’accord d’un admin. S’il vous manque quelque chose pour votre travail, [demandez à un admin](handbook:ask-admin).
 
 ## Le manuel
 

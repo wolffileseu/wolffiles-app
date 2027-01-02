@@ -17,7 +17,7 @@ The table comes straight from the rights of the role "moderator". If an admin ch
 
 ## What is not in your menu
 
-Areas like the web archive, relay nodes, contract templates and demos are for admins only. If something is missing that you need for your work, [ask an admin](handbook:ask-admin).
+Areas like relay nodes, contract templates and demos are for admins only. You can see the web archive, but please don’t change anything there without asking an admin. If something is missing that you need for your work, [ask an admin](handbook:ask-admin).
 
 ## The handbook
 

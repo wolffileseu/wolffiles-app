@@ -12,6 +12,7 @@ use App\Services\OmnibotWaypointService;
 use App\Services\EmbeddingService;
 use App\Services\FileRelationMatcher;
 use App\Support\FileFamily;
+use App\Support\WaypointFiles;
 
 class FileObserver
 {
@@ -19,6 +20,7 @@ class FileObserver
 
     public function created(File $file): void
     {
+        $file->extracted_metadata && $this->indexWaypoints($file);
         $this->syncMapBotRelations($file, 'created');
     }
 
@@ -47,6 +49,10 @@ class FileObserver
             $this->countUploads($file);
             $this->scanForWaypoints($file);
             $this->indexEmbedding($file);
+        }
+
+        if ($file->wasChanged('extracted_metadata')) {
+            $this->indexWaypoints($file);
         }
 
         // Re-match map<->bot relations if a relevant field changed (issue #12)
@@ -121,11 +127,21 @@ class FileObserver
         try {
             $service = app(OmnibotWaypointService::class);
             $result  = $service->scanFile($file);
-            if (!empty($result['new'])) {
-                Log::info("Omnibot: Found " . count($result['new']) . " new waypoints in {$file->file_name}");
+            if ($n = count($result['new']) + count($result['pending'])) {
+                Log::info("Omnibot: {$n} Maps mit Wegpunkten aus {$file->file_name} warten auf Freigabe");
             }
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             Log::warning("Omnibot scan failed: " . $e->getMessage());
+        }
+    }
+
+    /** Nachschlageliste für /api/v1/bots; ein Fehler darf das Speichern nicht verhindern. */
+    protected function indexWaypoints(File $file): void
+    {
+        try {
+            WaypointFiles::sync($file);
+        } catch (Throwable $e) {
+            Log::warning("Omnibot: Dateiliste {$file->id} nicht übernommen: {$e->getMessage()}");
         }
     }
 

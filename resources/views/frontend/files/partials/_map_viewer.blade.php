@@ -10,7 +10,9 @@
             'on' => __('site.state_on'),
             'off' => __('site.state_off'),
             'up' => __('site.fly_up'),
+            'down' => __('site.fly_down'),
             'jump' => __('site.map3d_jump'),
+            'crouch' => __('site.map3d_crouch'),
             'start' => __('site.initializing_webgl'),
             'download' => __('site.map3d_downloading'),
             'build' => __('site.map3d_building'),
@@ -71,9 +73,11 @@
             <div class="bsp-strong">{{ __('site.controls') }}</div>
             <div><kbd>W A S D</kbd> — {{ __('site.move') }}</div>
             <div><kbd>{{ __('site.map3d_key_mouse') }}</kbd> — {{ __('site.look_around') }}</div>
-            <div><kbd>{{ __('site.map3d_key_space') }}</kbd> — {{ __('site.fly_up') }} · <kbd>C</kbd> — {{ __('site.fly_down') }}</div>
-            <div><kbd>Shift</kbd> — {{ __('site.sprint') }} · <kbd>{{ __('site.map3d_key_scroll') }}</kbd> — {{ __('site.speed') }}</div>
-            <div><kbd>V</kbd> — Noclip · <kbd>ESC</kbd> — {{ __('site.release') }} · <kbd>+/-</kbd> {{ __('site.draw_distance_short') }}</div>
+            <div class="bsp-when-flying"><kbd>{{ __('site.map3d_key_space') }}</kbd> — {{ __('site.fly_up') }} · <kbd>C</kbd> — {{ __('site.fly_down') }}</div>
+            <div class="bsp-when-walking"><kbd>{{ __('site.map3d_key_space') }}</kbd> — {{ __('site.map3d_jump') }} · <kbd>C</kbd> — {{ __('site.map3d_crouch') }}</div>
+            <div><kbd>Shift</kbd> — {{ __('site.sprint') }}<span class="bsp-when-flying"> · <kbd>{{ __('site.map3d_key_scroll') }}</kbd> — {{ __('site.speed') }}</span></div>
+            <div><kbd>V</kbd> — {{ __('site.map3d_walk_or_fly') }}</div>
+            <div><kbd>ESC</kbd> — {{ __('site.release') }} · <kbd>+/-</kbd> {{ __('site.draw_distance_short') }}</div>
         </div>
         <div id="bsp-info">
             <div class="bsp-info-noclip">Noclip: <span data-bsp="noclip"></span></div>
@@ -81,6 +85,9 @@
             <div>{{ __('site.speed') }}: <span data-bsp="speed"></span></div>
         </div>
         <div id="bsp-brand">{{ __('site.powered_by') }} <b>WOLFFILES.EU</b></div>
+
+        {{-- Ausdauer: nur beim Laufen und nur, solange sie nicht voll ist --}}
+        <div id="bsp-stamina" aria-hidden="true" hidden><div></div></div>
 
         {{-- Knöpfe für den Daumen --}}
         <div id="bsp-pad">

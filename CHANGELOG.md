@@ -7,6 +7,81 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.97 – 2027-01-02
+
+### Neu
+- Handbuch für Moderatoren im Admin-Bereich: 11 Kapitel auf Deutsch, Englisch und Französisch, mit echten Bildern, Pfeilen, Suche und Druckansicht. Moderatoren können es selbst bearbeiten, jede Änderung lässt sich zurückholen.
+- „Upload prüfen“: Virenprüfung, gleiche Namen, Inhalt, Readme und Bilder einer wartenden Datei auf einen Blick, mit Download zum Ansehen.
+- Fertige Ablehnungsgründe in der Sprache der Person, die hochgeladen hat.
+
+### Verbessert
+- Datei-Liste: Freigeben und Ablehnen stehen jetzt am Anfang der Zeile.
+- „Meine Uploads“ zeigt den Ablehnungsgrund als Text.
+
+### Behoben
+- Dateien mit Virenfund lassen sich nirgends mehr freigeben.
+- Die Kästen auf der Startseite des Admin-Bereichs öffnen die richtige Auswahl.
+
+## 2.1.96 – 2027-01-02
+
+### Behoben
+- Mehrere Verwaltungsbereiche prüfen Rechte jetzt strenger.
+
+## 2.1.95 – 2027-01-02
+
+### Verbessert
+- 3D-Ansicht: Maps sehen jetzt fast aus wie im Spiel, mit richtigem Licht, Himmel, Nebel, Bewuchs, Lampen, Kisten und anderen Modellen.
+- 3D-Ansicht: Laufen ohne Noclip fühlt sich an wie im Spiel, mit gleichem Tempo, Springen, Ducken, Leitern, Schwimmen und Ausdauer.
+- 3D-Ansicht: Blickwinkel und Augenhöhe wie in ET: Legacy; am PC reicht die Sicht so weit wie die Map.
+- 3D-Ansicht: Die Bilder einer Map werden meist schneller geladen.
+
+### Behoben
+- 3D-Ansicht: Blickrichtung am Start stimmt; niemand bleibt mehr außerhalb der Map stecken.
+- 3D-Ansicht: Sehr alte Geräte bekommen eine Meldung statt eines leeren Bildes.
+
+### Neu
+- `bsp:refresh-assets --light` liest nur Lichtkarten, Modelle und Shader neu ein.
+
+## 2.1.94 – 2027-01-02
+
+### Behoben
+- Wiki auf dem Handy: Das Menü klappt jetzt über dem Artikel auf und liegt nicht mehr halb durchsichtig auf dem Text.
+
+## 2.1.93 – 2027-01-02
+
+### Neu
+- Omni-Bot-Seite neu: Suche, Filter, der echte Zustand jeder Map, eine Liste der meistgesuchten Maps ohne Bots und Anleitungen für ET: Legacy, ET 2.60b und RtCW.
+- Wegpunkte aus Uploads kommen erst nach Freigabe durch einen Admin auf die Seite und zu GitHub.
+
+### Behoben
+- Sicherheit: Verknüpfungen in 7z- und rar-Archiven können keine fremden Dateien mehr ausliefern.
+- Die Bot-Schnittstelle antwortet viel schneller, und die Omni-Bot-Seite ist viermal kleiner.
+
+## 2.1.92 – 2027-01-02
+
+### Neu
+- Kampagnen-Ersteller komplett neu: Maps suchen und ziehen, Texte mit Vorschau, fertiges Paket mit pk3, Server-Config und Liste der nötigen Dateien. Für ET gibt es Kampagne, Objective, Stopwatch und LMS, für RtCW Objective, Stopwatch und Checkpoint.
+- Vorhandene Kampagnen lassen sich einlesen und per Link teilen.
+
+### Behoben
+- Der Server startete oft die eingebaute Kampagne statt der eigenen.
+- Neue Uploads und Anhänge kommen im Zeitplan zuerst an die Virenprüfung.
+
+## 2.1.91 – 2027-01-02
+
+### Neu
+- Dateien in privaten Nachrichten: per Knopf, Ziehen oder Einfügen, bis 10 Dateien, 60 MB je Datei und 95 MB je Nachricht. Erlaubt sind Bilder, Dokumente, Archive und Spieldateien.
+- Die Dateien liegen nicht öffentlich: Laden können sie nur die Teilnehmer, der Empfänger erst nach der Virenprüfung.
+
+### Behoben
+- Nachrichten-Seiten stürzen nicht mehr ab, wenn das Konto des Absenders gelöscht ist.
+
+## 2.1.90 – 2027-01-02
+
+### Behoben
+- Virenprüfung neuer Uploads: Sie brach oft mit „clamscan stopped without a message“ ab, weil die Arbeitsprozesse zu wenig Speicher haben. Neue Dateien prüft jetzt ein eigener Lauf jede Minute, mehrere auf einmal.
+- Wird eine Datei während der Prüfung ersetzt, bekommt die neue Datei nicht mehr das Ergebnis der alten.
+
 ## 2.1.89 – 2027-01-02
 
 ### Neu

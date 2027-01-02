@@ -7,16 +7,37 @@
     $relBots = ($file->isMap() ?? false)
         ? $file->relatedBots()->where('status', 'approved')->get()
         : collect();
+    // Wegpunkte aus der Sammlung (/tools/omni-bot)
+    $wayGame = \App\Services\Omnibot\Library::game($file->game);
+    $ways = $file->map_name && in_array($file->category?->slug, \App\Models\File::MAP_CATEGORIES, true)
+        ? app(\App\Services\Omnibot\Library::class)->find($wayGame, preg_replace('/\^[0-9]/', '', $file->map_name)) : null;
+    $ways = ($ways['state'] ?? 'broken') === 'broken' ? null : $ways;
 @endphp
 
-@if($relBots->isNotEmpty())
+@if($relBots->isNotEmpty() || $ways)
 <section class="related-bots mt-8 bg-gray-800/40 rounded-lg p-5 border border-gray-700">
     <h2 class="text-xl font-semibold text-white mb-1 flex items-center gap-2">
         <span>🤖</span>
         {{ __('messages.related_bot_files') }}
-        <span class="text-sm font-normal text-gray-400">({{ $relBots->count() }})</span>
+        <span class="text-sm font-normal text-gray-400">({{ $relBots->count() + ($ways ? 1 : 0) }})</span>
     </h2>
     <p class="text-sm text-gray-400 mb-4">{{ __('messages.related_bot_files_hint') }}</p>
+
+    @if($ways)
+        <div class="py-3 flex items-center gap-3 {{ $relBots->isNotEmpty() ? 'border-b border-gray-700/50' : '' }}">
+            <div class="flex-1 min-w-0">
+                <a href="{{ route('tools.omnibot', ['q' => $ways['label']] + ($wayGame === 'et' ? [] : ['game' => $wayGame])) }}" class="text-amber-400 hover:text-amber-300 font-medium truncate block">{{ __('omnibot.title') }}: {{ $ways['label'] }}</a>
+                <div class="text-xs text-gray-400 mt-0.5 flex flex-wrap gap-x-3 gap-y-1">
+                    <span title="{{ __('omnibot.state_'.$ways['state'].'_hint') }}">{{ __('omnibot.state_'.$ways['state']) }}</span>
+                    <span>{{ trans_choice('omnibot.nodes', $ways['nodes'], ['count' => $ways['nodes']]) }}</span>
+                    <span>{{ trans_choice('omnibot.goals', $ways['goals'], ['count' => $ways['goals']]) }}</span>
+                </div>
+            </div>
+            <a href="{{ route('tools.omnibot.download', ['map' => $ways['name']] + ($wayGame === 'et' ? [] : ['game' => $wayGame])) }}" rel="nofollow"
+               class="shrink-0 bg-amber-600 hover:bg-amber-700 text-white text-sm px-3 py-1.5 rounded transition-colors"
+               title="{{ __('omnibot.download_map', ['map' => $ways['label']]) }}" aria-label="{{ __('omnibot.download_map', ['map' => $ways['label']]) }}">↓</a>
+        </div>
+    @endif
 
     <ul class="divide-y divide-gray-700/50">
         @foreach($relBots as $bot)
