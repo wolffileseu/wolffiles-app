@@ -97,14 +97,20 @@ class SendStaffDm implements ShouldQueue
     private function payload(StaffDm $dm, User $user): ?array
     {
         $count = $dm->countFor($this->window, $user->id);
-        if ($count <= StaffDm::LIMIT) {
-            return StaffDmMessage::single($this->kind, $this->class, $this->id, $this->actor, $user);
+        $single = fn () => StaffDmMessage::single($this->kind, $this->class, $this->id, $this->actor, $user);
+        if ($this->kind !== 'pm' && $count <= StaffDm::LIMIT) {
+            return $single();
         }
 
-        // Der erste Job des Zeitfensters verschickt die Zusammenfassung, auch wenn er es mehrmals versuchen muss
+        // Der erste Job des Zeitfensters verschickt die Zusammenfassung, auch wenn er es mehrmals versuchen muss.
+        // Bei privaten Nachrichten gilt das immer: eine Meldung je Unterhaltung mit der Zahl der ungelesenen.
         $key = "staff-dm:summary:{$this->window}:{$user->id}";
         Cache::add($key, $this->class.$this->id, now()->addDay());
 
-        return Cache::get($key) === $this->class.$this->id ? StaffDmMessage::summary($this->kind, $count, $user) : null;
+        if (Cache::get($key) !== $this->class.$this->id) {
+            return null;
+        }
+
+        return $this->kind === 'pm' ? $single() : StaffDmMessage::summary($this->kind, $count, $user);
     }
 }

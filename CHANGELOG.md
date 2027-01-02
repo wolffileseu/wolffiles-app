@@ -7,6 +7,11 @@ Versionsschema:
 
 Ein veröffentlichtes GitHub-Release `vX.Y.Z` wird automatisch deployt (siehe `DEPLOY.md`).
 
+## 2.1.84 – 2027-01-02
+
+### Neu
+- Discord-Nachrichten fürs Team: Der Bot meldet auf Wunsch auch private Nachrichten auf Wolffiles. Es kommt eine Meldung je Unterhaltung mit Absender und Zahl der ungelesenen, nie der Text. Wer schon gelesen oder stummgeschaltet hat, bekommt nichts.
+
 ## 2.1.83 – 2027-01-02
 
 ### Verbessert

@@ -13,6 +13,7 @@ use App\Models\Demo;
 use App\Models\File;
 use App\Models\ForumPost;
 use App\Models\LuaScript;
+use App\Models\Pm\PmMessage;
 use App\Models\Report;
 use App\Models\Support\Message;
 use App\Models\Support\Ticket;
@@ -38,6 +39,7 @@ class StaffDm
 {
     /** Art => Einträge, die dazu gehören. Die Reihenfolge gilt auch für die Einstellungen. */
     public const KINDS = [
+        'pm' => [PmMessage::class],
         'uploads' => [File::class],
         'published' => [File::class],
         'comments' => [Comment::class, WikiTalkMessage::class],
@@ -52,8 +54,8 @@ class StaffDm
         'viruses' => [File::class],
     ];
 
-    /** Steht ohnehin öffentlich auf der Website: dafür reicht es, zum Team zu gehören. */
-    private const PUBLIC_KINDS = ['published', 'comments', 'forum'];
+    /** Öffentlich auf der Website oder an den Empfänger selbst gerichtet: dafür reicht es, zum Team zu gehören. */
+    private const PUBLIC_KINDS = ['pm', 'published', 'comments', 'forum'];
 
     /** Mehr als so viele einer Art in einem Zeitfenster: eine Zusammenfassung statt einzelner Nachrichten. */
     public const LIMIT = 5;
@@ -123,6 +125,7 @@ class StaffDm
                 $m->status === 'approved' && ! $m->reviewed_by => 'published',
                 default => null,
             },
+            $m instanceof PmMessage => 'pm',
             $m instanceof Comment => $m->is_approved ? 'comments' : null,
             $m instanceof WikiTalkMessage => 'comments',
             $m instanceof ForumPost => 'forum',
@@ -152,7 +155,8 @@ class StaffDm
 
     private function queue(string $kind, Model $model, ?int $actor): void
     {
-        [$window, $end] = $this->window($kind);
+        // Private Nachrichten zählen je Unterhaltung, sonst stünden fremde mit in der Zahl
+        [$window, $end] = $this->window($model instanceof PmMessage ? $kind.$model->conversation_id : $kind);
         $this->count($window, $actor);
 
         // Erst am Ende des Zeitfensters: dann steht fest, ob einzeln oder zusammengefasst
